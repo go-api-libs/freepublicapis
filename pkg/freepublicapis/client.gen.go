@@ -171,7 +171,7 @@ func (c *Client) GetAPI(ctx context.Context, id int) (*API, error) {
 // List APIs with Parameters
 //
 //	GET /apis
-func (c *Client) ListApIs(ctx context.Context, params *ListApIsParams) (ListedAPIs, error) {
+func (c *Client) ListAPIs(ctx context.Context, params *ListAPIsParams) (ListedAPIs, error) {
 	u := c.baseURL.JoinPath("apis")
 	if params != nil {
 		q := make(url.Values, 2)

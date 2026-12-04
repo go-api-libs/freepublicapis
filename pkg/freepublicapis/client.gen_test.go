@@ -228,7 +228,7 @@ func TestClient_Error(t *testing.T) {
 		})
 	})
 
-	t.Run("ListApIs", func(t *testing.T) {
+	t.Run("ListAPIs", func(t *testing.T) {
 		t.Run("transport error", func(t *testing.T) {
 			c, err := NewClient(WithHTTPClient(&http.Client{Transport: apitest.RoundTripFunc(
 				func(*http.Request) (*http.Response, error) { return nil, io.EOF },
@@ -237,7 +237,7 @@ func TestClient_Error(t *testing.T) {
 				t.Fatal(err)
 			}
 
-			if _, err := c.ListApIs(t.Context(), nil); err == nil {
+			if _, err := c.ListAPIs(t.Context(), nil); err == nil {
 				t.Fatal("expected error")
 			} else if !errors.Is(err, io.EOF) {
 				t.Fatalf("want: %v, got: %v", io.EOF, err)
@@ -257,7 +257,7 @@ func TestClient_Error(t *testing.T) {
 				t.Fatal(err)
 			}
 
-			if _, err := c.ListApIs(t.Context(), nil); err == nil {
+			if _, err := c.ListAPIs(t.Context(), nil); err == nil {
 				t.Fatal("expected error")
 			} else if apiErr, ok := errors.AsType[*api.Error](err); !ok {
 				t.Fatalf("got: %T, want: *api.Error", err)
@@ -285,7 +285,7 @@ func TestClient_Error(t *testing.T) {
 				t.Fatal(err)
 			}
 
-			if _, err := c.ListApIs(t.Context(), nil); err == nil {
+			if _, err := c.ListAPIs(t.Context(), nil); err == nil {
 				t.Fatal("expected error")
 			} else if !errors.Is(err, api.ErrUnknownContentType) {
 				t.Fatalf("want: %v, got: %v", api.ErrUnknownContentType, err)
@@ -310,7 +310,7 @@ func TestClient_Error(t *testing.T) {
 				t.Fatal(err)
 			}
 
-			if _, err := c.ListApIs(t.Context(), nil); err == nil {
+			if _, err := c.ListAPIs(t.Context(), nil); err == nil {
 				t.Fatal("expected error")
 			} else if decErr, ok := errors.AsType[*api.DecodingError](err); !ok {
 				t.Fatalf("got: %T, want: *api.DecodingError", err)
@@ -324,7 +324,7 @@ func TestClient_Error(t *testing.T) {
 // TestClient_Params sets every parameter it can to a value other than its zero value, and finds each in the request,
 // under its name and written as the client must write it.
 func TestClient_Params(t *testing.T) {
-	t.Run("ListApIs", func(t *testing.T) {
+	t.Run("ListAPIs", func(t *testing.T) {
 		var got *http.Request
 
 		c, err := NewClient(WithHTTPClient(&http.Client{Transport: apitest.RoundTripFunc(
@@ -338,7 +338,7 @@ func TestClient_Params(t *testing.T) {
 			t.Fatal(err)
 		}
 
-		_, _ = c.ListApIs(t.Context(), &ListApIsParams{
+		_, _ = c.ListAPIs(t.Context(), &ListAPIsParams{
 			Limit: 2,
 			Sort:  SortAll,
 		})

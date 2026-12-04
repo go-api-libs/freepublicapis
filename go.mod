@@ -13,7 +13,7 @@ require (
 	github.com/MarkRosemaker/errpath v0.0.0-20261204161426-8a020848f27e // indirect
 	github.com/MarkRosemaker/json2yaml v0.0.0-20261204161427-cf0ccbe8a6a1 // indirect
 	github.com/MarkRosemaker/openapi v0.0.0-20261204161533-991f487ea0b5 // indirect
-	github.com/MarkRosemaker/openapi-codegen v0.0.0-20261204193832-98e638bc5a06 // indirect
+	github.com/MarkRosemaker/openapi-codegen v0.0.0-20261204200707-52fa9117770c // indirect
 	github.com/MarkRosemaker/openapi-compare v0.0.0-20261204161621-203daed78f26 // indirect
 	github.com/MarkRosemaker/openapi-compress v0.0.0-20261204194319-4b8119c5c863 // indirect
 	github.com/MarkRosemaker/openapi-edit v0.0.0-20261204161622-8740e0d919d3 // indirect

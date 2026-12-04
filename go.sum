@@ -10,8 +10,8 @@ github.com/MarkRosemaker/jsonutil v0.0.0-20261204161428-cf407c45971b h1:2DOw43GC
 github.com/MarkRosemaker/jsonutil v0.0.0-20261204161428-cf407c45971b/go.mod h1:SzjJlgYFlzpbFGvUUoQgfEsWlbai63bvhDPK8J0MNYM=
 github.com/MarkRosemaker/openapi v0.0.0-20261204161533-991f487ea0b5 h1:dmZTAnjnhxf8g+cw3MIqJ3mAX+GM29KgaNBg6G5njuw=
 github.com/MarkRosemaker/openapi v0.0.0-20261204161533-991f487ea0b5/go.mod h1:vcXl2FNYT6mHbvY2ThntH6xQnxlqro2cHbyB6hu1OTI=
-github.com/MarkRosemaker/openapi-codegen v0.0.0-20261204193832-98e638bc5a06 h1:Kz8OvK7ioH6kRsbvocuMiiHvrtV2vmJt31eMFk2dFD4=
-github.com/MarkRosemaker/openapi-codegen v0.0.0-20261204193832-98e638bc5a06/go.mod h1:PcfJ2tA9M/cEfTVFKKglaKWRnEYxaYRIkhnVYf4qCfo=
+github.com/MarkRosemaker/openapi-codegen v0.0.0-20261204200707-52fa9117770c h1:Zwtb1LK6/HCMbeLKjH9wbowg4sdJzyHR8fREnZ+2CVg=
+github.com/MarkRosemaker/openapi-codegen v0.0.0-20261204200707-52fa9117770c/go.mod h1:PcfJ2tA9M/cEfTVFKKglaKWRnEYxaYRIkhnVYf4qCfo=
 github.com/MarkRosemaker/openapi-compare v0.0.0-20261204161621-203daed78f26 h1:5lXyL3l1m2d6slRGDdoDJFeLFcqv5NA+l57tq49pECQ=
 github.com/MarkRosemaker/openapi-compare v0.0.0-20261204161621-203daed78f26/go.mod h1:/66F4hLUKa9MyP7A6thitfiPlle+Uj4ZXMlVS8/sZyM=
 github.com/MarkRosemaker/openapi-compress v0.0.0-20261204194319-4b8119c5c863 h1:84uTuiELZdGby2dqI6akqKkKY8UP+Z54qlnHmkNTKGA=

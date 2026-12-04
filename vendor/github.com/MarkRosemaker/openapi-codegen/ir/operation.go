@@ -32,7 +32,7 @@ func FromOperation(
 		return nil, fmt.Errorf("operationId is required")
 	}
 
-	name := strcase.ToGoPascal(op.OperationID)
+	name := goPascal(op.OperationID)
 
 	// Merge path-item parameters with operation parameters (operation overrides on conflict).
 	merged := mergeParams(pathItemParams, op.Parameters)

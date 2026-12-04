@@ -25,8 +25,8 @@ var jsonOpts = json.JoinOptions(
 // decoding failed.
 var jsonOptsLenient = json.JoinOptions(jsonOpts, json.RejectUnknownMembers(false))
 
-// ListApIsParams holds the query parameters for ListApIs.
-type ListApIsParams struct {
+// ListAPIsParams holds the query parameters for ListAPIs.
+type ListAPIsParams struct {
 	// How many APIs to list.
 	Limit int
 	// The order to list the APIs in.
