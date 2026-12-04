@@ -14,12 +14,12 @@ github.com/MarkRosemaker/openapi-codegen v0.0.0-20261201230942-6f63ec7cbba4 h1:r
 github.com/MarkRosemaker/openapi-codegen v0.0.0-20261201230942-6f63ec7cbba4/go.mod h1:PcfJ2tA9M/cEfTVFKKglaKWRnEYxaYRIkhnVYf4qCfo=
 github.com/MarkRosemaker/openapi-compare v0.0.0-20261204161621-203daed78f26 h1:5lXyL3l1m2d6slRGDdoDJFeLFcqv5NA+l57tq49pECQ=
 github.com/MarkRosemaker/openapi-compare v0.0.0-20261204161621-203daed78f26/go.mod h1:/66F4hLUKa9MyP7A6thitfiPlle+Uj4ZXMlVS8/sZyM=
-github.com/MarkRosemaker/openapi-compress v0.0.0-20261204153613-5b18ccd2fbd6 h1:A+i++hVWUhs3IkxI7eU+sDso48ddHpKZcmbj+hCSfuQ=
-github.com/MarkRosemaker/openapi-compress v0.0.0-20261204153613-5b18ccd2fbd6/go.mod h1:uWDYug/3Ky9JGBZPaeon3J1NPIfUB06Ey0vKOz0cLJ8=
+github.com/MarkRosemaker/openapi-compress v0.0.0-20261204161901-ccd12e402077 h1:uvE5Bik9RWWTx9kccAUd/y3E558A6kq+uX+utgefA+w=
+github.com/MarkRosemaker/openapi-compress v0.0.0-20261204161901-ccd12e402077/go.mod h1:qYnC0/2x0qKm+vL3jAAlHT0dE+tcNjJG4Bz0B/mGG+k=
 github.com/MarkRosemaker/openapi-edit v0.0.0-20261204161622-8740e0d919d3 h1:jc/NFpQRn90S0x6jF0tTbfOmnsWNMKUUVJPHLtXp3xY=
 github.com/MarkRosemaker/openapi-edit v0.0.0-20261204161622-8740e0d919d3/go.mod h1:agSGn1uR8Z7G/dIr6OKE03sQibsbXA8R3ADNjnEYBM8=
-github.com/MarkRosemaker/openapi-enrich v0.0.0-20261204153452-050d133a9ee5 h1:igFPKpg3Wpg84lHDMQGvlu43XwwpcHYPeIKL9xwyj3o=
-github.com/MarkRosemaker/openapi-enrich v0.0.0-20261204153452-050d133a9ee5/go.mod h1:aVYY9+XpVe4WZwxAvy3ttsCK7wplLLmer4fVrQ/VXQ0=
+github.com/MarkRosemaker/openapi-enrich v0.0.0-20261204161733-e0fad584f984 h1:bwu9o3PlxIoc7EAe93CsZzkBuiUKogAvKp5JCYqskF8=
+github.com/MarkRosemaker/openapi-enrich v0.0.0-20261204161733-e0fad584f984/go.mod h1:g/g5/n/bkU3FJUKbJ+igEkn74OfuTx+1LoRrcBW8gLw=
 github.com/MarkRosemaker/openapi-flatten v0.0.0-20261204161622-669d8af0bed9 h1:1TaIYfpSwtVkyI8Q7Y6hJ5wA+GltKlrDJVBMEZPfeVE=
 github.com/MarkRosemaker/openapi-flatten v0.0.0-20261204161622-669d8af0bed9/go.mod h1:Rb/hDXlACjTKxsIN+9SClmffoVOX8n+aGinLdAegQDc=
 github.com/MarkRosemaker/openapi-merge v0.0.0-20261204161621-d9e75d0bb7c7 h1:HB7YJfeEesPc5oyYgRKtxh4V7Wm94fmy1nwZZPK3vPw=
