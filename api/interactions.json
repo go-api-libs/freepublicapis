@@ -1,8 +1,647 @@
 [
 	{
 		"request": {
-			"method": "",
-			"url": ""
+			"method": "GET",
+			"url": "https://www.freepublicapis.com/api/random"
+		},
+		"response": {
+			"statusCode": 200,
+			"header": {
+				"Content-Type": "application/json"
+			},
+			"body": {
+				"id": 109,
+				"emoji": "🏠",
+				"title": "Thurgau Population Data",
+				"description": "API providing data on the permanent population of the Thurgau canton since 2007. Includes information on residents with main residence in Thurgau and specific considerations for foreign population.",
+				"documentation": "https://data.tg.ch/explore/dataset/sk-stat-56/information/",
+				"methods": 1,
+				"health": 70,
+				"source": "https://freepublicapis.com/thurgau-population-data"
+			}
+		}
+	},
+	{
+		"request": {
+			"method": "GET",
+			"url": "https://www.freepublicapis.com/api/apis/275"
+		},
+		"response": {
+			"statusCode": 200,
+			"header": {
+				"Content-Type": "application/json"
+			},
+			"body": {
+				"id": 275,
+				"emoji": "🤯",
+				"title": "Free Public APIs API",
+				"description": "FreePublicAPIs now has a free public API! The Free Public APIs API provides up-to-date information on every free public API listed on freepublicapis.com. Perfect for developers, students and hobbyists. It is limited to 1000 requests a day, if you need more, feel free to reach out. Also if you build something with this API, make sure to add it as a showcase project here.",
+				"documentation": "https://www.freepublicapis.com/api",
+				"methods": 3,
+				"health": 90,
+				"source": "https://freepublicapis.com/api"
+			}
+		}
+	},
+	{
+		"request": {
+			"method": "GET",
+			"url": "https://www.freepublicapis.com/api/apis/1"
+		},
+		"response": {
+			"statusCode": 500,
+			"header": {
+				"Content-Type": "text/plain; charset=utf-8"
+			},
+			"body": "Internal Server Error"
+		}
+	},
+	{
+		"request": {
+			"method": "GET",
+			"url": "https://www.freepublicapis.com/api/apis"
+		},
+		"response": {
+			"statusCode": 200,
+			"header": {
+				"Content-Type": "application/json"
+			},
+			"body": [
+				{
+					"id": 220,
+					"emoji": "⚠️",
+					"title": "404 Error Handler",
+					"description": "This API is designed to help developers manage and respond to 404 errors on their websites. It provides insights into potential causes and offers solutions for correcting broken links and missing files to improve user experience.",
+					"documentation": "http://ccdb.hemiola.com/",
+					"methods": 1,
+					"health": 65,
+					"popularity": 551,
+					"avg_reliability": 0,
+					"avg_error": 0,
+					"avg_latency": 712,
+					"source": "https://freepublicapis.com/404-error-handler"
+				},
+				{
+					"id": 154,
+					"emoji": "🟢",
+					"title": "4chan API",
+					"description": "4chan's read-only JSON API",
+					"documentation": "https://github.com/4chan/4chan-API",
+					"methods": 3,
+					"health": 70,
+					"popularity": 622,
+					"avg_reliability": 0,
+					"avg_error": 0,
+					"avg_latency": 291,
+					"source": "https://freepublicapis.com/4chan-api"
+				},
+				{
+					"id": 294,
+					"emoji": "☁️",
+					"title": "7Timer Weather API",
+					"description": "The 7Timer Weather API provides global numerical weather forecasts derived from high-resolution models. Users can access weather data in graphical or machine-readable formats without needing an API key, enabling programmatic access to various meteorological elements.",
+					"documentation": "https://www.7timer.info/doc.php?lang=en",
+					"methods": 1,
+					"health": 95,
+					"popularity": 307,
+					"avg_reliability": 100,
+					"avg_error": 0,
+					"avg_latency": 423,
+					"source": "https://freepublicapis.com/7timer-weather-api"
+				},
+				{
+					"id": 378,
+					"emoji": "🛠️",
+					"title": "API Tools",
+					"description": "API Tools – Access over 30+ REST APIs, all completely free with no usage limits. Explore a wide range of tools designed for everyone, no sign-up or restrictions required!",
+					"documentation": "https://api.apitools.workers.dev/",
+					"methods": 1,
+					"health": 30,
+					"popularity": 203,
+					"avg_reliability": 20,
+					"avg_error": 80,
+					"avg_latency": 821,
+					"source": "https://freepublicapis.com/api-tools"
+				},
+				{
+					"id": 167,
+					"emoji": "🕵️",
+					"title": "APIC Agent",
+					"description": "Free REST API to detect browser, OS, device from user agent string. Provides easy-to-use API to avoid user-agent parsing libraries.",
+					"documentation": "https://www.apicagent.com/docs",
+					"methods": 1,
+					"health": 95,
+					"popularity": 137,
+					"avg_reliability": 100,
+					"avg_error": 0,
+					"avg_latency": 490,
+					"source": "https://freepublicapis.com/apic-agent"
+				},
+				{
+					"id": 32,
+					"emoji": "🌊",
+					"title": "Aare.guru API",
+					"description": "Public API for Aare river data including temperature, flow rate, weather forecasts, and more. Non-commercial use allowed with customizable app and version parameters.",
+					"documentation": "https://aareguru.existenz.ch/",
+					"methods": 4,
+					"health": 88,
+					"popularity": 512,
+					"avg_reliability": 75,
+					"avg_error": 0,
+					"avg_latency": 180,
+					"source": "https://freepublicapis.com/aareguru-api"
+				},
+				{
+					"id": 310,
+					"emoji": "🏠",
+					"title": "Address Lookup Service",
+					"description": "The Address Lookup Service API provides a means for users to retrieve address records based on input address information. Users can submit both GET and POST requests to search for address details using free-text format inputs, facilitating easy access to relevant address data.",
+					"documentation": "https://data.gov.hk/en-data/dataset/hk-dpo-als_01-als/resource/210c2cc9-1172-4529-a82b-f10107513e9c",
+					"methods": 1,
+					"health": 60,
+					"popularity": 109,
+					"avg_reliability": 0,
+					"avg_error": 0,
+					"avg_latency": 1065,
+					"source": "https://freepublicapis.com/address-lookup-service"
+				},
+				{
+					"id": 117,
+					"emoji": "💬",
+					"title": "Advice Slip API",
+					"description": "Provides random advice slips, advice by ID, and searching advice functionalities. Includes objects for slip, search, and message.",
+					"documentation": "https://api.adviceslip.com/",
+					"methods": 2,
+					"health": 95,
+					"popularity": 464,
+					"avg_reliability": 100,
+					"avg_error": 0,
+					"avg_latency": 305,
+					"source": "https://freepublicapis.com/advice-slip-api"
+				},
+				{
+					"id": 350,
+					"emoji": "💡",
+					"title": "Advice Slip API",
+					"description": "This API provides random pieces of advice to users, enabling them to receive thoughtful suggestions on various topics. Users can easily retrieve advice slips in a straightforward manner through simple API calls.",
+					"documentation": "https://api.adviceslip.com/advice/search/try1",
+					"methods": 1,
+					"health": 95,
+					"popularity": 125,
+					"avg_reliability": 100,
+					"avg_error": 0,
+					"avg_latency": 348,
+					"source": "https://freepublicapis.com/advice-slip-api-2"
+				},
+				{
+					"id": 214,
+					"emoji": "🌟",
+					"title": "Affirmation Generator API",
+					"description": "This API provides inspirational affirmations to boost positivity and self-esteem. Users can retrieve random affirmations to enhance their mental wellness and motivation.",
+					"documentation": "https://www.affirmations.dev/",
+					"methods": 1,
+					"health": 95,
+					"popularity": 599,
+					"avg_reliability": 100,
+					"avg_error": 0,
+					"avg_latency": 361,
+					"source": "https://freepublicapis.com/affirmation-generator-api"
+				},
+				{
+					"id": 34,
+					"emoji": "🌎",
+					"title": "Agify.io",
+					"description": "Estimate age from names. Integrate age inference directly into workflows and perform efficient inference on big datasets with simple APIs. Enrich data with demographic insights.",
+					"documentation": "https://agify.io/",
+					"methods": 1,
+					"health": 90,
+					"popularity": 638,
+					"avg_reliability": 100,
+					"avg_error": 0,
+					"avg_latency": 584,
+					"source": "https://freepublicapis.com/agifyio"
+				},
+				{
+					"id": 121,
+					"emoji": "🌱",
+					"title": "Air Quality API",
+					"description": "Pollutants and pollen forecast in 11 km resolution",
+					"documentation": "https://open-meteo.com/en/docs/air-quality-api",
+					"methods": 1,
+					"health": 95,
+					"popularity": 1692,
+					"avg_reliability": 100,
+					"avg_error": 0,
+					"avg_latency": 229,
+					"source": "https://freepublicapis.com/air-quality-api"
+				},
+				{
+					"id": 339,
+					"emoji": "💬",
+					"title": "Alan Perlis Quotes",
+					"description": "This API provides random epigrams by Alan Perlis, a notable figure in computer science. Users can programmatically access a variety of his thought-provoking quotes to enhance their applications or for inspiration.",
+					"documentation": "https://perl.is/",
+					"methods": 1,
+					"health": 95,
+					"popularity": 151,
+					"avg_reliability": 100,
+					"avg_error": 0,
+					"avg_latency": 338,
+					"source": "https://freepublicapis.com/alan-perlis-quotes"
+				},
+				{
+					"id": 175,
+					"emoji": "🎮",
+					"title": "AmiiboAPI",
+					"description": "A RESTful API for Amiibo providing information on different amiibos, types, game series, characters, and more. It is primarily used for educational purposes and allows reading-only access with no authentication required.",
+					"documentation": "https://amiiboapi.com/docs/",
+					"methods": 1,
+					"health": 60,
+					"popularity": 72,
+					"avg_reliability": 0,
+					"avg_error": 0,
+					"avg_latency": 1010,
+					"source": "https://freepublicapis.com/amiiboapi"
+				},
+				{
+					"id": 160,
+					"emoji": "🔥",
+					"title": "AnApiOfIceAndFire",
+					"description": "API providing data from the universe of Ice and Fire (Game of Thrones) including characters, houses, and books. Open source and accessible through HTTP with SDKs available in multiple languages.",
+					"documentation": "https://anapioficeandfire.com/",
+					"methods": 2,
+					"health": 95,
+					"popularity": 84,
+					"avg_reliability": 100,
+					"avg_error": 0,
+					"avg_latency": 265,
+					"source": "https://freepublicapis.com/anapioficeandfire"
+				},
+				{
+					"id": 274,
+					"emoji": "📚",
+					"title": "Answerbook API",
+					"description": "The Answerbook API provides access to a collection of random answers and features, such as a random password generator and Tang poetry retrieval. It can be deployed on Cloudflare Workers, making it adaptable for various applications.",
+					"documentation": "https://github.com/tbdavid2019/answerbook-api",
+					"methods": 1,
+					"health": 95,
+					"popularity": 266,
+					"avg_reliability": 100,
+					"avg_error": 0,
+					"avg_latency": 316,
+					"source": "https://freepublicapis.com/answerbook-api"
+				},
+				{
+					"id": 341,
+					"emoji": "🐟",
+					"title": "Anti-Phishing Detection",
+					"description": "FishFish is an automated service designed to quickly detect and mitigate phishing threats before they can be exploited for malicious purposes. It provides a streamlined solution for identifying harmful resources efficiently.",
+					"documentation": "https://fishfish.gg/",
+					"methods": 2,
+					"health": 77,
+					"popularity": 92,
+					"avg_reliability": 50,
+					"avg_error": 0,
+					"avg_latency": 806,
+					"source": "https://freepublicapis.com/anti-phishing-detection"
+				},
+				{
+					"id": 151,
+					"emoji": "💼",
+					"title": "Arbeitnow",
+					"description": "Arbeitnow helps companies hire candidates with visa sponsorship / four day work week / remote opportunities.",
+					"documentation": "https://documenter.getpostman.com/view/18545278/UVJbJdKh",
+					"methods": 1,
+					"health": 70,
+					"popularity": 162,
+					"avg_reliability": 0,
+					"avg_error": 0,
+					"avg_latency": 419,
+					"source": "https://freepublicapis.com/arbeitnow"
+				},
+				{
+					"id": 263,
+					"emoji": "🗺️",
+					"title": "ArcGIS Hub - World Countries Generalized",
+					"description": "The World Countries Generalized layer provides a simplified representation of global country boundaries, optimized for performance and visibility at broader scales (1:5,000,000 and beyond). Developed by Esri using data from Garmin International, the CIA World Factbook, and the National Geographic Society, this layer is updated annually to reflect changes in country names and significant borders. Ideal for applications requiring an authoritative, generalized world basemap.",
+					"documentation": "https://hub.arcgis.com/datasets/2b93b06dc0dc4e809d3c8db5cb96ba69_0/about",
+					"methods": 2,
+					"health": 60,
+					"popularity": 86,
+					"avg_reliability": 0,
+					"avg_error": 0,
+					"avg_latency": 1427,
+					"source": "https://freepublicapis.com/arcgis-hub-world-countries-generalized"
+				},
+				{
+					"id": 352,
+					"emoji": "🇦🇷",
+					"title": "ArgentinaDatos API",
+					"description": "This API provides up-to-date information on various data points from Argentina, including historical exchange rates, financial indices, and public holidays. It enables users to access data in a RESTful manner, making it a valuable resource for developers and analysts interested in Argentine data.",
+					"documentation": "https://argentinadatos.com/",
+					"methods": 1,
+					"health": 95,
+					"popularity": 22,
+					"avg_reliability": 100,
+					"avg_error": 0,
+					"avg_latency": 261,
+					"source": "https://freepublicapis.com/argentinadatos-api"
+				}
+			]
+		}
+	},
+	{
+		"request": {
+			"method": "GET",
+			"url": "https://www.freepublicapis.com/api/apis?limit=350&sort=best"
+		},
+		"response": {
+			"statusCode": 200,
+			"header": {
+				"Content-Type": "application/json"
+			},
+			"body": [
+				{
+					"id": 191,
+					"emoji": "🌍",
+					"title": "IP Geolocation & Currency Converter",
+					"description": "The JSON IP Geolocation API allows you to determine the geographical location of visitors based on their IP addresses. It provides detailed location data such as country, region, city, and coordinates in a structured JSON format.",
+					"documentation": "https://www.geoplugin.com/webservices/json",
+					"methods": 2,
+					"health": 100,
+					"popularity": 1860,
+					"avg_reliability": 100,
+					"avg_error": 0,
+					"avg_latency": 46,
+					"source": "https://freepublicapis.com/json-ip-geolocation"
+				},
+				{
+					"id": 129,
+					"emoji": "🌍",
+					"title": "IP Geolocation API",
+					"description": "This API allows users to retrieve geolocation information from an IP address or domain name. It provides details such as country, city, region, latitude, longitude, and more in a JSON format without requiring an API key.",
+					"documentation": "https://ip-api.com/docs/api:json",
+					"methods": 2,
+					"health": 100,
+					"popularity": 2368,
+					"avg_reliability": 100,
+					"avg_error": 0,
+					"avg_latency": 50,
+					"source": "https://freepublicapis.com/ip-geolocation-api-3"
+				},
+				{
+					"id": 321,
+					"emoji": "📅",
+					"title": "Church Calendar API",
+					"description": "The Church Calendar API provides access to calendar data for any day, allowing users to retrieve various liturgical celebrations and details. It supports multiple languages and enables specific queries for feast names and calendar descriptions based on the selected calendar system.",
+					"documentation": "http://calapi.inadiutorium.cz/api-doc",
+					"methods": 2,
+					"health": 98,
+					"popularity": 341,
+					"avg_reliability": 93,
+					"avg_error": 0,
+					"avg_latency": 47,
+					"source": "https://freepublicapis.com/church-calendar-api"
+				},
+				{
+					"id": 323,
+					"emoji": "🧘‍♂️",
+					"title": "Buddha Quotes API",
+					"description": "This API provides access to a collection of inspirational quotes from Buddhist figures including Buddha, Dogen, and Thich Nhat Hanh. Users can retrieve random quotes as well as specific quotes for today, making it a resource for daily wisdom and reflection.",
+					"documentation": "https://buddha-api.com/",
+					"methods": 1,
+					"health": 95,
+					"popularity": 311,
+					"avg_reliability": 100,
+					"avg_error": 0,
+					"avg_latency": 303,
+					"source": "https://freepublicapis.com/buddha-quotes-api"
+				},
+				{
+					"id": 335,
+					"emoji": "💵",
+					"title": "Dólar y Monedas API",
+					"description": "Este API proporciona información sobre el precio del Dólar Oficial, Dólar Blue, Dólar Bolsa, Dólar CCL, Dólar Mayorista y otras monedas en países de América del Sur como Argentina, Chile, Venezuela y Uruguay. Permite obtener cotizaciones actuales y datos históricos sobre estas divisas importantes.",
+					"documentation": "https://dolarapi.com/docs",
+					"methods": 1,
+					"health": 95,
+					"popularity": 91,
+					"avg_reliability": 100,
+					"avg_error": 0,
+					"avg_latency": 241,
+					"source": "https://freepublicapis.com/dólar-y-monedas-api"
+				},
+				{
+					"id": 294,
+					"emoji": "☁️",
+					"title": "7Timer Weather API",
+					"description": "The 7Timer Weather API provides global numerical weather forecasts derived from high-resolution models. Users can access weather data in graphical or machine-readable formats without needing an API key, enabling programmatic access to various meteorological elements.",
+					"documentation": "https://www.7timer.info/doc.php?lang=en",
+					"methods": 1,
+					"health": 95,
+					"popularity": 307,
+					"avg_reliability": 100,
+					"avg_error": 0,
+					"avg_latency": 423,
+					"source": "https://freepublicapis.com/7timer-weather-api"
+				},
+				{
+					"id": 256,
+					"emoji": "📊",
+					"title": "SLA Uptime Calculator",
+					"description": "The SLA Uptime Calculator API provides calculations for expected downtime based on specified uptime percentages. It supports both simple and complex calculations, allowing users to input downtime durations and receive corresponding SLA uptime percentages. Additionally, it can calculate acceptable downtime for different days of the week.",
+					"documentation": "https://uptime.is/about#api",
+					"methods": 1,
+					"health": 95,
+					"popularity": 105,
+					"avg_reliability": 100,
+					"avg_error": 0,
+					"avg_latency": 235,
+					"source": "https://freepublicapis.com/sla-uptime-calculator"
+				},
+				{
+					"id": 133,
+					"emoji": "📅",
+					"title": "Public Holiday API",
+					"description": "An API for public holiday data. Supports over 100 countries. Provides information on holidays and long weekends.",
+					"documentation": "https://date.nager.at/Api",
+					"methods": 1,
+					"health": 95,
+					"popularity": 772,
+					"avg_reliability": 100,
+					"avg_error": 0,
+					"avg_latency": 212,
+					"source": "https://freepublicapis.com/public-holiday-api"
+				},
+				{
+					"id": 125,
+					"emoji": "👶",
+					"title": "Neugeborenen Vornamen Kanton St.Gallen",
+					"description": "Provides dataset of newborn first names in the Canton of St.Gallen since 1987, based on official registry data from the Federal Office for Civil Status. Names with less than five occurrences per year are grouped under 'other names' for privacy reasons.",
+					"documentation": "https://daten.sg.ch/explore/dataset/vornamen-der-neugeborenen-kanton-stgallen-seit-1987/api/?disjunctive.geschlecht&disjunctive.geschlecht_label&disjunctive.vorname",
+					"methods": 2,
+					"health": 95,
+					"popularity": 36,
+					"avg_reliability": 100,
+					"avg_error": 0,
+					"avg_latency": 360,
+					"source": "https://freepublicapis.com/neugeborenen-vornamen-kanton-stgallen"
+				},
+				{
+					"id": 245,
+					"emoji": "🌍",
+					"title": "Guild Wars 2 API",
+					"description": "The Guild Wars 2 API is an interface that allows third-party applications to access game data from the Guild Wars 2 servers. It provides various endpoints for retrieving information about achievements, account details, items, and more, enabling developers to create applications that enhance the gaming experience.",
+					"documentation": "https://wiki.guildwars2.com/wiki/API:Main",
+					"methods": 1,
+					"health": 95,
+					"popularity": 99,
+					"avg_reliability": 100,
+					"avg_error": 0,
+					"avg_latency": 363,
+					"source": "https://freepublicapis.com/guild-wars-2-api"
+				},
+				{
+					"id": 287,
+					"emoji": "🌐",
+					"title": "Hosted REST API",
+					"description": "Reqres provides a hosted RESTful API that responds to your AJAX requests with simulated data. It supports various HTTP methods like GET, POST, PUT, and DELETE, allowing developers to easily test their applications with real HTTP responses. This is a great tool for front-end developers looking to prototype interfaces or test functionalities without setting up a backend service.",
+					"documentation": "https://reqres.in/",
+					"methods": 1,
+					"health": 95,
+					"popularity": 143,
+					"avg_reliability": 100,
+					"avg_error": 0,
+					"avg_latency": 286,
+					"source": "https://freepublicapis.com/hosted-rest-api"
+				},
+				{
+					"id": 198,
+					"emoji": "📫",
+					"title": "Zippopotamus Zip Code API",
+					"description": "The Zippopotamus API provides postal and zip code data for over 60 countries, allowing users to easily access detailed location information. It is particularly useful for form auto-completion and supports JSON response format for seamless integration.",
+					"documentation": "https://www.zippopotam.us/",
+					"methods": 2,
+					"health": 95,
+					"popularity": 353,
+					"avg_reliability": 100,
+					"avg_error": 0,
+					"avg_latency": 355,
+					"source": "https://freepublicapis.com/zippopotamus-zip-code-api"
+				},
+				{
+					"id": 387,
+					"emoji": "🎱",
+					"title": "Magic Eight Ball API",
+					"description": "The Magic Eight Ball API allows users to receive random fortune-telling responses typically associated with the toy. It's useful for developers looking to add a playful predictive element to their applications or websites.",
+					"documentation": "https://github.com/abunchofapis/magic-eight-ball",
+					"methods": 1,
+					"health": 95,
+					"popularity": 30,
+					"avg_reliability": 100,
+					"avg_error": 0,
+					"avg_latency": 319,
+					"source": "https://freepublicapis.com/magic-eight-ball-api"
+				},
+				{
+					"id": 228,
+					"emoji": "🎶",
+					"title": "Genrenator API",
+					"description": "The Genrenator API generates random music genres and genre-related stories based on various fragments of attributes such as instruments and adjectives. It features endpoints for both genre and genre story requests, allowing developers to retrieve unique genre information programmatically.",
+					"documentation": "https://binaryjazz.us/genrenator-api/",
+					"methods": 2,
+					"health": 95,
+					"popularity": 313,
+					"avg_reliability": 100,
+					"avg_error": 0,
+					"avg_latency": 477,
+					"source": "https://freepublicapis.com/genrenator-api"
+				},
+				{
+					"id": 144,
+					"emoji": "🐾",
+					"title": "nekos.best API",
+					"description": "nekos.best is a RESTful API serving fully SFW and high quality anime images and GIFs.",
+					"documentation": "https://docs.nekos.best/",
+					"methods": 3,
+					"health": 95,
+					"popularity": 387,
+					"avg_reliability": 100,
+					"avg_error": 0,
+					"avg_latency": 186,
+					"source": "https://freepublicapis.com/nekosbest-api"
+				},
+				{
+					"id": 45,
+					"emoji": "⚙️",
+					"title": "Corporate Bullshit Generator",
+					"description": "This API generates random corporate bullshit phrases that can be used in applications to mimic business jargon. It adds a humorous touch to the often vague and buzzword-filled corporate world. CORS enabled.",
+					"documentation": "https://github.com/sameerkumar18/corporate-bs-generator-api",
+					"methods": 1,
+					"health": 95,
+					"popularity": 1224,
+					"avg_reliability": 100,
+					"avg_error": 0,
+					"avg_latency": 486,
+					"source": "https://freepublicapis.com/corporate-bullshit-generator"
+				},
+				{
+					"id": 225,
+					"emoji": "📚",
+					"title": "Free Dictionary API",
+					"description": "This API allows users to access word definitions, phonetics, and usage examples by sending a request with a specific English word. It serves as a resource for developers building applications that require linguistic data, enhancing learning and communication tools.",
+					"documentation": "https://dictionaryapi.dev/",
+					"methods": 1,
+					"health": 95,
+					"popularity": 951,
+					"avg_reliability": 100,
+					"avg_error": 0,
+					"avg_latency": 317,
+					"source": "https://freepublicapis.com/free-dictionary-api"
+				},
+				{
+					"id": 104,
+					"emoji": "🖼️",
+					"title": "Lorem Picsum",
+					"description": "The Lorem Ipsum for photos. Easy to use, stylish placeholders. Generate random, specific, grayscale, blurred, or advanced images.",
+					"documentation": "https://picsum.photos/",
+					"methods": 1,
+					"health": 95,
+					"popularity": 619,
+					"avg_reliability": 100,
+					"avg_error": 0,
+					"avg_latency": 492,
+					"source": "https://freepublicapis.com/lorem-picsum"
+				},
+				{
+					"id": 249,
+					"emoji": "🇨🇳",
+					"title": "Chinese Holiday Calendar",
+					"description": "This API provides a comprehensive listing of public holidays in China for the year 2024. It includes the date, name of the holiday, and whether it is an off day or not.",
+					"documentation": "https://api.jiejiariapi.com/v1/holidays/2024",
+					"methods": 1,
+					"health": 95,
+					"popularity": 193,
+					"avg_reliability": 100,
+					"avg_error": 0,
+					"avg_latency": 309,
+					"source": "https://freepublicapis.com/chinese-holiday-calendar"
+				},
+				{
+					"id": 188,
+					"emoji": "🧙‍♂️",
+					"title": "RuneScape APIs",
+					"description": "Access comprehensive data from RuneScape with various APIs, including the Bestiary API, Grand Exchange Database API, and Hiscores APIs. These APIs allow developers, fansite operators, and bots to retrieve detailed information about the game, including player statistics, item data, NPCs, and more. Note that most RuneScape APIs require backend calls due to CORS restrictions but can be accessed via Chrome extensions.",
+					"documentation": "https://runescape.wiki/w/Application_programming_interface",
+					"methods": 1,
+					"health": 95,
+					"popularity": 128,
+					"avg_reliability": 100,
+					"avg_error": 0,
+					"avg_latency": 257,
+					"source": "https://freepublicapis.com/runescape-apis"
+				}
+			]
 		}
 	}
 ]

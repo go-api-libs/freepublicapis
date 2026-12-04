@@ -47,8 +47,8 @@ type API struct {
 	Documentation url.URL `json:"documentation"`
 	Methods       int     `json:"methods"`
 	Health        int     `json:"health"`
-	// The API's page on freepublicapis.com.
-	Source url.URL `json:"source"`
+	// The API's page on freepublicapis.com, as an IRI: its path may hold letters beyond ASCII, as dólar-y-monedas-api, which a URL would escape.
+	Source string `json:"source"`
 }
 
 // An API listed on freepublicapis.com, as a list of them holds it: with its popularity and its averages of reliability, errors and latency, which an API on its own leaves out.
@@ -69,8 +69,8 @@ type ListedAPI struct {
 	AvgReliability int     `json:"avg_reliability"`
 	AvgError       int     `json:"avg_error"`
 	AvgLatency     int     `json:"avg_latency"`
-	// The API's page on freepublicapis.com.
-	Source url.URL `json:"source"`
+	// The API's page on freepublicapis.com, as an IRI: its path may hold letters beyond ASCII, as dólar-y-monedas-api, which a URL would escape.
+	Source string `json:"source"`
 }
 
 // A list of APIs listed on freepublicapis.com.

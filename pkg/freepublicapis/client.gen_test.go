@@ -355,3 +355,47 @@ func TestClient_Params(t *testing.T) {
 		}
 	})
 }
+
+func TestClient_Interactions(t *testing.T) {
+	ctx := t.Context()
+
+	last := &apitest.LastBody{Next: apitest.Replay(t, "../../api/interactions.json")}
+
+	c, err := NewClient(WithHTTPClient(&http.Client{Transport: last}))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if out, err := c.GetRandomAPI(ctx); err != nil {
+		t.Fatalf("GetRandomAPI: %v", err)
+	} else {
+		apitest.DecodedAsSent(t, "GetRandomAPI", out, last.Body, jsonOpts)
+	}
+
+	if out, err := c.GetAPI(ctx, 275); err != nil {
+		t.Fatalf("GetAPI: %v", err)
+	} else {
+		apitest.DecodedAsSent(t, "GetAPI", out, last.Body, jsonOpts)
+	}
+
+	if _, err := c.GetAPI(ctx, 1); err == nil {
+		t.Fatal("GetAPI: expected error")
+	} else if _, ok := errors.AsType[*api.ErrorBody](err); !ok {
+		t.Fatalf("GetAPI: got: %T, want: *api.ErrorBody", err)
+	}
+
+	if out, err := c.ListAPIs(ctx, &ListAPIsParams{}); err != nil {
+		t.Fatalf("ListAPIs: %v", err)
+	} else {
+		apitest.DecodedAsSent(t, "ListAPIs", out, last.Body, jsonOpts)
+	}
+
+	if out, err := c.ListAPIs(ctx, &ListAPIsParams{
+		Limit: 350,
+		Sort:  "best",
+	}); err != nil {
+		t.Fatalf("ListAPIs: %v", err)
+	} else {
+		apitest.DecodedAsSent(t, "ListAPIs", out, last.Body, jsonOpts)
+	}
+}

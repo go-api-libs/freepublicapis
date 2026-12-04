@@ -102,9 +102,9 @@
             "example": 25
           },
           "source": {
-            "description": "The API's page on freepublicapis.com.",
+            "description": "The API's page on freepublicapis.com, as an IRI: its path may hold letters beyond ASCII, as dólar-y-monedas-api, which a URL would escape.",
             "type": "string",
-            "format": "uri",
+            "format": "iri",
             "example": "https://freepublicapis.com/emojihub"
           }
         },
@@ -184,9 +184,9 @@
             "example": 46
           },
           "source": {
-            "description": "The API's page on freepublicapis.com.",
+            "description": "The API's page on freepublicapis.com, as an IRI: its path may hold letters beyond ASCII, as dólar-y-monedas-api, which a URL would escape.",
             "type": "string",
-            "format": "uri",
+            "format": "iri",
             "example": "https://freepublicapis.com/json-ip-geolocation"
           }
         },
