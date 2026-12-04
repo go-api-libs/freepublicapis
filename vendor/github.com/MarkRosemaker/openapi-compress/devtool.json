@@ -1,0 +1,23 @@
+{
+	"description": "Remove redundancy from an OpenAPI specification in Go by merging component schemas that describe the same thing, rewriting every $ref that pointed at the copies, and shortening the resulting names.",
+	"topics": [
+		"api",
+		"api-tools",
+		"deduplication",
+		"go",
+		"json",
+		"json-schema",
+		"openapi",
+		"optimization",
+		"schema",
+		"swagger"
+	],
+	"coverage": 86.8,
+	"devtoolVersion": "v0.0.0-20261127001746-34d10457ea40",
+	"kind": "cli",
+	"tools": {
+		"golangci-lint": "v2.15.0",
+		"govulncheck": "v1.10.0",
+		"pkgsite": "v0.7.0"
+	}
+}

@@ -1,0 +1,23 @@
+{
+	"description": "Merge two OpenAPI objects into one that covers both, reconciling schemas inferred from independent samples of real data. Handles partial evidence such as values observed only as null, integer and number widening, and dates encoded either as strings or as timestamps.",
+	"topics": [
+		"api",
+		"api-tools",
+		"go",
+		"json",
+		"json-schema",
+		"merge",
+		"openapi",
+		"schema",
+		"schema-inference",
+		"swagger"
+	],
+	"coverage": 84.3,
+	"devtoolVersion": "v0.0.0-20261127230459-f07171e25365",
+	"kind": "library",
+	"tools": {
+		"golangci-lint": "v2.15.0",
+		"govulncheck": "v1.10.0",
+		"pkgsite": "v0.7.0"
+	}
+}

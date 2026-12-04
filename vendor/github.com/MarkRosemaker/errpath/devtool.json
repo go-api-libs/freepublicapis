@@ -1,0 +1,19 @@
+{
+	"description": "Utilities for creating and managing detailed error paths, allowing users to construct error messages that include the full path to the error. Useful when traversing complex data structures such as JSON or YAML files. Example: components.schemas[\"Pet\"].allOf[0]: invalid schema",
+	"topics": [
+		"error-handling",
+		"errors",
+		"golang",
+		"json",
+		"openapi",
+		"yaml"
+	],
+	"coverage": 100,
+	"devtoolVersion": "v0.0.0-20261127001746-34d10457ea40",
+	"kind": "library",
+	"tools": {
+		"golangci-lint": "v2.15.0",
+		"govulncheck": "v1.10.0",
+		"pkgsite": "v0.7.0"
+	}
+}
