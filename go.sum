@@ -1,13 +1,13 @@
 cloud.google.com/go v0.123.0 h1:2NAUJwPR47q+E35uaJeYoNhuNEM9kM8SjgRgdeOJUSE=
 cloud.google.com/go v0.123.0/go.mod h1:xBoMV08QcqUGuPW65Qfm1o9Y4zKZBpGS+7bImXLTAZU=
-github.com/MarkRosemaker/cassette v0.0.0-20261204152234-9717abc5a027 h1:FEhwdAXr9djuPRvm0vK3TvyzhRIb5W9OEsyM63fobcU=
-github.com/MarkRosemaker/cassette v0.0.0-20261204152234-9717abc5a027/go.mod h1:bdDNyz4mwSM3oL6uSmVEYFK0LQS+qZenvzx0vRev6+4=
+github.com/MarkRosemaker/cassette v0.0.0-20261204161455-66653c8bc940 h1:o01SdIevsg0vSAr1ikBmMIuZldu5kM9ySXKcsTX91pU=
+github.com/MarkRosemaker/cassette v0.0.0-20261204161455-66653c8bc940/go.mod h1:EKQUuhGKQyv6/H2tIV8mHixAr75wmLAH6hp3xjrYnUQ=
 github.com/MarkRosemaker/errpath v0.0.0-20261127001931-41afc0b86075 h1:qJS31SpFD4TSnn2cOfh7n3dhsyUleXsl0o+Svo4JzMk=
 github.com/MarkRosemaker/errpath v0.0.0-20261127001931-41afc0b86075/go.mod h1:VnXpUlsS3n1gSToedcQl2FCARGoA16CyitbCanUIv+I=
 github.com/MarkRosemaker/json2yaml v0.0.0-20261127001931-55b661ab603c h1:t+nWAPGKlpQTpcDVessJk4Jl1PABKdeO3bdEFisb1pY=
 github.com/MarkRosemaker/json2yaml v0.0.0-20261127001931-55b661ab603c/go.mod h1:eUwIjjooIESK1Ymw4bbMdSDF6feAblyZjxyoo5o/W6U=
-github.com/MarkRosemaker/jsonutil v0.0.0-20261127170131-4c1915dbe001 h1:l0v/NWqzGLyAl0D2P12BizNvRlmwAyyjv62aTN/PEEQ=
-github.com/MarkRosemaker/jsonutil v0.0.0-20261127170131-4c1915dbe001/go.mod h1:SzjJlgYFlzpbFGvUUoQgfEsWlbai63bvhDPK8J0MNYM=
+github.com/MarkRosemaker/jsonutil v0.0.0-20261204161428-cf407c45971b h1:2DOw43GC9/J94Kn5MmIqpnxX/pdE0FOXYtyCwMdD7qo=
+github.com/MarkRosemaker/jsonutil v0.0.0-20261204161428-cf407c45971b/go.mod h1:SzjJlgYFlzpbFGvUUoQgfEsWlbai63bvhDPK8J0MNYM=
 github.com/MarkRosemaker/openapi v0.0.0-20261201230310-255e8e872d18 h1:aquGQNHoX4+syYNFzKrY4VtG0QeG4tUEjmoMWsxuVuE=
 github.com/MarkRosemaker/openapi v0.0.0-20261201230310-255e8e872d18/go.mod h1:bf9zcrCXY5XT6grZaM+vFHRssqcSqaWO0Nbdlymo3jE=
 github.com/MarkRosemaker/openapi-codegen v0.0.0-20261201230942-6f63ec7cbba4 h1:rsYnycTIGPXXsd4ROmu95WzIfqnb1YlCTJFJ53Ljm0Y=
@@ -32,8 +32,8 @@ github.com/MarkRosemaker/yaml2json v0.0.0-20261127001931-8d8f24890a05 h1:LHT4Vx3
 github.com/MarkRosemaker/yaml2json v0.0.0-20261127001931-8d8f24890a05/go.mod h1:DxNA9SDFrzw+RHsnxjIxjUzHy0I4+3hZg7R13u3SBvE=
 github.com/ettle/strcase v0.2.0 h1:fGNiVF21fHXpX1niBgk0aROov1LagYsOwV/xqKDKR/Q=
 github.com/ettle/strcase v0.2.0/go.mod h1:DajmHElDSaX76ITe3/VHVyMin4LWSJN5Z909Wp+ED1A=
-github.com/go-api-libs/api v0.0.0-20261204153427-67e3515859bc h1:DQUgKLjW4MhdsdBC2gsHZVvHorUTzR198R134mYMF78=
-github.com/go-api-libs/api v0.0.0-20261204153427-67e3515859bc/go.mod h1:nVLTG96WAlH+KFh/r64Pq2L+/9XqjHaG69MMU929z6I=
+github.com/go-api-libs/api v0.0.0-20261204161558-d25359987a8e h1:U4nPOcgVQE6urtwHjMLaeQMoL5v6lDv/1+0b2JM2ex8=
+github.com/go-api-libs/api v0.0.0-20261204161558-d25359987a8e/go.mod h1:rJH1I5gC3raeFb/orbNfCIed63kk027wLIXkgABQFFI=
 github.com/go-api-libs/types v0.0.0-20261127001931-55d1cb77be3b h1:6QoxX95XbO0hDakvAixMRfC6RJZLY6RsCC9lwgZ3O7E=
 github.com/go-api-libs/types v0.0.0-20261127001931-55d1cb77be3b/go.mod h1:z0z6qkZc45AvoRnluq7PkVSlSSF25sT0diJ+vrubYfA=
 github.com/go-quicktest/qt v1.102.0 h1:HSQxCeh5YZH3EL3W39ixjtyaEhcWSXQHtHnMBzSs474=
@@ -57,8 +57,6 @@ golang.org/x/tools v0.53.1-0.20261126161324-9b1bd87ef490/go.mod h1:vg+Vrb7y5mTTt
 gopkg.in/check.v1 v0.0.0-20161208181325-20d25e280405/go.mod h1:Co6ibVJAznAaIkqp8huTwlJQCZ016jof/cbN4VW5Yz0=
 gopkg.in/check.v1 v1.0.0-20201130134442-10cb98267c6c h1:Hei/4ADfdWqJk1ZMxUNpqntNwaWcugrBjAiHlqqRiVk=
 gopkg.in/check.v1 v1.0.0-20201130134442-10cb98267c6c/go.mod h1:JHkPIbrfpd72SG/EVd6muEfDQjcINNoR0C8j2r3qZ4Q=
-gopkg.in/dnaeon/go-vcr.v3 v3.2.0 h1:Rltp0Vf+Aq0u4rQXgmXgtgoRDStTnFN83cWgSGSoRzM=
-gopkg.in/dnaeon/go-vcr.v3 v3.2.0/go.mod h1:2IMOnnlx9I6u9x+YBsM3tAMx6AlOxnJ0pWxQAzZ79Ag=
 gopkg.in/yaml.v3 v3.0.1 h1:fxVm/GzAzEWqLHuvctI91KS9hhNmmWOoWu0XTYJS7CA=
 gopkg.in/yaml.v3 v3.0.1/go.mod h1:K4uyk7z7BCEPqu6E+C64Yfv1cQ7kz7rIZviUmN+EgEM=
 mvdan.cc/gofumpt v0.12.0 h1:1Lbudkz2kpM9Cjz2pL4M19u7q+GaEhCTNf7N9mfpcho=
