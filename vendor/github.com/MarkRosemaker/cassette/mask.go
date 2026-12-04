@@ -254,7 +254,9 @@ func maskQuery(raw string, keys map[string]bool) string {
 // maskBody rewrites b according to r. A body that is not valid JSON is returned
 // unchanged: masking must never corrupt a recording.
 func maskBody(b Body, r rules) Body {
-	if len(bytes.TrimSpace(b)) == 0 {
+	// A body that only begins with a JSON value, as a CSV whose first field is quoted, "Symbol","Description",…, is
+	// not JSON: reading its first value alone would keep that and drop the rest.
+	if len(bytes.TrimSpace(b)) == 0 || !jsontext.Value(b).IsValid() {
 		return b
 	}
 
