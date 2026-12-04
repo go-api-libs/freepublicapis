@@ -76,20 +76,10 @@ func analyzeInteraction(doc *openapi.Document, ia *cassette.Interaction) error {
 	}
 
 	// Stamp a path-level servers entry when the host differs from the document
-	// server, so clients know where to send requests for this specific path.
-	if altHost {
-		altSrv := openapi.Server{URL: reqServerURL}
-		found := false
-		for _, s := range pi.Servers {
-			if s.URL == altSrv.URL {
-				found = true
-				break
-			}
-		}
-
-		if !found {
-			pi.Servers = append(pi.Servers, altSrv)
-		}
+	// server, so clients know where to send requests for this specific path,
+	// unless one the path declares already holds the request.
+	if altHost && !slices.ContainsFunc(pi.Servers, func(s openapi.Server) bool { return underServer(reqURL, s.URL) }) {
+		pi.Servers = append(pi.Servers, openapi.Server{URL: reqServerURL})
 	}
 
 	// 4. Find or create the operation for this HTTP method.

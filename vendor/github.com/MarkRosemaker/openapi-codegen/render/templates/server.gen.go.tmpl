@@ -69,6 +69,42 @@ func RegisterService(svc Service, mux *http.ServeMux, pathPrefix string) {
 			return
 		}
 
+{{ if .Answer -}}
+		{{- /* written as the field that is set: text, of which there is at most one, if no other is */}}
+		{{- $textCT := "" }}{{ $textField := "" }}
+		switch {
+		{{- range .Answer.Variants }}
+		{{- if .IsText }}{{ $textCT = .ContentType }}{{ $textField = .Field }}{{ else }}
+		case res.{{ .Field }} != nil:
+			w.Header().Set("Content-Type", {{ printf "%q" .ContentType }})
+			w.WriteHeader({{$successCode}})
+
+			{{ if .IsXML -}}
+			if err := xml.NewEncoder(w).Encode(res.{{ .Field }}); err != nil {
+			{{- else -}}
+			if err := json.MarshalWrite(w, res.{{ .Field }}, {{ if $.HasWriteOnly }}jsonOptsResponse{{ else }}jsonOpts{{ end }}); err != nil {
+			{{- end }}
+				l.ErrorContext(ctx, "marshal error", slog.String("error", err.Error()))
+				return
+			}
+		{{- end }}
+		{{- end }}
+		default:
+			{{- if $textCT }}
+			w.Header().Set("Content-Type", {{ printf "%q" $textCT }})
+			w.WriteHeader({{$successCode}})
+
+			if _, err := io.WriteString(w, res.{{ $textField }}); err != nil {
+				l.ErrorContext(ctx, "write error", slog.String("error", err.Error()))
+				return
+			}
+			{{- else }}
+			l.ErrorContext(ctx, "Internal Server Error", slog.String("error", "{{ .Answer.Name }} holds nothing"))
+			http.Error(w, "Internal Server Error", http.StatusInternalServerError)
+			return
+			{{- end }}
+		}
+{{- else -}}
 {{ if or .SuccessReturn .EmptySuccess -}}
 		w.Header().Set("Content-Type", {{printf "%q" $successContentType}})
 {{- end }}
@@ -105,6 +141,7 @@ func RegisterService(svc Service, mux *http.ServeMux, pathPrefix string) {
 			http.Error(w, "Internal Server Error", http.StatusInternalServerError)
 			return
 		}
+{{- end }}
 {{- end }}
 
 		l.DebugContext(ctx, "success")
