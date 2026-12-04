@@ -74,7 +74,7 @@ func NewClient(opts ...ClientOption) (*Client, error) {
 // Get a Random API
 //
 //	GET /random
-func (c *Client) GetRandom(ctx context.Context) (*SimpleAPIInfo, error) {
+func (c *Client) GetRandomAPI(ctx context.Context) (*API, error) {
 	u := c.baseURL.JoinPath("random")
 	req := (&http.Request{
 		Header: http.Header{
@@ -96,10 +96,10 @@ func (c *Client) GetRandom(ctx context.Context) (*SimpleAPIInfo, error) {
 
 	switch rsp.StatusCode {
 	case http.StatusOK:
-		// Returns simple information about a single API
+		// An API
 		switch mt, _, _ := strings.Cut(rsp.Header.Get("Content-Type"), ";"); mt {
 		case "application/json":
-			var out SimpleAPIInfo
+			var out API
 			if err := json.UnmarshalRead(rsp.Body, &out, jsonOpts); err != nil {
 				return nil, api.WrapDecodingError(rsp, err)
 			}
@@ -116,7 +116,7 @@ func (c *Client) GetRandom(ctx context.Context) (*SimpleAPIInfo, error) {
 // Get a Specific API by ID
 //
 //	GET /apis/{id}
-func (c *Client) GetAPI(ctx context.Context, id int) (*SimpleAPIInfo, error) {
+func (c *Client) GetAPI(ctx context.Context, id int) (*API, error) {
 	u := c.baseURL.JoinPath("apis", strconv.Itoa(id))
 	req := (&http.Request{
 		Header: http.Header{
@@ -138,10 +138,10 @@ func (c *Client) GetAPI(ctx context.Context, id int) (*SimpleAPIInfo, error) {
 
 	switch rsp.StatusCode {
 	case http.StatusOK:
-		// Returns simple information about a single API
+		// An API
 		switch mt, _, _ := strings.Cut(rsp.Header.Get("Content-Type"), ";"); mt {
 		case "application/json":
-			var out SimpleAPIInfo
+			var out API
 			if err := json.UnmarshalRead(rsp.Body, &out, jsonOpts); err != nil {
 				return nil, api.WrapDecodingError(rsp, err)
 			}
@@ -171,7 +171,7 @@ func (c *Client) GetAPI(ctx context.Context, id int) (*SimpleAPIInfo, error) {
 // List APIs with Parameters
 //
 //	GET /apis
-func (c *Client) ListApis(ctx context.Context, params *ListApisParams) (APIInfos, error) {
+func (c *Client) ListApIs(ctx context.Context, params *ListApIsParams) (ListedAPIs, error) {
 	u := c.baseURL.JoinPath("apis")
 	if params != nil {
 		q := make(url.Values, 2)
@@ -207,10 +207,10 @@ func (c *Client) ListApis(ctx context.Context, params *ListApisParams) (APIInfos
 
 	switch rsp.StatusCode {
 	case http.StatusOK:
-		// Returns a list of API information
+		// The APIs, with their popularity and averages
 		switch mt, _, _ := strings.Cut(rsp.Header.Get("Content-Type"), ";"); mt {
 		case "application/json":
-			var out APIInfos
+			var out ListedAPIs
 			if err := json.UnmarshalRead(rsp.Body, &out, jsonOpts); err != nil {
 				return nil, api.WrapDecodingError(rsp, err)
 			}

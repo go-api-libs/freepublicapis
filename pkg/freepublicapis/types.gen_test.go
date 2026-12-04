@@ -10,7 +10,7 @@ import (
 
 // TestEnums_Valid checks that every member of an enum is valid, and that a value of its type none is, is not.
 func TestEnums_Valid(t *testing.T) {
-	for _, v := range []Sort{SortBest, SortNew, SortFast, SortPopular, SortNoerror, SortReliable, SortAll} {
+	for _, v := range []Sort{SortBest, SortNew, SortFast, SortPopular, SortNoError, SortReliable, SortAll} {
 		if !v.Valid() {
 			t.Errorf("Sort %v: not valid", v)
 		}
