@@ -54,6 +54,9 @@ const (
 	FormatURI Format = "uri"
 	// FormatURIRef represents a URI reference.
 	FormatURIRef Format = "uriref"
+	// FormatIRI represents an IRI: a URI that may hold characters beyond ASCII, as https://example.com/dólar, which a
+	// URI would escape.
+	FormatIRI Format = "iri"
 	// FormatZipCode represents a zip code.
 	FormatZipCode Format = "zip-code"
 	// FormatIPv4 represents an IPv4 address.
@@ -70,7 +73,7 @@ var allFormats = []Format{
 	FormatDate, FormatDateBasic, FormatDateTime, FormatDateTimeMs, FormatDuration,
 	FormatEmail, FormatPassword,
 	FormatUUID,
-	FormatURI, FormatURIRef, FormatZipCode,
+	FormatURI, FormatURIRef, FormatIRI, FormatZipCode,
 	FormatIPv4, FormatIPv6,
 }
 

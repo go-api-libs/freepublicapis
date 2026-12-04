@@ -246,7 +246,7 @@ func (s *Schema) validateFormat() error {
 		if !s.allows(TypeNumber) {
 			types = "number"
 		}
-	case FormatEmail, FormatPassword, FormatUUID, FormatURI, FormatURIRef, FormatZipCode, FormatIPv4, FormatIPv6,
+	case FormatEmail, FormatPassword, FormatUUID, FormatURI, FormatURIRef, FormatIRI, FormatZipCode, FormatIPv4, FormatIPv6,
 		FormatByte, FormatBinary, FormatDateBasic:
 		if !s.allows(TypeString) {
 			types = "string"

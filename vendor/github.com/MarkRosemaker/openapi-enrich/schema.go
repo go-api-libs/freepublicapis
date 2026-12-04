@@ -10,6 +10,7 @@ import (
 	"slices"
 	"strconv"
 	"time"
+	"unicode/utf8"
 	"uuid"
 
 	"github.com/MarkRosemaker/cassette"
@@ -297,13 +298,19 @@ func cloneSchema(s *openapi.Schema) (*openapi.Schema, error) {
 }
 
 // stringFormat detects the special format for a string value.
-// It tries in order: UUID, URI, Email, DateTime (RFC3339), Date (2006-01-02), IPv4/IPv6.
+// It tries in order: UUID, URI (an IRI if it holds characters beyond ASCII), Email, DateTime (RFC3339),
+// Date (2006-01-02), IPv4/IPv6.
 func stringFormat(s string) openapi.Format {
 	if isUUID(s) {
 		return openapi.FormatUUID
 	}
 
 	if u, err := url.Parse(s); err == nil && u.Scheme != "" && u.Host != "" {
+		// a link of characters beyond ASCII is an IRI, which a URI would escape
+		if !isASCII(s) {
+			return openapi.FormatIRI
+		}
+
 		return openapi.FormatURI
 	}
 
@@ -343,4 +350,15 @@ func deref(s *openapi.Schema) *openapi.Schema {
 	}
 
 	return s
+}
+
+// isASCII reports whether s holds ASCII alone.
+func isASCII(s string) bool {
+	for i := range len(s) {
+		if s[i] >= utf8.RuneSelf {
+			return false
+		}
+	}
+
+	return true
 }
