@@ -80,6 +80,10 @@ particular ways that sample-derived schemas disagree:
   recorded `uuid`: one value cannot say what every value is, and a client
   generated from the claim would reject the values it does not fit. The two
   dates above are the exceptions, where both sides' values fit the format.
+- **Links beyond ASCII** — a `uri` merged with an `iri`, a link that may hold
+  characters beyond ASCII, as `https://freepublicapis.com/dólar-y-monedas-api`,
+  becomes an `iri`: every URI is one, and a client that kept a URI would
+  write such a link back escaped.
 - **Empty dates** — a `date` or `date-time` keeps its format when a sample holds
   an empty string, a value left out, and takes the other's example over it.
 - **Numbers sent as strings** — a value seen as a numeric string, such as

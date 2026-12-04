@@ -25,18 +25,43 @@ var jsonOpts = json.JoinOptions(
 // decoding failed.
 var jsonOptsLenient = json.JoinOptions(jsonOpts, json.RejectUnknownMembers(false))
 
-// ListApisParams holds the query parameters for ListApis.
-type ListApisParams struct {
+// ListAPIsParams holds the query parameters for ListAPIs.
+type ListAPIsParams struct {
+	// How many APIs to list.
 	Limit int
-	Sort  Sort
+	// The order to list the APIs in.
+	Sort Sort
 }
 
-// APIInfo defines a model
-type APIInfo struct {
-	ID             int     `json:"id"`
-	Emoji          string  `json:"emoji"`
-	Title          string  `json:"title"`
-	Description    string  `json:"description"`
+// An API listed on freepublicapis.com.
+type API struct {
+	// The API's ID on freepublicapis.com.
+	ID int `json:"id"`
+	// An emoji that stands for the API.
+	Emoji string `json:"emoji"`
+	// The API's name.
+	Title string `json:"title"`
+	// What the API does.
+	Description string `json:"description"`
+	// Where the API documents itself.
+	Documentation url.URL `json:"documentation"`
+	Methods       int     `json:"methods"`
+	Health        int     `json:"health"`
+	// The API's page on freepublicapis.com, as an IRI: its path may hold letters beyond ASCII, as dólar-y-monedas-api, which a URL would escape.
+	Source string `json:"source"`
+}
+
+// An API listed on freepublicapis.com, as a list of them holds it: with its popularity and its averages of reliability, errors and latency, which an API on its own leaves out.
+type ListedAPI struct {
+	// The API's ID on freepublicapis.com.
+	ID int `json:"id"`
+	// An emoji that stands for the API.
+	Emoji string `json:"emoji"`
+	// The API's name.
+	Title string `json:"title"`
+	// What the API does.
+	Description string `json:"description"`
+	// Where the API documents itself.
 	Documentation  url.URL `json:"documentation"`
 	Methods        int     `json:"methods"`
 	Health         int     `json:"health"`
@@ -44,25 +69,14 @@ type APIInfo struct {
 	AvgReliability int     `json:"avg_reliability"`
 	AvgError       int     `json:"avg_error"`
 	AvgLatency     int     `json:"avg_latency"`
-	Source         url.URL `json:"source"`
+	// The API's page on freepublicapis.com, as an IRI: its path may hold letters beyond ASCII, as dólar-y-monedas-api, which a URL would escape.
+	Source string `json:"source"`
 }
 
-// APIInfos defines a model
-type APIInfos []APIInfo
+// A list of APIs listed on freepublicapis.com.
+type ListedAPIs []ListedAPI
 
-// SimpleAPIInfo defines a model
-type SimpleAPIInfo struct {
-	ID            int     `json:"id"`
-	Emoji         string  `json:"emoji"`
-	Title         string  `json:"title"`
-	Description   string  `json:"description"`
-	Documentation url.URL `json:"documentation"`
-	Methods       int     `json:"methods"`
-	Health        int     `json:"health"`
-	Source        url.URL `json:"source"`
-}
-
-// Sort defines a model
+// The order to list APIs in.
 type Sort string
 
 const (
@@ -70,7 +84,7 @@ const (
 	SortNew      Sort = "new"
 	SortFast     Sort = "fast"
 	SortPopular  Sort = "popular"
-	SortNoerror  Sort = "noerror"
+	SortNoError  Sort = "noerror"
 	SortReliable Sort = "reliable"
 	SortAll      Sort = "all"
 )
@@ -78,7 +92,7 @@ const (
 // Valid indicates whether the value is a known member of the Sort enum.
 func (e Sort) Valid() bool {
 	switch e {
-	case SortBest, SortNew, SortFast, SortPopular, SortNoerror, SortReliable, SortAll:
+	case SortBest, SortNew, SortFast, SortPopular, SortNoError, SortReliable, SortAll:
 		return true
 	default:
 		return false

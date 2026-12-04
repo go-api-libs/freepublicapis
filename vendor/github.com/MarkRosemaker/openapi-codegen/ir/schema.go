@@ -942,14 +942,33 @@ func goWords(s string) string {
 }
 
 // rePluralInitialism matches the plural of an initialism strcase writes as a word, as Ids in BackgroundJobIds.
-var rePluralInitialism = regexp.MustCompile(`(Ids|Urls|Uris)([A-Z0-9]|$)`)
+var rePluralInitialism = regexp.MustCompile(`(Ids|Urls|Uris|Apis)([A-Z0-9]|$)`)
 
 // pluralInitialisms are the plurals Go writes in capitals but the s, as BackgroundJobIDs.
-var pluralInitialisms = map[string]string{"Ids": "IDs", "Urls": "URLs", "Uris": "URIs"}
+var pluralInitialisms = map[string]string{"Ids": "IDs", "Urls": "URLs", "Uris": "URIs", "Apis": "APIs"}
+
+// reCapitalPlural matches the plural of an initialism already written as Go does, as APIs in ListAPIs or ETFs, which
+// strcase would split before its last capital, into ListApIs and EtFs.
+var reCapitalPlural = regexp.MustCompile(`[A-Z]{2,}s([A-Z0-9_\-. ]|$)`)
 
 // goPascal is strcase.ToGoPascal, with the plural of an initialism written as Go does: background_job_ids is
-// BackgroundJobIDs, not BackgroundJobIds.
+// BackgroundJobIDs, not BackgroundJobIds, and ListAPIs and ETFs stay as they are.
 func goPascal(s string) string {
+	// a plural already in capitals is kept as it is, and what lies around it converted
+	if loc := reCapitalPlural.FindStringIndex(s); loc != nil {
+		end := loc[1]
+		if end > loc[0] && end <= len(s) && s[end-1] != 's' {
+			end-- // the capital or separator after the s begins the rest
+		}
+
+		before := ""
+		if loc[0] > 0 {
+			before = goPascal(s[:loc[0]])
+		}
+
+		return before + s[loc[0]:end] + goPascal(s[end:])
+	}
+
 	name := strcase.ToGoPascal(s)
 
 	// a match takes the capital after it, so two plurals in a row take two passes

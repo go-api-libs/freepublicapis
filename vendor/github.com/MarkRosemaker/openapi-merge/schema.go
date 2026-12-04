@@ -337,6 +337,15 @@ func fitsDateBasic(v jsontext.Value) bool {
 // isEmptyString reports whether v is the empty string.
 func isEmptyString(v jsontext.Value) bool { return string(v) == `""` }
 
+// widenURIToIRI makes both an iri if one is an iri and the other a uri: every URI is an IRI, and a value of
+// characters beyond ASCII, as https://freepublicapis.com/dólar-y-monedas-api, is an IRI alone.
+func widenURIToIRI(a, b *openapi.Schema) {
+	if a.Format == openapi.FormatIRI && b.Format == openapi.FormatURI ||
+		a.Format == openapi.FormatURI && b.Format == openapi.FormatIRI {
+		a.Format, b.Format = openapi.FormatIRI, openapi.FormatIRI
+	}
+}
+
 // withoutFormat is whichever of a and b has no format.
 func withoutFormat(a, b *openapi.Schema) *openapi.Schema {
 	if a.Format == "" {
@@ -394,6 +403,8 @@ func reconcileFormats(a, b *openapi.Schema) error {
 	if a.Type == openapi.TypeInteger {
 		widenIntegerFormat(a, b)
 	}
+
+	widenURIToIRI(a, b)
 
 	// check that the formats are the same
 	if a.Format != b.Format {
