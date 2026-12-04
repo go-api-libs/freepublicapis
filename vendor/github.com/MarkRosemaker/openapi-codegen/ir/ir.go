@@ -14,21 +14,23 @@ type Document struct {
 	// If enabled, debug mode will record responses that failed to unmarshal.
 	Debug bool `json:"debug,omitzero"`
 	// enums tells what each type holds of an enum, see [Document.UnknownEnum].
-	enums                   *enums
-	Title                   string      `json:"title,omitzero"`
-	Production              bool        `json:"production,omitzero"`
-	PackageName             string      `json:"packageName,omitzero"`
-	BaseURL                 URLParts    `json:"baseURL,omitzero"`
-	UserAgent               string      `json:"userAgent,omitzero"`
-	Operations              []Operation `json:"operations,omitempty"`
-	GlobalParams            Params      `json:"globalParams,omitempty"`
-	Schemas                 []Schema    `json:"schemas,omitempty"`
-	Auth                    Auth        `json:"security,omitzero"`
-	HasURLFields            bool        `json:"hasURLFields,omitzero"`
-	HasDurationFields       bool        `json:"hasDurationFields,omitzero"`
-	HasDateFields           bool        `json:"hasDateFields,omitzero"`
-	HasDateTimeOrIntFields  bool        `json:"hasDateTimeOrIntFields,omitzero"`
-	HasStringOrNumberFields bool        `json:"hasStringOrNumberFields,omitzero"`
+	enums       *enums
+	Title       string      `json:"title,omitzero"`
+	Production  bool        `json:"production,omitzero"`
+	PackageName string      `json:"packageName,omitzero"`
+	BaseURL     URLParts    `json:"baseURL,omitzero"`
+	UserAgent   string      `json:"userAgent,omitzero"`
+	Operations  []Operation `json:"operations,omitempty"`
+	// Answers are the structs operations return whose success comes in more than one content type.
+	Answers                 []Answer `json:"answers,omitempty"`
+	GlobalParams            Params   `json:"globalParams,omitempty"`
+	Schemas                 []Schema `json:"schemas,omitempty"`
+	Auth                    Auth     `json:"security,omitzero"`
+	HasURLFields            bool     `json:"hasURLFields,omitzero"`
+	HasDurationFields       bool     `json:"hasDurationFields,omitzero"`
+	HasDateFields           bool     `json:"hasDateFields,omitzero"`
+	HasDateTimeOrIntFields  bool     `json:"hasDateTimeOrIntFields,omitzero"`
+	HasStringOrNumberFields bool     `json:"hasStringOrNumberFields,omitzero"`
 	// HasUnixTimeFields and HasUnixDateFields are set when every time.Time, or every civil.Date, a JSON body holds is
 	// an integer of unix time, so that a marshaler for the type writes them all.
 	HasUnixTimeFields bool `json:"hasUnixTimeFields,omitzero"`
@@ -668,6 +670,8 @@ type Response struct {
 	// BodyDescription is what the specification says beside the reference to the body's schema, of this response
 	// alone, as a merged schema's description that differed from another's.
 	BodyDescription string `json:"bodyDescription,omitzero"`
+	// Answer is set for a success that comes in more than one content type: GoType is its struct, of a field for each.
+	Answer *Answer `json:"answer,omitempty"`
 }
 
 // SuccessDescription is what the specification says beside the reference to the schema of the body the operation

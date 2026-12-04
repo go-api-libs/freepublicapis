@@ -203,6 +203,18 @@ func findPathItem(doc *openapi.Document, reqURL *url.URL) (openapi.Path, *openap
 	return openapi.Path(relPath), nil
 }
 
+// underServer reports whether reqURL is at the server serverURL: on its scheme and host, and under its base path.
+func underServer(reqURL *url.URL, serverURL string) bool {
+	base, err := url.Parse(serverURL)
+	if err != nil || base.Scheme != reqURL.Scheme || base.Host != reqURL.Host {
+		return false
+	}
+
+	prefix := strings.TrimSuffix(base.Path, "/")
+
+	return prefix == "" || reqURL.Path == prefix || strings.HasPrefix(reqURL.Path, prefix+"/")
+}
+
 // relativePath strips the server base URL from reqURL to get the relative path.
 func relativePath(reqURL *url.URL, serverURL string) string {
 	base, err := url.Parse(serverURL)

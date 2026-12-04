@@ -6,7 +6,7 @@ package {{.PackageName}}
 
 
 func TestClient_Error(t *testing.T) {
-{{range .Operations}}
+{{range .Operations}}{{ $o := . }}
 	t.Run({{printf "%q" .Name}}, func(t *testing.T) {
 		{{- with $.Auth.Bearer.Name}}
 		t.Setenv({{printf "%q" . }}, "**************************************************")
@@ -139,6 +139,43 @@ func TestClient_Error(t *testing.T) {
 				t.Fatalf("got: %T, want: *xml.SyntaxError", decErr.Err)
 			}
 		})
+		{{- else if (index .Responses 0).Answer }}{{ $r := index .Responses 0 }}{{ $answer := $r.Answer }}
+		{{- range $answer.Variants }}
+
+		t.Run({{ printf "%q" (print .ContentType " response") }}, func(t *testing.T) {
+			c, err := NewClient(WithBaseURL(apitest.BodyServer(t, {{ $r.GoConstant }}, {{ printf "%q" .ContentType }}, []byte({{ if .IsText }}"a,b"{{ else if .IsXML }}"<unclosed>"{{ else }}"invalid json"{{ end }}))))
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			{{ if .IsText }}out, err :={{ else }}_, err ={{ end }} c.{{$o.Name}}(t.Context(){{range $o.PathParams}}, {{ .ZeroVal }}{{end}}
+			{{- with $o.NilParamsExpr}}, {{ . }}{{ end -}}
+			{{if $o.RequestBody}}, {{if $o.RequestBody.Required}}{{$.MinimalLiteral $o.RequestBody.TypeName}}{{else}}nil{{end}}{{end}})
+			{{- if .IsText }}
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			if out.{{ .Field }} != "a,b" {
+				t.Fatalf("got: %q, want: %q", out.{{ .Field }}, "a,b")
+			}
+			{{- range $answer.Variants }}{{ if not .IsText }}
+
+			if out.{{ .Field }} != nil {
+				t.Fatalf("got: %v, want {{ .Field }} unset", out.{{ .Field }})
+			}
+			{{- end }}{{ end }}
+			{{- else }}
+			if err == nil {
+				t.Fatal("expected error")
+			} else if decErr, ok := errors.AsType[*api.DecodingError](err); !ok {
+				t.Fatalf("got: %T, want: *api.DecodingError", err)
+			} else if _, ok := errors.AsType[*{{ if .IsXML }}xml.SyntaxError{{ else }}jsontext.SyntacticError{{ end }}](decErr.Err); !ok {
+				t.Fatalf("got: %T, want: *{{ if .IsXML }}xml.SyntaxError{{ else }}jsontext.SyntacticError{{ end }}", decErr.Err)
+			}
+			{{- end }}
+		})
+		{{- end }}
 		{{- end }}{{ end }}
 		{{- $op := . }}
 		{{- if and .RequestBody (not .RequestBody.Required) }}
@@ -492,7 +529,7 @@ func TestClient_Interactions(t *testing.T) {
 	}
 	{{range .InteractionCalls}}
 	{{- if .Op.SuccessReturn}}
-	{{- $check := and .IsSuccess (not .Op.RawBytesSuccess) (not .Op.StreamSuccess) (not .Op.XMLSuccess) }}
+	{{- $check := and .IsSuccess (not .Op.RawBytesSuccess) (not .Op.StreamSuccess) (not .Op.XMLSuccess) (not .Op.Answer) }}
 	if {{ if $check }}out{{ else }}_{{ end }}, err := c.{{.Op.Name}}({{ if and .Op.Auth .Op.AuthOptional }}apitest.OptionalAuth(ctx){{ else }}ctx{{ end }}{{range .PathArgs}}, {{.}}{{end}}{{if .Op.ParamsInStruct}}, {{ if not .Op.ParamsInStruct.Required }}&{{ end }}{{.Op.ParamStructName}}{
 		{{range .QueryArgs}}{{.FieldName}}: {{.Literal}},
 		{{ end -}}

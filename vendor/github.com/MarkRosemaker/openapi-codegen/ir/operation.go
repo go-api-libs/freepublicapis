@@ -102,7 +102,7 @@ func FromOperation(
 		}
 	}
 
-	responses, successReturn, rawBytesSuccess, streamSuccess, xmlSuccess, emptySuccess, err := fromResponses(op.Responses)
+	responses, successReturn, rawBytesSuccess, streamSuccess, xmlSuccess, emptySuccess, err := fromResponses(op.Responses, name)
 	if err != nil {
 		return nil, fmt.Errorf("responses: %w", err)
 	}
@@ -743,7 +743,7 @@ func fromRequestBody(rb *openapi.RequestBody) (*ReqBody, error) {
 	return nil, nil
 }
 
-func fromResponses(responses openapi.OperationResponses) (Responses, *GoType, bool, bool, bool, bool, error) {
+func fromResponses(responses openapi.OperationResponses, opName string) (Responses, *GoType, bool, bool, bool, bool, error) {
 	var (
 		result          Responses
 		successReturn   *GoType
@@ -758,6 +758,34 @@ func fromResponses(responses openapi.OperationResponses) (Responses, *GoType, bo
 
 		isSuccess := code.IsSuccess()
 		goConst := statusCodeToConst(code)
+
+		// A success that comes in more than one content type returns a struct of a field for each.
+		if isSuccess {
+			answer, err := answerOf(r, rRef.Ref, opName)
+			if err != nil {
+				return nil, nil, false, false, false, false, fmt.Errorf("response %s: %w", code, err)
+			}
+
+			if answer != nil {
+				goType := &GoType{Name: answer.Name}
+
+				result = append(result, Response{
+					StatusCode:  string(code),
+					GoConstant:  goConst,
+					IsRange:     isRange(code),
+					Description: cmp.Or(cmp.Or(rRef.Ref, &openapi.Reference{}).Description, r.Description),
+					GoType:      goType,
+					IsSuccess:   true,
+					Answer:      answer,
+				})
+
+				if successReturn == nil && !emptySuccess {
+					successReturn = goType
+				}
+
+				continue
+			}
+		}
 
 		// Prefer a JSON media type; if the response declares content but none
 		// of it is JSON (e.g. text/plain), fall back to the first declared

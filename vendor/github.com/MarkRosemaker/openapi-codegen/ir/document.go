@@ -79,6 +79,11 @@ func FromDocument(doc *openapi.Document, packageName, userAgent string, producti
 
 	markXMLTags(doc, schemas)
 
+	answers, err := collectAnswers(operations, schemas)
+	if err != nil {
+		return nil, fmt.Errorf("paths: %w", err)
+	}
+
 	if err := paginate(operations, schemas); err != nil {
 		return nil, fmt.Errorf("paths: %w", err)
 	}
@@ -127,6 +132,7 @@ func FromDocument(doc *openapi.Document, packageName, userAgent string, producti
 		UserAgent:              userAgent,
 		Schemas:                schemas,
 		Operations:             operations,
+		Answers:                answers,
 		GlobalParams:           globalParams,
 		Auth:                   auth,
 		HasURLFields:           hasURL,

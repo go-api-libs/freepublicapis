@@ -410,6 +410,41 @@ func (c *Client) {{.Name}}(ctx context.Context{{range .PathParams}}, {{.GoName}}
 {{- if and .IsSuccess $op.EmptySuccess (not $.Debug) }}
 		{{- /* an empty object holds nothing to return, so the body is not read */}}
 		return nil
+{{- else if .Answer }}
+		{{- /* the field of the content type the body came in is set */}}
+		var out {{ .Answer.Name }}
+
+		switch mt, _, _ := strings.Cut(rsp.Header.Get("Content-Type"), ";"); mt {
+		{{- range .Answer.Variants }}
+		case "{{ .ContentType }}":
+			{{- if .IsText }}
+			b, err := io.ReadAll(rsp.Body)
+			if err != nil {
+				return nil, api.WrapDecodingError(rsp, err)
+			}
+
+			out.{{ .Field }} = string(b)
+			{{- else if .IsXML }}
+			if err := xml.NewDecoder(rsp.Body).Decode(&out.{{ .Field }}); err != nil {
+				return nil, {{ if $.Debug }}c.failed(ia, api.WrapDecodingError(rsp, err)){{ else }}api.WrapDecodingError(rsp, err){{ end }}
+			}
+			{{- else }}
+			if err := json.UnmarshalRead(rsp.Body, &out.{{ .Field }}, jsonOpts); err != nil {
+				{{ if $.Debug -}}
+				if err := api.DecodeLenient(rsp, err, ia, cmp.Or(c.debugFile, defaultDebugFile), &out.{{ .Field }}, jsonOpts); err != nil {
+					return nil, err
+				}
+				{{- else -}}
+				return nil, api.WrapDecodingError(rsp, err)
+				{{- end }}
+			}
+			{{- end }}
+		{{- end }}
+		default:
+			return nil, {{ if $.Debug }}c.failed(ia, api.NewErrUnknownContentType(rsp)){{ else }}api.NewErrUnknownContentType(rsp){{ end }}
+		}
+
+		return &out, nil
 {{- else if or .IsSuccess .GoType }}
 		switch mt, _, _ := strings.Cut(rsp.Header.Get("Content-Type"), ";"); mt {
 		case "{{ .ContentType }}":

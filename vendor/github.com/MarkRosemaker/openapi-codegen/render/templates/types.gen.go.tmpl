@@ -101,6 +101,20 @@ type {{.ParamStructName}} struct {
 }
 {{end}}{{end}}
 
+{{- range .Answers }}
+
+// {{ .Name }} comes in one of several content types, and the field of the one it came in is set.
+{{- with .Description }}
+//
+{{ toGoComment . }}
+{{- end }}
+type {{ .Name }} struct {
+	{{- range .Variants }}
+	{{ .Field }} {{ .FieldType }} // {{ .ContentType }}
+	{{- end }}
+}
+{{- end }}
+
 {{range .Schemas}}
 {{- if .Description}}
 {{ toGoComment .Description }}
