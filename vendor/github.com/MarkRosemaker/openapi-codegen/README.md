@@ -5,7 +5,7 @@
 
 # openapi-codegen
 
-[![Go Reference](https://pkg.go.dev/badge/github.com/MarkRosemaker/openapi-codegen.svg)](https://pkg.go.dev/github.com/MarkRosemaker/openapi-codegen) ![Code Coverage](https://img.shields.io/badge/coverage-92%25-brightgreen) [![License](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](LICENSE)
+[![Go Reference](https://pkg.go.dev/badge/github.com/MarkRosemaker/openapi-codegen.svg)](https://pkg.go.dev/github.com/MarkRosemaker/openapi-codegen) ![Code Coverage](https://img.shields.io/badge/coverage-91%25-brightgreen) [![License](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](LICENSE)
 
 <h3 align="center">From API spec to Go code you'd have written yourself.</h3>
 

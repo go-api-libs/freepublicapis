@@ -4,6 +4,7 @@ import (
 	"net/http"
 	"slices"
 	"strings"
+	"unicode"
 
 	"github.com/MarkRosemaker/openapi"
 	"github.com/ettle/strcase"
@@ -29,6 +30,7 @@ import (
 //	GET  /users/{userId}/posts/{postId}→ GetUserPostByPostID
 //	POST /users                        → PostUsers
 //	PUT  /users/{id}                   → PutUserByID
+//	GET  /@{user}                      → GetUser
 func inferOperationID(method string, path openapi.Path) string {
 	segments := strings.Split(strings.Trim(string(path), "/"), "/")
 
@@ -40,7 +42,8 @@ func inferOperationID(method string, path openapi.Path) string {
 		}
 	}
 
-	lastIsParam := lastParamIdx == len(segments)-1
+	// a last segment that ends in a parameter, as {id} or @{user}, names one of something
+	lastIsParam := lastParamIdx == len(segments)-1 || strings.HasSuffix(segments[len(segments)-1], "}")
 
 	var verb string
 	switch strings.ToUpper(method) {
@@ -144,8 +147,16 @@ func expandEmbeddedSegment(seg string) []string {
 
 // segmentTokenToPascal strips leading punctuation (e.g. ".") and converts to PascalCase.
 func segmentTokenToPascal(s string) string {
-	s = strings.TrimLeft(s, ".-_")
-	if s == "" {
+	// what a Go name cannot hold, as the @ of @{user}, only separates words
+	s = strings.Map(func(r rune) rune {
+		if unicode.IsLetter(r) || unicode.IsDigit(r) {
+			return r
+		}
+
+		return ' '
+	}, s)
+
+	if strings.TrimSpace(s) == "" {
 		return ""
 	}
 

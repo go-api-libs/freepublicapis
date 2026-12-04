@@ -51,7 +51,7 @@ func analyzeInteraction(doc *openapi.Document, ia *cassette.Interaction) error {
 	matchedPath, pi := findPathItem(doc, reqURL)
 	if pi == nil {
 		// Detect ID-like segments and replace with {param} placeholders.
-		paramPath, paramNames := newParametricPath(string(matchedPath))
+		paramPath, _ := newParametricPath(string(matchedPath))
 		matchedPath = paramPath
 
 		// Delete "/" placeholder if it exists and we're adding a real path.
@@ -66,14 +66,12 @@ func analyzeInteraction(doc *openapi.Document, ia *cassette.Interaction) error {
 		}
 
 		doc.Paths.Set(matchedPath, pi)
-
-		// Add path parameter definitions for each detected param.
-		// Use the original (concrete) relative path for schema inference.
-		if len(paramNames) > 0 {
-			origPath := relativePath(reqURL, reqServerURL)
-			addPathParams(pi, matchedPath, pathSegments(origPath), paramNames)
-		}
 	}
+
+	// Declare each parameter of the path's template the path does not declare yet: one detected in a new path, or
+	// one in a template written by hand, as /@{user} for /@jeremstar, which codegen refuses undeclared.
+	// The original (concrete) relative path gives each its schema.
+	addPathParams(pi, matchedPath, pathSegments(relativePath(reqURL, reqServerURL)))
 
 	// Stamp a path-level servers entry when the host differs from the document
 	// server, so clients know where to send requests for this specific path,
@@ -492,10 +490,10 @@ var standardRequestHeaders = map[string]struct{}{
 
 // addPathParams adds Required path Parameter definitions to pi for each
 // detected parameter name. The schema is inferred from the concrete segment value.
-func addPathParams(pi *openapi.PathItem, p openapi.Path, reqSegments, paramNames []string) {
+func addPathParams(pi *openapi.PathItem, p openapi.Path, reqSegments []string) {
 	pp := parsePath(string(p))
 	for i, el := range pp {
-		if !el.isParam {
+		if !el.isParam || declaresPathParam(pi, el.name) {
 			continue
 		}
 
@@ -520,6 +518,27 @@ func addPathParams(pi *openapi.PathItem, p openapi.Path, reqSegments, paramNames
 			},
 		})
 	}
+}
+
+// declaresPathParam reports whether pi, or an operation of it, declares the path parameter name.
+func declaresPathParam(pi *openapi.PathItem, name string) bool {
+	declares := func(params openapi.ParameterList) bool {
+		return slices.ContainsFunc(params, func(p *openapi.ParameterRef) bool {
+			return p.Value != nil && p.Value.In == openapi.ParameterLocationPath && p.Value.Name == name
+		})
+	}
+
+	if declares(pi.Parameters) {
+		return true
+	}
+
+	for _, op := range pi.Operations {
+		if declares(op.Parameters) {
+			return true
+		}
+	}
+
+	return false
 }
 
 // isCustomHeader reports whether a canonical header name should be captured
