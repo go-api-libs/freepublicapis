@@ -21,6 +21,9 @@ For the code openapi-codegen generates, it also holds:
 
 - **`union`**: decoding and encoding unions and tagged structs.
 - **`apitest`**: replaying recorded interactions in generated tests.
+- **`jsonld`**: `jsonld.DecodeAll` decodes the JSON-LD a web page carries in its `<script type="application/ld+json">`
+  elements into a slice as the page is read, with the HTML tokenizer of `golang.org/x/net/html`, such as a profile
+  page's schema.org data; `jsonld.Each` hands each item to a function to decode.
 - **`paging`**: `paging.Pages` and `paging.Items` yield what an API lists a page at a time, fetching each page as the one
   before is used up, and stopping when the loop breaks or at the first error.
 
