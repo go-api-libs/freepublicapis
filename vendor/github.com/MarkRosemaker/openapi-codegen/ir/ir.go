@@ -667,11 +667,26 @@ type Response struct {
 	IsStream bool `json:"isStream,omitzero"`
 	// IsXML is true when ContentType is XML and no JSON is declared: GoType is decoded with encoding/xml.
 	IsXML bool `json:"isXML,omitzero"`
+	// IsJSONLD is true when ContentType is an HTML page whose schema is that of the JSON-LD it carries: GoType is
+	// decoded from that data.
+	IsJSONLD bool `json:"isJSONLD,omitzero"`
 	// BodyDescription is what the specification says beside the reference to the body's schema, of this response
 	// alone, as a merged schema's description that differed from another's.
 	BodyDescription string `json:"bodyDescription,omitzero"`
 	// Answer is set for a success that comes in more than one content type: GoType is its struct, of a field for each.
 	Answer *Answer `json:"answer,omitempty"`
+}
+
+// JSONLDSuccess reports whether the operation's success is an HTML page whose JSON-LD the client decodes, see
+// [Response.IsJSONLD].
+func (op Operation) JSONLDSuccess() bool {
+	for _, r := range op.Responses {
+		if r.IsSuccess {
+			return r.IsJSONLD
+		}
+	}
+
+	return false
 }
 
 // SuccessDescription is what the specification says beside the reference to the schema of the body the operation
@@ -688,7 +703,7 @@ func (op Operation) SuccessDescription() string {
 
 // IsJSON reports whether the response's media type is a JSON one, whose body the client decodes.
 func (r Response) IsJSON() bool {
-	return r.ContentType != "" && !r.IsRawBytes && !r.IsStream && !r.IsXML
+	return r.ContentType != "" && !r.IsRawBytes && !r.IsStream && !r.IsXML && !r.IsJSONLD
 }
 
 // ReqBody is the IR representation of an operation request body.

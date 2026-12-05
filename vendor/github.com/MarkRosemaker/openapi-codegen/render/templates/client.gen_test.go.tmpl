@@ -139,6 +139,21 @@ func TestClient_Error(t *testing.T) {
 				t.Fatalf("got: %T, want: *xml.SyntaxError", decErr.Err)
 			}
 		})
+		{{- else if (index .Responses 0).IsJSONLD }}
+		t.Run("decoding error", func(t *testing.T) {
+			c, err := NewClient(WithBaseURL(apitest.BodyServer(t, {{ (index .Responses 0).GoConstant }}, {{ printf "%q" (index .Responses 0).ContentType }}, []byte(`<script type="application/ld+json">{</script>`))))
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			if _, err := c.{{.Name}}(t.Context(){{range .PathParams}}, {{ .ZeroVal }}{{end}}
+			{{- with .NilParamsExpr}}, {{ . }}{{ end -}}
+			{{if .RequestBody}}, {{if .RequestBody.Required}}{{$.MinimalLiteral .RequestBody.TypeName}}{{else}}nil{{end}}{{end}}); err == nil {
+				t.Fatal("expected error")
+			} else if _, ok := errors.AsType[*api.DecodingError](err); !ok {
+				t.Fatalf("got: %T, want: *api.DecodingError", err)
+			}
+		})
 		{{- else if (index .Responses 0).Answer }}{{ $r := index .Responses 0 }}{{ $answer := $r.Answer }}
 		{{- range $answer.Variants }}
 
@@ -529,7 +544,7 @@ func TestClient_Interactions(t *testing.T) {
 	}
 	{{range .InteractionCalls}}
 	{{- if .Op.SuccessReturn}}
-	{{- $check := and .IsSuccess (not .Op.RawBytesSuccess) (not .Op.StreamSuccess) (not .Op.XMLSuccess) (not .Op.Answer) }}
+	{{- $check := and .IsSuccess (not .Op.RawBytesSuccess) (not .Op.StreamSuccess) (not .Op.XMLSuccess) (not .Op.Answer) (not .Op.JSONLDSuccess) }}
 	if {{ if $check }}out{{ else }}_{{ end }}, err := c.{{.Op.Name}}({{ if and .Op.Auth .Op.AuthOptional }}apitest.OptionalAuth(ctx){{ else }}ctx{{ end }}{{range .PathArgs}}, {{.}}{{end}}{{if .Op.ParamsInStruct}}, {{ if not .Op.ParamsInStruct.Required }}&{{ end }}{{.Op.ParamStructName}}{
 		{{range .QueryArgs}}{{.FieldName}}: {{.Literal}},
 		{{ end -}}

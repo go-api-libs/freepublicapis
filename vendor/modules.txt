@@ -16,7 +16,7 @@ github.com/MarkRosemaker/jsonutil
 # github.com/MarkRosemaker/openapi v0.0.0-20261205050324-02924df3ef90
 ## explicit; go 1.27
 github.com/MarkRosemaker/openapi
-# github.com/MarkRosemaker/openapi-codegen v0.0.0-20261205050744-434bcb4410c2
+# github.com/MarkRosemaker/openapi-codegen v0.0.0-20261205084107-9f9a75e48741
 ## explicit; go 1.27
 github.com/MarkRosemaker/openapi-codegen
 github.com/MarkRosemaker/openapi-codegen/cmd/openapi-codegen
@@ -26,14 +26,14 @@ github.com/MarkRosemaker/openapi-codegen/render
 # github.com/MarkRosemaker/openapi-compare v0.0.0-20261205050412-9a87d324d1c2
 ## explicit; go 1.27
 github.com/MarkRosemaker/openapi-compare/schema
-# github.com/MarkRosemaker/openapi-compress v0.0.0-20261205050642-c052c1b986fa
+# github.com/MarkRosemaker/openapi-compress v0.0.0-20261205083952-30e8f1a0e5c5
 ## explicit; go 1.27
 github.com/MarkRosemaker/openapi-compress
 github.com/MarkRosemaker/openapi-compress/cmd/openapi-compress
 # github.com/MarkRosemaker/openapi-edit v0.0.0-20261205050413-6082c1327c73
 ## explicit; go 1.27
 github.com/MarkRosemaker/openapi-edit
-# github.com/MarkRosemaker/openapi-enrich v0.0.0-20261205050616-02d0dd6c0991
+# github.com/MarkRosemaker/openapi-enrich v0.0.0-20261205083319-eeae7ba90f8d
 ## explicit; go 1.27
 github.com/MarkRosemaker/openapi-enrich
 github.com/MarkRosemaker/openapi-enrich/cmd/openapi-enrich
@@ -60,6 +60,7 @@ github.com/ettle/strcase
 ## explicit; go 1.27
 github.com/go-api-libs/api
 github.com/go-api-libs/api/apitest
+github.com/go-api-libs/api/jsonld
 # github.com/go-api-libs/types v0.0.0-20261204161426-6197b1a356ee
 ## explicit; go 1.27
 github.com/go-api-libs/types
@@ -71,6 +72,10 @@ github.com/spf13/afero/mem
 # golang.org/x/exp v0.0.0-20261204235906-32bfc6760be1
 ## explicit; go 1.26.0
 golang.org/x/exp/maps
+# golang.org/x/net v0.63.0
+## explicit; go 1.26.0
+golang.org/x/net/html
+golang.org/x/net/html/atom
 # golang.org/x/text v0.44.0
 ## explicit; go 1.26.0
 golang.org/x/text/runes

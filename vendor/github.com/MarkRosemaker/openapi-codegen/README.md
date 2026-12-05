@@ -254,6 +254,13 @@ How the specification maps onto Go:
   `xml` objects say: `,attr` for an attribute, `wrapper>item` for a wrapped
   list, and `omitempty` where the member is optional. The server writes such a
   body with `encoding/xml`.
+- **JSON-LD in HTML** — a `text/html` response whose schema is marked
+  `x-json-ld`, as openapi-enrich marks a page that carries JSON-LD, is decoded
+  from that data: the client reads the page, extracts what its
+  `<script type="application/ld+json">` elements hold with `jsonld.Extract`,
+  and decodes it into the schema's type, such as a profile page's schema.org
+  `ProfilePage` and `VideoObject`s. The server writes a page that carries the
+  returned value as JSON-LD.
 - **A success in several content types** — a success response that declares
   more than one content type with a schema, of JSON, XML and at most one kind
   of text, returns a struct of a field for each: the decoded body by pointer,

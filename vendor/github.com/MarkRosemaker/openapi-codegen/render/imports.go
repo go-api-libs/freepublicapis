@@ -45,6 +45,7 @@ var importPaths = map[string]string{
 	"cassette": "github.com/MarkRosemaker/cassette",
 	"civil":    "cloud.google.com/go/civil",
 	"jsonutil": "github.com/MarkRosemaker/jsonutil",
+	"jsonld":   "github.com/go-api-libs/api/jsonld",
 	"paging":   "github.com/go-api-libs/api/paging",
 	"server":   "github.com/go-api-libs/api/server",
 	"types":    "github.com/go-api-libs/types",

@@ -791,15 +791,21 @@ func fromResponses(responses openapi.OperationResponses, opName string) (Respons
 		// of it is JSON (e.g. text/plain), fall back to the first declared
 		// media type and treat the body as an opaque byte stream.
 		var (
-			jsonContentType  string
-			jsonSchema       *openapi.Schema
-			xmlContentType   string
-			xmlSchema        *openapi.Schema
-			firstContentType string
+			jsonContentType   string
+			jsonSchema        *openapi.Schema
+			xmlContentType    string
+			xmlSchema         *openapi.Schema
+			jsonLDContentType string
+			jsonLDSchema      *openapi.Schema
+			firstContentType  string
 		)
 		for mr, mt := range r.Content.ByIndex() {
 			if firstContentType == "" {
 				firstContentType = string(mr)
+			}
+
+			if jsonLDContentType == "" && isJSONLD(mt) {
+				jsonLDContentType, jsonLDSchema = string(mr), mt.Schema
 			}
 
 			if xmlContentType == "" && isXMLMediaType(string(mr)) && mt.Schema != nil {
@@ -819,6 +825,7 @@ func fromResponses(responses openapi.OperationResponses, opName string) (Respons
 			isRawBytes  bool
 			isStream    bool
 			isXML       bool
+			isJSONLD    bool
 		)
 
 		switch {
@@ -844,6 +851,17 @@ func fromResponses(responses openapi.OperationResponses, opName string) (Respons
 
 			contentType, isXML = xmlContentType, true
 			jsonSchema = xmlSchema // the body's schema, whatever its encoding
+		case jsonLDContentType != "":
+			// an HTML page, decoded into the type its schema says from the JSON-LD it carries
+			var err error
+
+			goType, err = SchemaGoType(jsonLDSchema)
+			if err != nil {
+				return nil, nil, false, false, false, false, fmt.Errorf("response %s: %w", code, err)
+			}
+
+			contentType, isJSONLD = jsonLDContentType, true
+			jsonSchema = jsonLDSchema // the data's schema, whatever carries it
 		case firstContentType != "" && isSuccess && !cassette.IsText(firstContentType):
 			// a zip, a PDF, an image or the like: the body itself, read as it arrives rather than all at once
 			contentType = firstContentType
@@ -870,6 +888,7 @@ func fromResponses(responses openapi.OperationResponses, opName string) (Respons
 			IsRawBytes:  isRawBytes,
 			IsStream:    isStream,
 			IsXML:       isXML,
+			IsJSONLD:    isJSONLD,
 
 			BodyDescription: refDescription(jsonSchema),
 		})
@@ -981,6 +1000,20 @@ func refDescription(s *openapi.Schema) string {
 	}
 
 	return s.Description
+}
+
+// isJSONLD reports whether mt is an HTML page with the schema of the JSON-LD it carries, as openapi-enrich marks one
+// x-json-ld.
+func isJSONLD(mt *openapi.MediaType) bool {
+	if mt.Schema == nil || len(mt.Extensions) == 0 {
+		return false
+	}
+
+	var ext struct {
+		JSONLD bool `json:"x-json-ld"`
+	}
+
+	return json.Unmarshal(mt.Extensions, &ext) == nil && ext.JSONLD
 }
 
 // isXMLMediaType reports whether mediaType is XML: text/xml, application/xml or one ending in +xml.

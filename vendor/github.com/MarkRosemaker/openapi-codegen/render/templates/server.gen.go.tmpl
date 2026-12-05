@@ -129,6 +129,18 @@ func RegisterService(svc Service, mux *http.ServeMux, pathPrefix string) {
 			l.ErrorContext(ctx, "write error", slog.String("error", err.Error()))
 			return
 		}
+{{- else if .JSONLDSuccess }}
+		{{- /* a page that carries what is returned as its JSON-LD, escaped so that it cannot end the script early */}}
+		ld, err := json.Marshal(res, {{ if $.HasWriteOnly }}jsonOptsResponse{{ else }}jsonOpts{{ end }}, jsontext.EscapeForHTML(true))
+		if err != nil {
+			l.ErrorContext(ctx, "marshal error", slog.String("error", err.Error()))
+			return
+		}
+
+		if _, err := fmt.Fprintf(w, "<!DOCTYPE html><script type=\"application/ld+json\">%s</script>", ld); err != nil {
+			l.ErrorContext(ctx, "write error", slog.String("error", err.Error()))
+			return
+		}
 {{- else if .XMLSuccess }}
 		if err := xml.NewEncoder(w).Encode(res); err != nil {
 			l.ErrorContext(ctx, "marshal error", slog.String("error", err.Error()))
