@@ -41,7 +41,7 @@ func Each(r io.Reader, f func(dec *jsontext.Decoder) error, opts ...jsontext.Opt
 				content = z.Text()
 			}
 
-			if err := eachItem(jsontext.NewDecoder(bytes.NewReader(content), opts...), f); err != nil {
+			if err := Items(content, f, opts...); err != nil {
 				return fmt.Errorf("JSON-LD element %d: %w", i, err)
 			}
 
@@ -64,6 +64,12 @@ func DecodeAll[S ~[]E, E any](r io.Reader, s *S, opts ...json.Options) error {
 
 		return nil
 	}, opts...)
+}
+
+// Items calls f with a decoder positioned at each item of the JSON-LD content, what a <script
+// type="application/ld+json"> element holds: the one value, or each item of an array. See [Each].
+func Items(content []byte, f func(dec *jsontext.Decoder) error, opts ...jsontext.Options) error {
+	return eachItem(jsontext.NewDecoder(bytes.NewReader(content), opts...), f)
 }
 
 // eachItem calls f for the one value dec holds, or for each item of it if it is an array, and fails on anything after

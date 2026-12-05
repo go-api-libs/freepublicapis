@@ -24,6 +24,11 @@ For the code openapi-codegen generates, it also holds:
 - **`jsonld`**: `jsonld.DecodeAll` decodes the JSON-LD a web page carries in its `<script type="application/ld+json">`
   elements into a slice as the page is read, with the HTML tokenizer of `golang.org/x/net/html`, such as a profile
   page's schema.org data; `jsonld.Each` hands each item to a function to decode.
+- **`nextflight`**: `nextflight.Read` reads the data a Next.js page is rendered from, the React Server Components
+  payload its scripts push, and its JSON-LD with `nextflight.WithJSONLD`, in one pass over the page. `Payload.Member`
+  and `Payload.Props` find a value by a member's name or by the client component it is passed to, with its references
+  resolved, as JSON to decode. `nextflight.Decode` decodes the values a page carries, each named by a
+  `nextflight.Source`, into a struct in one pass; `nextflight.Encode` writes a page that carries them.
 - **`paging`**: `paging.Pages` and `paging.Items` yield what an API lists a page at a time, fetching each page as the one
   before is used up, and stopping when the loop breaks or at the first error.
 

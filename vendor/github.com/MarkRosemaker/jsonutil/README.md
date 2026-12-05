@@ -22,6 +22,9 @@ This package is particularly useful when you need to handle JSON encoding and de
 * Custom marshalers and unmarshalers for `time.Duration`:
   * `DurationMarshalIntSeconds` marshals `time.Duration` as an integer representing seconds.
   * `DurationUnmarshalIntSeconds` unmarshals `time.Duration` from an integer assuming it represents seconds.
+  * `DurationMarshalIntMilli` and `DurationUnmarshalIntMilli` do the same for an integer of milliseconds, and
+    `DurationMarshalIntMilliFor` and `DurationUnmarshalIntMilliFor` only for members of the names given, beside
+    durations of seconds.
   * `DurationMarshalString` marshals `time.Duration` as a string in its canonical units, such as `"1h30m"` or `"500ms"`.
   * `DurationUnmarshalString` unmarshals `time.Duration` from such a string, parsed with `time.ParseDuration`.
 * Custom marshalers and unmarshalers for `time.Time`:

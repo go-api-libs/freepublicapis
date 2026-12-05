@@ -3,13 +3,13 @@ module github.com/go-api-libs/freepublicapis
 go 1.27
 
 require (
-	github.com/MarkRosemaker/jsonutil v0.0.0-20261204161428-cf407c45971b
-	github.com/go-api-libs/api v0.0.0-20261205082544-533957cbdfad
+	github.com/MarkRosemaker/jsonutil v0.0.0-20261205095322-562982afae43
+	github.com/go-api-libs/api v0.0.0-20261205100247-247bbc9e5dac
 )
 
 require (
 	cloud.google.com/go v0.123.0 // indirect
-	github.com/MarkRosemaker/cassette v0.0.0-20261204161455-66653c8bc940 // indirect
+	github.com/MarkRosemaker/cassette v0.0.0-20261205100213-6a64fa7f6874 // indirect
 	github.com/MarkRosemaker/errpath v0.0.0-20261204161426-8a020848f27e // indirect
 	github.com/MarkRosemaker/json2yaml v0.0.0-20261204161427-cf0ccbe8a6a1 // indirect
 	github.com/MarkRosemaker/openapi v0.0.0-20261205050324-02924df3ef90 // indirect
