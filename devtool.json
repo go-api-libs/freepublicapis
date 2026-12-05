@@ -1,6 +1,19 @@
 {
+	"description": "Go library for the Free Public APIs API. The Free Public APIs API provides up-to-date information on every free public API listed on freepublicapis.com. Perfect for developers, students and hobbyists. It is limited to 1000 requests a day, if you need more, feel free to reach out.",
+	"topics": [
+		"api",
+		"api-client",
+		"api-library",
+		"freepublicapis",
+		"freepublicapis-api",
+		"go",
+		"golang",
+		"integration",
+		"openapi",
+		"openapi3"
+	],
 	"coverage": 97.1,
-	"devtoolVersion": "v0.0.0-20261204231312-5ada37f924e9",
+	"devtoolVersion": "v0.0.0-20261205211647-340f2ef78d01",
 	"kind": "apilib",
 	"tools": {
 		"golangci-lint": "v2.15.0",
