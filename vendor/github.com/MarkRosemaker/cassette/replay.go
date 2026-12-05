@@ -7,6 +7,7 @@ import (
 	"io"
 	"maps"
 	"net/http"
+	"net/url"
 	"slices"
 	"strings"
 	"sync"
@@ -213,7 +214,8 @@ type matcher struct {
 }
 
 // MatchRequest returns the [Matcher] a [Recorder] uses unless told otherwise: a request matches a recording with the
-// same method, the same URL, its query parameters in any order, and the same body, compared as
+// same method, the same URL, its query parameters in any order, a masked value on either side matching any value of
+// the parameter, and the same body, compared as
 // JSON where both are, so that the order of members does not matter. Headers are not compared, unless
 // [CompareHeaders] says so.
 func MatchRequest(opts ...MatchOption) Matcher {
@@ -256,7 +258,7 @@ func (m *matcher) match(req *http.Request, rec Request) error {
 		return fmt.Errorf("got method %s, want %s", got.Method, rec.Method)
 	}
 
-	if want := normalizeURL(rec.URL); got.URL.String() != want.String() {
+	if want, sent := normalizeURL(rec.URL), maskedAlike(got.URL, normalizeURL(rec.URL)); sent.String() != want.String() {
 		return fmt.Errorf("got URL %s, want %s", &got.URL, &want)
 	}
 
@@ -318,6 +320,38 @@ func (m *matcher) matchHeaders(req *http.Request, got http.Header, rec Request) 
 	}
 
 	return nil
+}
+
+// maskedAlike is got with the value of each query parameter want also has, at the same place once sorted, taken from
+// want where either value is masked: a key that a recording masks, or that a recording names in its place, as
+// TOKEN, and that a test sends masked, matches whatever stands for it on the other side.
+func maskedAlike(got, want url.URL) url.URL {
+	gotParams, wantParams := strings.Split(got.RawQuery, "&"), strings.Split(want.RawQuery, "&")
+	if got.RawQuery == "" || len(gotParams) != len(wantParams) {
+		return got
+	}
+
+	for i, param := range gotParams {
+		name, gotValue, _ := strings.Cut(param, "=")
+		wantName, wantValue, _ := strings.Cut(wantParams[i], "=")
+
+		if queryName(name) == queryName(wantName) && (isMaskedQuery(gotValue) || isMaskedQuery(wantValue)) {
+			gotParams[i] = wantParams[i]
+		}
+	}
+
+	got.RawQuery = strings.Join(gotParams, "&")
+
+	return got
+}
+
+// isMaskedQuery reports whether the query value v, escaped or not, is masked: one or more asterisks.
+func isMaskedQuery(v string) bool {
+	if unescaped, err := url.QueryUnescape(v); err == nil {
+		v = unescaped
+	}
+
+	return !isNotMasked(v)
 }
 
 // isNotMasked reports whether s is anything but a masked value: one or more asterisks.

@@ -44,6 +44,9 @@ on it, and offer it to its users, at no cost.
   string longer than 2,048 bytes, such as an image in base64, is cut to that.
 - **Stable files**: query parameters are sorted by name, so a recording does not
   change with the order a client happens to send them in.
+- **Keys renamed**: a masked query value, `t=****`, matches any value of that
+  parameter when replayed, whichever side holds it, so a recording may name its
+  key `t=TOKEN` by hand and a test send it masked.
 
 ## Usage
 
