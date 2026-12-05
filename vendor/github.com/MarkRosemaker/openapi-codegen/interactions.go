@@ -504,6 +504,10 @@ func goLiteralForType(p ir.Param, value string) string {
 	case "int", "int32", "int64", "uint", "uint32", "uint64", "float32", "float64", "bool":
 		return value
 	case "time.Duration":
+		if p.IsUnixMilli {
+			return value + " * time.Millisecond"
+		}
+
 		return value + " * time.Second"
 	case "net.IP":
 		return fmt.Sprintf("net.ParseIP(%q)", value)

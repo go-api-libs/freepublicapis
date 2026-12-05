@@ -205,6 +205,11 @@ How the specification maps onto Go:
   way, through jsonutil's `TimeMarshalIntUnixMilli` and the like, by member name
   where other forms are about. A query parameter of the format is sent and read
   the same way.
+- **Durations in milliseconds** — an integer of format `duration-ms`, such as a
+  snap's `dwellMs` of `10000`, is a `time.Duration`, written and read as
+  milliseconds through jsonutil's `DurationMarshalIntMilli` and the like, by
+  member name beside durations of seconds, an integer `duration`'s form. A query
+  parameter of the format is sent and read the same way.
 - **Dates in ISO 8601's basic form** — a string of format `date-basic`, such as
   `"20260320"`, is a `civil.Date`, written and read without separators: by one
   marshaler where every date is in that form, else by the names of the members
@@ -256,11 +261,19 @@ How the specification maps onto Go:
   body with `encoding/xml`.
 - **JSON-LD in HTML** — a `text/html` response whose schema is marked
   `x-json-ld`, as openapi-enrich marks a page that carries JSON-LD, is decoded
-  from that data: the client reads the page, extracts what its
-  `<script type="application/ld+json">` elements hold with `jsonld.Extract`,
-  and decodes it into the schema's type, such as a profile page's schema.org
-  `ProfilePage` and `VideoObject`s. The server writes a page that carries the
-  returned value as JSON-LD.
+  from that data: the client decodes each item its
+  `<script type="application/ld+json">` elements hold with `jsonld.DecodeAll`
+  as the page is read, into the schema's type, such as a profile page's
+  schema.org `ProfilePage` and `VideoObject`s. The server writes a page that
+  carries the returned value as JSON-LD.
+- **Values an HTML page carries** — a `text/html` response whose media type's
+  `x-html` names values the page carries, as openapi-enrich infers their
+  schemas, is decoded into the schema's struct, a field for each: its JSON-LD,
+  a member of a Next.js page's flight payload, or the props of a client
+  component it renders, such as a profile and its current story, all from one
+  read of the page with `nextflight.Decode` and as strictly as JSON. A value
+  the page lacks leaves its field zero. The server writes a page that carries
+  the returned values where the client reads them, with `nextflight.Encode`.
 - **A success in several content types** — a success response that declares
   more than one content type with a schema, of JSON, XML and at most one kind
   of text, returns a struct of a field for each: the decoded body by pointer,

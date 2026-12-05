@@ -44,6 +44,9 @@ const (
 	FormatDateTimeMs Format = "date-time-ms"
 	// FormatDuration represents a duration.
 	FormatDuration Format = "duration"
+	// FormatDurationMs represents a duration written as an integer of milliseconds, such as 10000 for ten seconds. It
+	// is not one of JSON Schema's formats, but some APIs write a duration this way.
+	FormatDurationMs Format = "duration-ms"
 	// FormatEmail represents an email.
 	FormatEmail Format = "email"
 	// FormatPassword represents a password. It's a hint to UIs to obscure input.
@@ -70,7 +73,7 @@ var allFormats = []Format{
 	FormatUint, FormatUint32, FormatUint64,
 	FormatFloat, FormatDouble,
 	FormatByte, FormatBinary,
-	FormatDate, FormatDateBasic, FormatDateTime, FormatDateTimeMs, FormatDuration,
+	FormatDate, FormatDateBasic, FormatDateTime, FormatDateTimeMs, FormatDuration, FormatDurationMs,
 	FormatEmail, FormatPassword,
 	FormatUUID,
 	FormatURI, FormatURIRef, FormatIRI, FormatZipCode,

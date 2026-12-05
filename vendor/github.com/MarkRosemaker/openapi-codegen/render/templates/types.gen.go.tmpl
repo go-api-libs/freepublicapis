@@ -7,12 +7,12 @@ package {{.PackageName}}
 
 var jsonOpts = json.JoinOptions(
 		json.RejectUnknownMembers(true),
-		{{- if or .HasURLFields .HasDurationFields .HasUnixTimeFields .HasUnixDateFields .UnixTimeMembers .UnixDateMembers .HasUnixMilliTimeFields .UnixMilliTimeMembers .HasBasicDateFields .BasicDateMembers .HasStringDateFields }}
+		{{- if or .HasURLFields .HasDurationFields .HasUnixTimeFields .HasUnixDateFields .UnixTimeMembers .UnixDateMembers .HasUnixMilliTimeFields .UnixMilliTimeMembers .HasDurationMilliFields .DurationMilliMembers .HasBasicDateFields .BasicDateMembers .HasStringDateFields }}
 		json.WithMarshalers(json.JoinMarshalers(
 			{{- template "marshalers" . }}
 		)),
 		{{- end }}
-		{{- if or .HasURLFields .HasDateTimeOrIntFields .HasStringOrNumberFields .HasDurationFields .HasUnixTimeFields .HasUnixDateFields .UnixTimeMembers .UnixDateMembers .HasUnixMilliTimeFields .UnixMilliTimeMembers .HasBasicDateFields .BasicDateMembers .HasStringDateFields .HasStringTimeFields }}
+		{{- if or .HasURLFields .HasDateTimeOrIntFields .HasStringOrNumberFields .HasDurationFields .HasUnixTimeFields .HasUnixDateFields .UnixTimeMembers .UnixDateMembers .HasUnixMilliTimeFields .UnixMilliTimeMembers .HasDurationMilliFields .DurationMilliMembers .HasBasicDateFields .BasicDateMembers .HasStringDateFields .HasStringTimeFields }}
 		json.WithUnmarshalers(json.JoinUnmarshalers(
 			{{- with .UnixTimeMembers }}
 			json.UnmarshalFromFunc(jsonutil.TimeUnmarshalIntUnixFor({{ range $i, $m := . }}{{ if $i }}, {{ end }}{{ printf "%q" $m }}{{ end }})),
@@ -34,6 +34,12 @@ var jsonOpts = json.JoinOptions(
 			{{- end }}
 			{{- if .HasDateTimeOrIntFields }}
 			json.UnmarshalFromFunc(jsonutil.TimeUnmarshalStringOrIntUnix),
+			{{- end }}
+			{{- with .DurationMilliMembers }}
+			json.UnmarshalFromFunc(jsonutil.DurationUnmarshalIntMilliFor({{ range $i, $m := . }}{{ if $i }}, {{ end }}{{ printf "%q" $m }}{{ end }})),
+			{{- end }}
+			{{- if .HasDurationMilliFields }}
+			json.UnmarshalFromFunc(jsonutil.DurationUnmarshalIntMilli),
 			{{- end }}
 			{{- if .HasDurationFields }}
 			json.UnmarshalFromFunc(jsonutil.DurationUnmarshalIntSeconds),
@@ -762,6 +768,13 @@ func (v *{{.Name}}) unmarshalJSONMember(dec *jsontext.Decoder, name string) (boo
 {{- define "marshalers" }}
 	{{- if .HasURLFields }}
 	json.MarshalToFunc(jsonutil.URLMarshal),
+	{{- end }}
+	{{- with .DurationMilliMembers }}
+	{{- /* before the marshaler of every duration, which would write these as seconds */}}
+	json.MarshalToFunc(jsonutil.DurationMarshalIntMilliFor({{ range $i, $m := . }}{{ if $i }}, {{ end }}{{ printf "%q" $m }}{{ end }})),
+	{{- end }}
+	{{- if .HasDurationMilliFields }}
+	json.MarshalToFunc(jsonutil.DurationMarshalIntMilli),
 	{{- end }}
 	{{- if .HasDurationFields }}
 	json.MarshalToFunc(jsonutil.DurationMarshalIntSeconds),

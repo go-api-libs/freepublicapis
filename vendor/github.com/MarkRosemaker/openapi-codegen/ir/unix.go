@@ -50,7 +50,7 @@ func hasEncoding(modes map[string]map[string]encodingMode, goType, enc string) b
 func markEncodings(schemas []Schema) (map[string]map[string]encodingMode, error) {
 	modes := map[string]map[string]encodingMode{}
 
-	for _, goType := range []string{"time.Time", "civil.Date"} {
+	for _, goType := range []string{"time.Time", "civil.Date", "time.Duration"} {
 		names := map[string]map[string]bool{} // by encoding, "" for the type's own
 		position := map[string]string{}       // by encoding, a tuple's field, which no member name reaches
 

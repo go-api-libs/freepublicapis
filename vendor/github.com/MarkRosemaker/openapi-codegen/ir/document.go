@@ -124,19 +124,23 @@ func FromDocument(doc *openapi.Document, packageName, userAgent string, producti
 	}
 
 	return &Document{
-		Title:                  title,
-		Debug:                  debug,
-		Production:             production,
-		PackageName:            packageName,
-		BaseURL:                baseURL,
-		UserAgent:              userAgent,
-		Schemas:                schemas,
-		Operations:             operations,
-		Answers:                answers,
-		GlobalParams:           globalParams,
-		Auth:                   auth,
-		HasURLFields:           hasURL,
-		HasDurationFields:      hasDuration,
+		Title:        title,
+		Debug:        debug,
+		Production:   production,
+		PackageName:  packageName,
+		BaseURL:      baseURL,
+		UserAgent:    userAgent,
+		Schemas:      schemas,
+		Operations:   operations,
+		Answers:      answers,
+		GlobalParams: globalParams,
+		Auth:         auth,
+		HasURLFields: hasURL,
+		// a duration of seconds is a duration's own form, written by a marshaler of every duration the others leave
+		HasDurationFields: hasEncoding(encodings, "time.Duration", "") ||
+			hasDuration && len(encodings["time.Duration"]) == 0,
+		HasDurationMilliFields: encodings["time.Duration"][encodingMilli].all,
+		DurationMilliMembers:   encodings["time.Duration"][encodingMilli].members,
 		HasDateFields:          hasDate,
 		HasDateTimeOrIntFields: hasDateTimeOrInt,
 		HasStringOrNumberFields: slices.ContainsFunc(schemas, func(s Schema) bool {

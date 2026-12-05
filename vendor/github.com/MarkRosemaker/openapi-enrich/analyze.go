@@ -344,12 +344,17 @@ func processRequestBody(op *openapi.Operation, body []byte, contentType string) 
 }
 
 func processResponse(op *openapi.Operation, resp *cassette.Response) error {
-	incoming, err := buildResponse(resp)
+	sc := openapi.StatusCode(strconv.Itoa(resp.StatusCode))
+
+	var known *openapi.Response
+	if existing, ok := op.Responses[sc]; ok {
+		known = existing.Value
+	}
+
+	incoming, data, err := buildResponse(resp, known)
 	if err != nil {
 		return fmt.Errorf("building response: %w", err)
 	}
-
-	sc := openapi.StatusCode(strconv.Itoa(resp.StatusCode))
 
 	if op.Responses == nil {
 		op.Responses = openapi.OperationResponses{} //nolint:exhaustive
@@ -370,7 +375,7 @@ func processResponse(op *openapi.Operation, resp *cassette.Response) error {
 			continue
 		}
 
-		if err := growEnums(deref(mt.Schema), resp.Body); err != nil {
+		if err := growEnums(deref(mt.Schema), data); err != nil {
 			return &errpath.ErrField{Field: "content", Err: err}
 		}
 	}

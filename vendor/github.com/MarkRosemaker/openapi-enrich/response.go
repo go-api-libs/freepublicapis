@@ -11,13 +11,18 @@ import (
 	"strings"
 
 	"github.com/MarkRosemaker/cassette"
+	"github.com/MarkRosemaker/errpath"
 	"github.com/MarkRosemaker/openapi"
 	merge "github.com/MarkRosemaker/openapi-merge"
 	"github.com/go-api-libs/api/jsonld"
+	"github.com/go-api-libs/api/nextflight"
 )
 
-// buildResponse constructs an openapi.Response from an observed HTTP response.
-func buildResponse(resp *cassette.Response) (*openapi.Response, error) {
+// buildResponse constructs an openapi.Response from an observed HTTP response; existing is the response the document
+// already has for it, or nil, whose HTML media type may say what values its page carries, see [ExtensionHTML].
+//
+// It also returns the JSON its schema describes: the body, or what a page carries, for enums to grow from.
+func buildResponse(resp *cassette.Response, existing *openapi.Response) (*openapi.Response, []byte, error) {
 	description := http.StatusText(resp.StatusCode)
 	if description == "" {
 		description = "response"
@@ -27,12 +32,12 @@ func buildResponse(resp *cassette.Response) (*openapi.Response, error) {
 
 	ct := resp.Headers.Get("Content-Type")
 	if ct == "" || len(resp.Body) == 0 && !resp.BodyOmitted {
-		return r, nil
+		return r, resp.Body, nil
 	}
 
 	mediaType, _, err := mime.ParseMediaType(ct)
 	if err != nil {
-		return r, nil
+		return r, resp.Body, nil
 	}
 
 	switch {
@@ -44,7 +49,7 @@ func buildResponse(resp *cassette.Response) (*openapi.Response, error) {
 	case isJSONMediaType(mediaType):
 		schema, err := newSchemaFromJSON(resp.Body)
 		if err != nil {
-			return nil, fmt.Errorf("creating schema from JSON: %w", err)
+			return nil, nil, fmt.Errorf("creating schema from JSON: %w", err)
 		}
 
 		r.Content = openapi.Content{}
@@ -55,7 +60,7 @@ func buildResponse(resp *cassette.Response) (*openapi.Response, error) {
 	case isXMLMediaType(mediaType):
 		schema, err := newSchemaFromXML(resp.Body)
 		if err != nil {
-			return nil, fmt.Errorf("creating schema from XML: %w", err)
+			return nil, nil, fmt.Errorf("creating schema from XML: %w", err)
 		}
 
 		r.Content = openapi.Content{}
@@ -71,16 +76,23 @@ func buildResponse(resp *cassette.Response) (*openapi.Response, error) {
 		}
 
 	case mediaType == "text/html":
-		mt, err := htmlMediaType(resp.Body)
+		sources, err := htmlSourcesOf(existing, mediaType)
 		if err != nil {
-			return nil, err
+			return nil, nil, err
+		}
+
+		mt, data, err := htmlMediaType(resp.Body, sources)
+		if err != nil {
+			return nil, nil, err
 		}
 
 		r.Content = openapi.Content{}
 		r.Content.Set(openapi.MediaRange(mediaType), mt)
+
+		return r, data, nil
 	}
 
-	return r, nil
+	return r, resp.Body, nil
 }
 
 func isJSONMediaType(mediaType string) bool {
@@ -93,42 +105,166 @@ func isJSONMediaType(mediaType string) bool {
 // its <script type="application/ld+json"> elements hold, not of the page itself: a client decodes that data from it.
 const ExtensionJSONLD = "x-json-ld"
 
-// htmlMediaType is the media type of an HTML page: with the schema of the JSON-LD it carries, if it carries any.
+// htmlMediaType is the media type of an HTML page: with the schema of the values sources say it carries, if they say
+// any, see [ExtensionHTML], else with that of the JSON-LD it carries, if it carries any.
 //
 // The items of JSON-LD are typed by their @type, a ProfilePage beside a VideoObject sharing little but it, so the
 // schema is a union of an object for each @type, pinned to it and titled with it, for a client to decode each item
 // into its own type; items of one @type alone are that object.
-func htmlMediaType(body []byte) (*openapi.MediaType, error) {
-	var groups []*ldGroup
-
-	if err := jsonld.Each(bytes.NewReader(body), func(dec *jsontext.Decoder) error {
-		v, err := dec.ReadValue()
-		if err != nil {
-			return err
-		}
-
-		typ := ldType(v)
-
-		i := slices.IndexFunc(groups, func(g *ldGroup) bool { return g.typ == typ })
-		if i < 0 {
-			i = len(groups)
-			groups = append(groups, &ldGroup{typ: typ})
-		}
-
-		groups[i].items = append(groups[i].items, bytes.Clone(v))
-
-		return nil
-	}); err != nil {
-		return nil, fmt.Errorf("reading the page's JSON-LD: %w", err)
+//
+// It also returns the JSON the schema describes.
+func htmlMediaType(body []byte, sources htmlSources) (*openapi.MediaType, []byte, error) {
+	if sources != nil {
+		return htmlValues(body, sources)
 	}
 
-	if len(groups) == 0 {
-		return &openapi.MediaType{}, nil
+	var groups ldGroups
+	if err := jsonld.Each(bytes.NewReader(body), groups.add); err != nil {
+		return nil, nil, fmt.Errorf("reading the page's JSON-LD: %w", err)
+	}
+
+	items, err := groups.schema()
+	if err != nil {
+		return nil, nil, err
+	}
+
+	if items == nil {
+		return &openapi.MediaType{}, nil, nil
+	}
+
+	return &openapi.MediaType{
+		Schema:     &openapi.Schema{Type: openapi.TypeArray, Items: items},
+		Extensions: openapi.Extensions(`{"` + ExtensionJSONLD + `":true}`),
+	}, groups.json(), nil
+}
+
+// htmlValues is the media type of an HTML page that carries the values sources say, with the schema of an object of a
+// property for each the page has: a value the page lacks, such as a profile's current story when there is none, is
+// left out, which leaves every property optional.
+func htmlValues(body []byte, sources htmlSources) (*openapi.MediaType, []byte, error) {
+	var groups ldGroups
+
+	p, err := nextflight.Read(bytes.NewReader(body), nextflight.WithJSONLD(groups.add))
+	if err != nil {
+		return nil, nil, fmt.Errorf("reading the page: %w", err)
+	}
+
+	obj := &openapi.Schema{Type: openapi.TypeObject, Properties: openapi.Schemas{}}
+
+	var data bytes.Buffer
+
+	data.WriteByte('{')
+
+	for _, src := range sources {
+		var v jsontext.Value
+
+		switch {
+		case src.JSONLD:
+			if len(groups) > 0 {
+				v = groups.json()
+			}
+		default:
+			if v, _, err = src.NextFlight.find(p); err != nil {
+				return nil, nil, &errpath.ErrKey{Key: src.name, Err: err}
+			}
+		}
+
+		if v == nil {
+			continue
+		}
+
+		schema, err := valueSchema(v, src, groups)
+		if err != nil {
+			return nil, nil, &errpath.ErrKey{Key: src.name, Err: err}
+		}
+
+		obj.Properties.Set(src.name, schema)
+
+		if data.Len() > 1 {
+			data.WriteByte(',')
+		}
+
+		name, err := jsontext.AppendQuote(nil, src.name)
+		if err != nil {
+			return nil, nil, err
+		}
+
+		data.Write(name)
+		data.WriteByte(':')
+		data.Write(v)
+	}
+
+	data.WriteByte('}')
+
+	ext, err := sources.extension()
+	if err != nil {
+		return nil, nil, err
+	}
+
+	return &openapi.MediaType{Schema: obj, Extensions: ext}, data.Bytes(), nil
+}
+
+// valueSchema is the schema of the value v the page carries at src, inferred as JSON is, and that of its JSON-LD as
+// groups are, an array of items typed by their @type.
+func valueSchema(v jsontext.Value, src htmlSource, groups ldGroups) (*openapi.Schema, error) {
+	if !src.JSONLD {
+		return newSchemaFromJSON(v)
+	}
+
+	items, err := groups.schema()
+	if err != nil {
+		return nil, err
+	}
+
+	return &openapi.Schema{Type: openapi.TypeArray, Items: items}, nil
+}
+
+// ldGroups are the JSON-LD items of a page, grouped by their @type.
+type ldGroups []*ldGroup
+
+// add adds the JSON-LD item dec holds to its group.
+func (gs *ldGroups) add(dec *jsontext.Decoder) error {
+	v, err := dec.ReadValue()
+	if err != nil {
+		return err
+	}
+
+	typ := ldType(v)
+
+	i := slices.IndexFunc(*gs, func(g *ldGroup) bool { return g.typ == typ })
+	if i < 0 {
+		i = len(*gs)
+		*gs = append(*gs, &ldGroup{typ: typ})
+	}
+
+	(*gs)[i].items = append((*gs)[i].items, bytes.Clone(v))
+
+	return nil
+}
+
+// json is the items of the groups, as a JSON array.
+func (gs ldGroups) json() []byte {
+	var items [][]byte
+
+	for _, g := range gs {
+		for _, v := range g.items {
+			items = append(items, v)
+		}
+	}
+
+	return append(append([]byte{'['}, bytes.Join(items, []byte{','})...), ']')
+}
+
+// schema is the schema of an item of the groups, a union of an object for each if there are several, or nil if there
+// are none.
+func (gs ldGroups) schema() (*openapi.Schema, error) {
+	if len(gs) == 0 {
+		return nil, nil
 	}
 
 	var variants openapi.SchemaList
 
-	for _, g := range groups {
+	for _, g := range gs {
 		item, err := g.schema()
 		if err != nil {
 			return nil, fmt.Errorf("creating schema from the page's JSON-LD: %w", err)
@@ -137,15 +273,11 @@ func htmlMediaType(body []byte) (*openapi.MediaType, error) {
 		variants = append(variants, item)
 	}
 
-	items := variants[0]
-	if len(variants) > 1 {
-		items = &openapi.Schema{OneOf: variants}
+	if len(variants) == 1 {
+		return variants[0], nil
 	}
 
-	return &openapi.MediaType{
-		Schema:     &openapi.Schema{Type: openapi.TypeArray, Items: items},
-		Extensions: openapi.Extensions(`{"` + ExtensionJSONLD + `":true}`),
-	}, nil
+	return &openapi.Schema{OneOf: variants}, nil
 }
 
 // ldGroup is the JSON-LD items of one @type.

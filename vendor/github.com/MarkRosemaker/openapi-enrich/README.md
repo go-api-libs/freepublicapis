@@ -73,6 +73,14 @@ What it infers:
   items are a union of an object for each `@type`, such as a `ProfilePage` and
   a `VideoObject`, pinned to it and titled with it. The media type is marked
   `x-json-ld`, so a client decodes each item into its own type.
+- **Values a page carries** — a text/html media type whose `x-html`, written
+  by hand, names values the page carries gets the schema of an object of a
+  property for each, inferred from the pages recorded: `{"jsonLD": true}` is
+  its JSON-LD, `{"nextFlight": {"member": "publicProfile"}}` the first member
+  of that name in a Next.js page's flight payload, and
+  `{"nextFlight": {"props": "PublishProfileLiveStory"}}` the props of the
+  client component of that name, references resolved. A value a page lacks is
+  left out, so every property is optional; enums grow from the values.
 - **XML responses** — a text/xml, application/xml or +xml body is an object
   named after its root element (`xml.name`): its attributes are properties
   marked `xml.attribute`, its child elements properties, and a child element

@@ -129,6 +129,12 @@ func RegisterService(svc Service, mux *http.ServeMux, pathPrefix string) {
 			l.ErrorContext(ctx, "write error", slog.String("error", err.Error()))
 			return
 		}
+{{- else if .HTMLSuccess }}
+		{{- /* a page that carries the values returned where the client reads them */}}
+		if err := nextflight.Encode(w, res, {{ .HTMLSuccessLiteral }}, {{ if $.HasWriteOnly }}jsonOptsResponse{{ else }}jsonOpts{{ end }}); err != nil {
+			l.ErrorContext(ctx, "write error", slog.String("error", err.Error()))
+			return
+		}
 {{- else if .JSONLDSuccess }}
 		{{- /* a page that carries what is returned as its JSON-LD, escaped so that it cannot end the script early */}}
 		ld, err := json.Marshal(res, {{ if $.HasWriteOnly }}jsonOptsResponse{{ else }}jsonOpts{{ end }}, jsontext.EscapeForHTML(true))

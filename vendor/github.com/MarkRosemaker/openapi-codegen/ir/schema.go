@@ -252,7 +252,7 @@ func integerGoType(f openapi.Format) *GoType {
 		return &GoType{Name: "uint32"}
 	case openapi.FormatUint64:
 		return &GoType{Name: "uint64"}
-	case openapi.FormatDuration:
+	case openapi.FormatDuration, openapi.FormatDurationMs:
 		return &GoType{Name: "time.Duration"}
 	case openapi.FormatDateTime, openapi.FormatDateTimeMs:
 		return &GoType{Name: "time.Time"}
@@ -636,14 +636,19 @@ func isUnix(goType string, s *openapi.Schema) bool {
 		s.Format != openapi.FormatDateTimeMs
 }
 
-// isUnixMilli reports whether a value of the Go type named, from schema s, is an integer of unix milliseconds: a
-// date-time-ms, or an array of them.
+// isUnixMilli reports whether a value of the Go type named, from schema s, is an integer of milliseconds: a
+// date-time-ms, of unix milliseconds, or a duration-ms, or an array of them.
 func isUnixMilli(goType string, s *openapi.Schema) bool {
 	for s != nil && s.Type == openapi.TypeArray { // the items of an array
 		s = deref(s.Items)
 	}
 
-	return goType == "time.Time" && s != nil && s.Type == openapi.TypeInteger && s.Format == openapi.FormatDateTimeMs
+	if s == nil || s.Type != openapi.TypeInteger {
+		return false
+	}
+
+	return goType == "time.Time" && s.Format == openapi.FormatDateTimeMs ||
+		goType == "time.Duration" && s.Format == openapi.FormatDurationMs
 }
 
 // isDateBasic reports whether a value of the Go type named, from schema s, is a date in ISO 8601's basic form, such as

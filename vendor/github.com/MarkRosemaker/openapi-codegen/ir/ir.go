@@ -45,6 +45,10 @@ type Document struct {
 	// HasUnixMilliTimeFields and UnixMilliTimeMembers are the same for date-times that are integers of unix milliseconds.
 	HasUnixMilliTimeFields bool     `json:"hasUnixMilliTimeFields,omitzero"`
 	UnixMilliTimeMembers   []string `json:"unixMilliTimeMembers,omitempty"`
+	// HasDurationMilliFields and DurationMilliMembers are the same for durations that are integers of milliseconds,
+	// beside those of seconds, which HasDurationFields writes and reads.
+	HasDurationMilliFields bool     `json:"hasDurationMilliFields,omitzero"`
+	DurationMilliMembers   []string `json:"durationMilliMembers,omitempty"`
 	// HasStringDateFields and HasStringTimeFields are set when a JSON body holds a civil.Date, or a time.Time, as the
 	// type writes it, so that an empty string, which an API may send for one it leaves out, reads as the zero value. A zero
 	// date is written as null, since civil.Date would write it as "0000-00-00", which is no date.
@@ -670,6 +674,9 @@ type Response struct {
 	// IsJSONLD is true when ContentType is an HTML page whose schema is that of the JSON-LD it carries: GoType is
 	// decoded from that data.
 	IsJSONLD bool `json:"isJSONLD,omitzero"`
+	// HTMLSources are set when ContentType is an HTML page whose schema is that of values it carries, as its media
+	// type's x-html names them: GoType is decoded from them, each the member of its name.
+	HTMLSources []HTMLSource `json:"htmlSources,omitempty"`
 	// BodyDescription is what the specification says beside the reference to the body's schema, of this response
 	// alone, as a merged schema's description that differed from another's.
 	BodyDescription string `json:"bodyDescription,omitzero"`
@@ -689,6 +696,18 @@ func (op Operation) JSONLDSuccess() bool {
 	return false
 }
 
+// HTMLSuccess are the sources of the values of the HTML page that is the operation's success, if it is one, see
+// [Response.HTMLSources].
+func (op Operation) HTMLSuccess() []HTMLSource {
+	for _, r := range op.Responses {
+		if r.IsSuccess {
+			return r.HTMLSources
+		}
+	}
+
+	return nil
+}
+
 // SuccessDescription is what the specification says beside the reference to the schema of the body the operation
 // returns, if anything.
 func (op Operation) SuccessDescription() string {
@@ -703,7 +722,7 @@ func (op Operation) SuccessDescription() string {
 
 // IsJSON reports whether the response's media type is a JSON one, whose body the client decodes.
 func (r Response) IsJSON() bool {
-	return r.ContentType != "" && !r.IsRawBytes && !r.IsStream && !r.IsXML && !r.IsJSONLD
+	return r.ContentType != "" && !r.IsRawBytes && !r.IsStream && !r.IsXML && !r.IsJSONLD && r.HTMLSources == nil
 }
 
 // ReqBody is the IR representation of an operation request body.

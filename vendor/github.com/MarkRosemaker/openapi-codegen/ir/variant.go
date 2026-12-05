@@ -67,7 +67,7 @@ func answerOf(r *openapi.Response, ref *openapi.Reference, opName string) (*Answ
 
 			variants = append(variants, Variant{ContentType: ct, Field: goType.Name, GoType: goType, IsXML: isXMLMediaType(ct)})
 		case cassette.IsText(ct) && !isXMLMediaType(ct) && !strings.Contains(ct, "json") && mt.Schema != nil &&
-			!isJSONLD(mt):
+			!isJSONLD(mt) && !hasExtension(mt, extensionHTML):
 			if text != "" {
 				return nil, fmt.Errorf("%s and %s: a response may come in only one content type of text", text, ct)
 			}

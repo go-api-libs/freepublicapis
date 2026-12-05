@@ -40,16 +40,17 @@ var importPaths = map[string]string{
 	"uuid":     "uuid",
 	"xml":      "encoding/xml",
 
-	"api":      "github.com/go-api-libs/api",
-	"apitest":  "github.com/go-api-libs/api/apitest",
-	"cassette": "github.com/MarkRosemaker/cassette",
-	"civil":    "cloud.google.com/go/civil",
-	"jsonutil": "github.com/MarkRosemaker/jsonutil",
-	"jsonld":   "github.com/go-api-libs/api/jsonld",
-	"paging":   "github.com/go-api-libs/api/paging",
-	"server":   "github.com/go-api-libs/api/server",
-	"types":    "github.com/go-api-libs/types",
-	"union":    "github.com/go-api-libs/api/union",
+	"api":        "github.com/go-api-libs/api",
+	"apitest":    "github.com/go-api-libs/api/apitest",
+	"cassette":   "github.com/MarkRosemaker/cassette",
+	"civil":      "cloud.google.com/go/civil",
+	"jsonutil":   "github.com/MarkRosemaker/jsonutil",
+	"jsonld":     "github.com/go-api-libs/api/jsonld",
+	"nextflight": "github.com/go-api-libs/api/nextflight",
+	"paging":     "github.com/go-api-libs/api/paging",
+	"server":     "github.com/go-api-libs/api/server",
+	"types":      "github.com/go-api-libs/types",
+	"union":      "github.com/go-api-libs/api/union",
 }
 
 // writeImports gives the Go source src the import section it needs: each package of [importPaths] it uses, and no
