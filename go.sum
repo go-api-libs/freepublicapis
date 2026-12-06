@@ -1,7 +1,7 @@
 cloud.google.com/go v0.123.0 h1:2NAUJwPR47q+E35uaJeYoNhuNEM9kM8SjgRgdeOJUSE=
 cloud.google.com/go v0.123.0/go.mod h1:xBoMV08QcqUGuPW65Qfm1o9Y4zKZBpGS+7bImXLTAZU=
-github.com/MarkRosemaker/cassette v0.0.0-20261205222446-931d1349e84f h1:0kHt4T3uCYx6BbeOjahMMJB6uR8eXQnKm1QC20vQ1K8=
-github.com/MarkRosemaker/cassette v0.0.0-20261205222446-931d1349e84f/go.mod h1:fOxTx4Q+Jk+HdahPefmz9zRkYLx30WQ2muFJXH3gZfw=
+github.com/MarkRosemaker/cassette v0.0.0-20261206000336-66fedc5041b9 h1:qve6WbheDSxtJPi7CfnEOpA9T/8Wp2o/8yhIUESraQo=
+github.com/MarkRosemaker/cassette v0.0.0-20261206000336-66fedc5041b9/go.mod h1:fOxTx4Q+Jk+HdahPefmz9zRkYLx30WQ2muFJXH3gZfw=
 github.com/MarkRosemaker/errpath v0.0.0-20261204161426-8a020848f27e h1:GL603djF3EVCALbQYwXQRpzsmu+fqSJnZdQ9wWjsfg8=
 github.com/MarkRosemaker/errpath v0.0.0-20261204161426-8a020848f27e/go.mod h1:VnXpUlsS3n1gSToedcQl2FCARGoA16CyitbCanUIv+I=
 github.com/MarkRosemaker/json2yaml v0.0.0-20261204161427-cf0ccbe8a6a1 h1:tOvWmSt94ptKxs89OuhUGVA+cdzAaqmwsmk6M9J0ZK4=
@@ -32,8 +32,8 @@ github.com/MarkRosemaker/yaml2json v0.0.0-20261204161427-500b828157d3 h1:ylO65Ip
 github.com/MarkRosemaker/yaml2json v0.0.0-20261204161427-500b828157d3/go.mod h1:DxNA9SDFrzw+RHsnxjIxjUzHy0I4+3hZg7R13u3SBvE=
 github.com/ettle/strcase v0.2.0 h1:fGNiVF21fHXpX1niBgk0aROov1LagYsOwV/xqKDKR/Q=
 github.com/ettle/strcase v0.2.0/go.mod h1:DajmHElDSaX76ITe3/VHVyMin4LWSJN5Z909Wp+ED1A=
-github.com/go-api-libs/api v0.0.0-20261205230415-db9cd3477dec h1:xn6ek2rZ1503C2OyI+fTy8wADfqcfEjGOkKVPWIi/mM=
-github.com/go-api-libs/api v0.0.0-20261205230415-db9cd3477dec/go.mod h1:GucZ4KHOF7z/w2JVr39yLnzbp9h37nMft6uypR78vk4=
+github.com/go-api-libs/api v0.0.0-20261206000403-da1a31cd24f6 h1:MV1YL6t2OMXF72bKAPxg2rqP9uaNrWCnULZL7fDImkQ=
+github.com/go-api-libs/api v0.0.0-20261206000403-da1a31cd24f6/go.mod h1:T4AdBbR84WWH1mhoP20kIUIYdsomUkaVBKlLbBR4oeU=
 github.com/go-api-libs/types v0.0.0-20261204161426-6197b1a356ee h1:gGTZtJOqjbeVnCn1rp24kd0JcI1GfUGkw1Hm1cSAk5o=
 github.com/go-api-libs/types v0.0.0-20261204161426-6197b1a356ee/go.mod h1:z0z6qkZc45AvoRnluq7PkVSlSSF25sT0diJ+vrubYfA=
 github.com/go-quicktest/qt v1.102.0 h1:HSQxCeh5YZH3EL3W39ixjtyaEhcWSXQHtHnMBzSs474=
