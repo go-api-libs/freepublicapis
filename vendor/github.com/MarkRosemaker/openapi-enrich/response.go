@@ -57,6 +57,19 @@ func buildResponse(resp *cassette.Response, existing *openapi.Response) (*openap
 			Schema: schema,
 		})
 
+	case cassette.IsText(mediaType) && isJSONValue(resp.Body):
+		// JSON that calls itself something else, as LeetCode's problem lists call themselves text/html
+		schema, err := newSchemaFromJSON(resp.Body)
+		if err != nil {
+			return nil, nil, fmt.Errorf("creating schema from JSON: %w", err)
+		}
+
+		r.Content = openapi.Content{}
+		r.Content.Set(openapi.MediaRange(mediaType), &openapi.MediaType{
+			Schema:     schema,
+			Extensions: openapi.Extensions(`{"` + ExtensionJSON + `":true}`),
+		})
+
 	case isXMLMediaType(mediaType):
 		schema, err := newSchemaFromXML(resp.Body)
 		if err != nil {
@@ -93,6 +106,16 @@ func buildResponse(resp *cassette.Response, existing *openapi.Response) (*openap
 	}
 
 	return r, resp.Body, nil
+}
+
+// ExtensionJSON marks a media type whose body is JSON whatever it says: a client decodes it as JSON.
+const ExtensionJSON = "x-json"
+
+// isJSONValue reports whether body is a JSON object or array, which no HTML, XML or plain text is.
+func isJSONValue(body []byte) bool {
+	body = bytes.TrimSpace(body)
+
+	return len(body) > 0 && (body[0] == '{' || body[0] == '[') && jsontext.Value(body).IsValid()
 }
 
 func isJSONMediaType(mediaType string) bool {

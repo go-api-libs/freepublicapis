@@ -81,6 +81,12 @@ What it infers:
   `{"nextFlight": {"props": "PublishProfileLiveStory"}}` the props of the
   client component of that name, references resolved. A value a page lacks is
   left out, so every property is optional; enums grow from the values.
+- **JSON by another name** — a text body that is a JSON object or array, whatever
+  its media type says, as LeetCode's problem lists call themselves text/html,
+  gets the schema of that JSON, the media type marked `x-json`, so a client
+  decodes it as JSON.
+- **Trailing slashes** — a path made from a URL that ends in a slash, as
+  `/api/home/`, keeps it, since a server may tell the two apart.
 - **XML responses** — a text/xml, application/xml or +xml body is an object
   named after its root element (`xml.name`): its attributes are properties
   marked `xml.attribute`, its child elements properties, and a child element

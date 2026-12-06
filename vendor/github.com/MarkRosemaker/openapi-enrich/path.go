@@ -267,7 +267,13 @@ func newParametricPath(urlPath string) (openapi.Path, []string) {
 		}
 	}
 
-	return openapi.Path("/" + strings.Join(parts, "/")), paramNames
+	p := "/" + strings.Join(parts, "/")
+	if p != "/" && strings.HasSuffix(urlPath, "/") {
+		// a server may tell /home/ from /home, as LeetCode's API does
+		p += "/"
+	}
+
+	return openapi.Path(p), paramNames
 }
 
 // looksLikeID reports whether a path segment looks like a dynamic identifier
