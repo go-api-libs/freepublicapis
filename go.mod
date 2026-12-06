@@ -4,12 +4,12 @@ go 1.27
 
 require (
 	github.com/MarkRosemaker/jsonutil v0.0.0-20261205110129-a1bbddd8d86c
-	github.com/go-api-libs/api v0.0.0-20261206000403-da1a31cd24f6
+	github.com/go-api-libs/api v0.0.0-20261206170259-24cbacc0cb62
 )
 
 require (
 	cloud.google.com/go v0.123.0 // indirect
-	github.com/MarkRosemaker/cassette v0.0.0-20261206000336-66fedc5041b9 // indirect
+	github.com/MarkRosemaker/cassette v0.0.0-20261206161542-a8ca76b4911c // indirect
 	github.com/MarkRosemaker/errpath v0.0.0-20261204161426-8a020848f27e // indirect
 	github.com/MarkRosemaker/json2yaml v0.0.0-20261204161427-cf0ccbe8a6a1 // indirect
 	github.com/MarkRosemaker/openapi v0.0.0-20261205110223-ca34d7fbda40 // indirect

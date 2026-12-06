@@ -105,7 +105,7 @@ func defaultMasker() masker {
 			"Authorization", "Proxy-Authorization",
 			"Cookie", "Set-Cookie",
 			"X-Api-Key", "X-Api-User", "X-Api-Token",
-			"X-Auth-Token", "X-Csrf-Token",
+			"X-Auth-Token", "X-Csrf-Token", "X-Csrftoken",
 			"X-Rd-Token", "X-Session-Id",
 		},
 		BodyKeys: []string{
