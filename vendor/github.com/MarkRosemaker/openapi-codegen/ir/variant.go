@@ -5,7 +5,6 @@ import (
 	"path"
 	"reflect"
 	"slices"
-	"strings"
 
 	"github.com/MarkRosemaker/cassette"
 	"github.com/MarkRosemaker/openapi"
@@ -59,14 +58,14 @@ func answerOf(r *openapi.Response, ref *openapi.Reference, opName string) (*Answ
 		ct := string(mr)
 
 		switch {
-		case isXMLMediaType(ct) && mt.Schema != nil, strings.Contains(ct, "json") && mt.Schema != nil:
+		case isXMLMediaType(ct) && mt.Schema != nil, isJSONBody(ct, mt) && mt.Schema != nil:
 			goType, err := SchemaGoType(mt.Schema)
 			if err != nil {
 				return nil, fmt.Errorf("%s: %w", ct, err)
 			}
 
 			variants = append(variants, Variant{ContentType: ct, Field: goType.Name, GoType: goType, IsXML: isXMLMediaType(ct)})
-		case cassette.IsText(ct) && !isXMLMediaType(ct) && !strings.Contains(ct, "json") && mt.Schema != nil &&
+		case cassette.IsText(ct) && !isXMLMediaType(ct) && !isJSONBody(ct, mt) && mt.Schema != nil &&
 			!isJSONLD(mt) && !hasExtension(mt, extensionHTML):
 			if text != "" {
 				return nil, fmt.Errorf("%s and %s: a response may come in only one content type of text", text, ct)

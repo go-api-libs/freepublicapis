@@ -174,6 +174,11 @@ func (op Operation) ServePattern() string {
 		}
 	}
 
+	// a pattern that ends in a slash would match every path below it as well
+	if op.PathTemplate != "/" && strings.HasSuffix(op.PathTemplate, "/") {
+		return op.PathTemplate + "{$}"
+	}
+
 	return op.PathTemplate
 }
 
@@ -768,6 +773,10 @@ type APIKey struct {
 	In      string `json:"in,omitzero"`
 	Name    string `json:"name,omitzero"`
 	EnvName string `json:"envName,omitzero"`
+	// Default is the key the client sends where neither the environment nor an option gives one, as the scheme's
+	// x-default says: a key that is no secret, such as LeetCode's CSRF token for a call without a session, so a
+	// caller need not set one.
+	Default string `json:"default,omitzero"`
 }
 
 // BaseURLExpr returns the Go expression for the URL an operation builds its

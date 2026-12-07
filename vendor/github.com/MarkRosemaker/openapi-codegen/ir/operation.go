@@ -449,7 +449,8 @@ func pathParamName(name string) string {
 }
 
 // buildJoinPathArgs produces the ordered list of Go expressions for url.JoinPath.
-// e.g. "/apis/{id}/items" → [`"apis"`, `strconv.Itoa(id)`, `"items"`]
+// e.g. "/apis/{id}/items" → [`"apis"`, `strconv.Itoa(id)`, `"items"`]. A path that ends in a slash, as LeetCode's
+// /api/problems/{category}/ does, ends in a "/" element, as JoinPath keeps a trailing slash of the last element only.
 func buildJoinPathArgs(parsed openapi.ParsedPath, params map[string]Param) []string {
 	segments := strings.Split(strings.TrimPrefix(parsed.String(), "/"), "/")
 	args := make([]string, 0, len(segments))
@@ -459,6 +460,10 @@ func buildJoinPathArgs(parsed openapi.ParsedPath, params map[string]Param) []str
 		}
 
 		args = append(args, segmentExpr(seg, params))
+	}
+
+	if len(args) > 0 && strings.HasSuffix(parsed.String(), "/") {
+		args = append(args, `"/"`)
 	}
 
 	return args
@@ -833,7 +838,7 @@ func fromResponses(responses openapi.OperationResponses, opName string) (Respons
 				xmlContentType, xmlSchema = string(mr), mt.Schema
 			}
 
-			if strings.Contains(string(mr), "json") {
+			if isJSONBody(string(mr), mt) {
 				jsonContentType = string(mr)
 				jsonSchema = mt.Schema
 				break

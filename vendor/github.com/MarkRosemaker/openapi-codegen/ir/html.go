@@ -57,6 +57,16 @@ func htmlSourcesLiteral(sources []HTMLSource) string {
 	return "[]nextflight.Source{" + strings.Join(lits, ", ") + "}"
 }
 
+// extensionJSON marks a media type whose body is JSON whatever it says, as openapi-enrich marks one recorded so:
+// LeetCode answers /api/problems/all/ with JSON it calls text/html.
+const extensionJSON = "x-json"
+
+// isJSONBody reports whether a body of the media type mediaType, described by mt, is JSON: the media type says so, or
+// mt is marked x-json.
+func isJSONBody(mediaType string, mt *openapi.MediaType) bool {
+	return strings.Contains(mediaType, "json") || hasExtension(mt, extensionJSON)
+}
+
 // hasExtension reports whether mt has the extension name.
 func hasExtension(mt *openapi.MediaType, name string) bool {
 	if len(mt.Extensions) == 0 {

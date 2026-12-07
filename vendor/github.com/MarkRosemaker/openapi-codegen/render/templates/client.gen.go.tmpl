@@ -6,6 +6,11 @@ package {{.PackageName}}
 
 
 const defaultUserAgent = "{{.UserAgent}}"
+{{- with .Auth.APIKey.Default }}
+
+// defaultAPIKey is the API key sent where neither the environment nor [WithAPIKey] gives one.
+const defaultAPIKey = {{ printf "%q" . }}
+{{- end }}
 
 {{ with .BaseURL -}}
 var defaultBaseURL = &url.URL{
@@ -155,7 +160,7 @@ func (c *Client) serverURL(server *url.URL) *url.URL {
 }
 {{ end }}
 
-// NewClient creates a new Client{{ with .Auth.Bearer.Name }}, reading the bearer token from [os.Getenv]("{{ . }}"){{ end }}{{ with .Auth.Basic.UsernameEnvName }}, reading the basic auth username and password from [os.Getenv]("{{ . }}") and [os.Getenv]("{{ $.Auth.Basic.PasswordEnvName }}"){{ end }}{{ with .Auth.APIKey.EnvName }}, reading the API key from [os.Getenv]("{{ . }}"){{ end }}.
+// NewClient creates a new Client{{ with .Auth.Bearer.Name }}, reading the bearer token from [os.Getenv]("{{ . }}"){{ end }}{{ with .Auth.Basic.UsernameEnvName }}, reading the basic auth username and password from [os.Getenv]("{{ . }}") and [os.Getenv]("{{ $.Auth.Basic.PasswordEnvName }}"){{ end }}{{ with .Auth.APIKey.EnvName }}, reading the API key from [os.Getenv]("{{ . }}"){{ if $.Auth.APIKey.Default }}, or else sending a default one{{ end }}{{ end }}.
 func NewClient(opts ...ClientOption) (*Client, error) {
 	c := &Client{
 		cli:       http.DefaultClient,
@@ -179,7 +184,7 @@ func NewClient(opts ...ClientOption) (*Client, error) {
 	{{ end }}{{ end }}
 
 	{{ with .Auth.APIKey.EnvName }}
-	c.apiKey = os.Getenv("{{ . }}")
+	c.apiKey = {{ if $.Auth.APIKey.Default }}cmp.Or(os.Getenv("{{ . }}"), defaultAPIKey){{ else }}os.Getenv("{{ . }}"){{ end }}
 	{{ end }}
 
 	for _, opt := range opts {

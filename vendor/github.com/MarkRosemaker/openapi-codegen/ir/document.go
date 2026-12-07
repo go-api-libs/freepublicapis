@@ -2,6 +2,8 @@ package ir
 
 import (
 	"cmp"
+	"encoding/json/jsontext"
+	"encoding/json/v2"
 	"fmt"
 	"maps"
 	"net/url"
@@ -240,10 +242,15 @@ func fromSecurity(schemes openapi.SecuritySchemes, apiTitle string) (Auth, map[o
 		v := sec.Value
 		if v.Type == openapi.SecuritySchemeTypeAPIKey {
 			byName[name] = AuthAPIKey
-			s.APIKey = APIKey{In: string(v.In), Name: v.Name}
+			s.APIKey = APIKey{In: string(v.In), Name: v.Name, Default: extString(v.Extensions, "x-default")}
 
 			if apiTitle != "" {
 				s.APIKey.EnvName = strcase.ToSNAKE(fmt.Sprintf("%s_KEY", apiTitle))
+			}
+
+			// the scheme's own name for it, where the title's would mislead, as LEET_CODE_API_KEY for a CSRF token
+			if env := extString(v.Extensions, "x-env-name"); env != "" {
+				s.APIKey.EnvName = env
 			}
 
 			continue
@@ -272,6 +279,25 @@ func fromSecurity(schemes openapi.SecuritySchemes, apiTitle string) (Auth, map[o
 	}
 
 	return s, byName
+}
+
+// extString is the string the extension name of ext holds, or "".
+func extString(ext openapi.Extensions, name string) string {
+	if len(ext) == 0 {
+		return ""
+	}
+
+	var v map[string]jsontext.Value
+	if json.Unmarshal(ext, &v) != nil {
+		return ""
+	}
+
+	var s string
+	if json.Unmarshal(v[name], &s) != nil {
+		return ""
+	}
+
+	return s
 }
 
 // defaultAuth is the scheme the document's security requires, or without any, the one scheme it defines.

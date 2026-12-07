@@ -238,7 +238,15 @@ How the specification maps onto Go:
   `FINNHUB_API_KEY` for the title "Finnhub API", or given with `WithAPIKey`, and
   sent in the header, query parameter or cookie the scheme names, only where an
   operation takes it. Debug mode masks it the moment it records a call, so no
-  recording holds it. A scheme replaces an `X-Api-Key` header parameter.
+  recording holds it. A scheme replaces an `X-Api-Key` header parameter. The
+  scheme's `x-env-name` names the variable instead, and its `x-default` is a key
+  the client sends where neither gives one, for a key that is no secret, such as
+  LeetCode's CSRF token for a call without a session.
+- **JSON by another name** — a media type marked `x-json`, as openapi-enrich
+  marks a JSON body recorded as something else, is decoded and written as JSON:
+  LeetCode calls its problem lists `text/html`.
+- **Trailing slashes** — a path that ends in a slash, as `/problems/{category}/`,
+  is sent with it, and served only with it, not as a prefix of every path below.
 - **Success responses** — an operation returns its success body as `*T`, or as
   `T` where `T` is already nilable: a slice, a map, or a named type of either. An
   operation whose success body is an empty object returns just `error`, and the
