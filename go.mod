@@ -3,13 +3,13 @@ module github.com/go-api-libs/freepublicapis
 go 1.27
 
 require (
-	github.com/MarkRosemaker/jsonutil v0.0.0-20261205110129-a1bbddd8d86c
-	github.com/go-api-libs/api v0.0.0-20261206170259-24cbacc0cb62
+	github.com/MarkRosemaker/jsonutil v0.0.0-20261208230331-2f513cafe4e7
+	github.com/go-api-libs/api v0.0.0-20261208231319-8ed7fe703866
 )
 
 require (
 	cloud.google.com/go v0.123.0 // indirect
-	github.com/MarkRosemaker/cassette v0.0.0-20261206161542-a8ca76b4911c // indirect
+	github.com/MarkRosemaker/cassette v0.0.0-20261208230654-9a7d4e59dea7 // indirect
 	github.com/MarkRosemaker/errpath v0.0.0-20261204161426-8a020848f27e // indirect
 	github.com/MarkRosemaker/json2yaml v0.0.0-20261204161427-cf0ccbe8a6a1 // indirect
 	github.com/MarkRosemaker/openapi v0.0.0-20261207110706-86e1bd632b63 // indirect
@@ -27,7 +27,7 @@ require (
 	github.com/go-api-libs/types v0.0.0-20261204161426-6197b1a356ee // indirect
 	github.com/spf13/afero v1.16.1 // indirect
 	golang.org/x/exp v0.0.0-20261206190424-7640f1e0f9bf // indirect
-	golang.org/x/net v0.63.0 // indirect
+	golang.org/x/net v0.64.0 // indirect
 	golang.org/x/text v0.44.0 // indirect
 	golang.org/x/tools v0.53.1-0.20261126161324-9b1bd87ef490 // indirect
 	gopkg.in/yaml.v3 v3.0.1 // indirect

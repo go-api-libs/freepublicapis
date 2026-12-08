@@ -6,9 +6,12 @@ linters:
         - errcheck
         - exhaustive
         - govet
+        - ineffassign
         - noctx
+        - staticcheck
         - tagalign
         - testifylint
+        - unused
         - usetesting
         - wsl_v5
     settings:
@@ -28,6 +31,16 @@ linters:
                 - fieldalignment
                 - shadow
             enable-all: true
+        staticcheck:
+            checks:
+                - all
+                - -ST1000
+                - -ST1003
+                - -ST1016
+                - -ST1020
+                - -ST1021
+                - -ST1022
+                - -QF1008
         tagalign:
             align: true
             sort: true
