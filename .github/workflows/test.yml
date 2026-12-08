@@ -15,3 +15,33 @@ jobs:
       - run: go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.15.0
       - run: golangci-lint run
       - run: go test -race ./...
+
+  # Generates again and fails on any difference: a generated file edited by
+  # hand, or a source changed without generating again.
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      # What devtool.json pins, which make verify installs where it is
+      # missing, kept between runs for as long as the pins stay the same.
+      - id: pins
+        run: echo "key=$(jq -c '{devtoolVersion, tools}' devtool.json | sha256sum | cut -c1-16)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v4
+        with:
+          path: ~/go/bin
+          key: tools-${{ runner.os }}-${{ steps.pins.outputs.key }}
+      # The devtool devtool.json pins, read as the job runs: devtool records
+      # itself only after writing this file.
+      - run: |
+          version=$(jq -r '.devtoolVersion // empty' devtool.json)
+          if [ -z "$version" ]; then
+            echo "::error file=devtool.json::devtool.json records no devtoolVersion, so nothing says which devtool wrote these files"
+            exit 1
+          fi
+          if [ "$(go version -m ~/go/bin/devtool 2>/dev/null | awk '$1 == "mod" { print $3 }')" != "$version" ]; then
+            go install github.com/MarkRosemaker/devtool@"$version"
+          fi
+      - run: make verify
