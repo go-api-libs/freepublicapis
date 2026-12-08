@@ -212,9 +212,7 @@ func decodeArraySchema(dec *jsontext.Decoder) (*openapi.Schema, error) {
 	// int, ..., on_ground bool, ...]) mixes types by position, which
 	// prefixItems -- not items -- is meant to describe.
 	s.PrefixItems = make(openapi.SchemaList, len(elems))
-	for i, elem := range elems {
-		s.PrefixItems[i] = elem
-	}
+	copy(s.PrefixItems, elems)
 
 	return s, nil
 }

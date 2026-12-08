@@ -144,7 +144,7 @@ func shorten(name string, keepRole bool) string {
 
 	filtered := make([]string, 0, len(words)*2)
 	for i, w := range words {
-		if noiseWords[w] && !(keepRole && roleWords[w]) || isVersionSegment(w) || i == 0 && methodWords[w] {
+		if noiseWords[w] && (!keepRole || !roleWords[w]) || isVersionSegment(w) || i == 0 && methodWords[w] {
 			continue
 		}
 		// Further split at letter/digit boundaries and drop digit-only tokens.

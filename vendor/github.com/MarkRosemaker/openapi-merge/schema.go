@@ -814,12 +814,6 @@ func union(s *openapi.Schema) (openapi.SchemaList, string) {
 	return s.AnyOf, "anyOf"
 }
 
-// mergeOneOf merges b into the alternative of a.OneOf that matches it,
-// since a already represents a value that can take multiple shapes.
-func mergeOneOf(a, b *openapi.Schema) error {
-	return mergeAlternatives(a.OneOf, "oneOf", b)
-}
-
 // mergeAlternatives merges b into the one of alts that matches it -- see
 // [matchingAlternative] -- reporting errors under field, the keyword alts are
 // listed in.
