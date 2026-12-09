@@ -566,7 +566,7 @@ func (s *Schema) validateDefault() error {
 	if !s.allowsKindOf(s.Default) {
 		return &errpath.ErrField{Field: "default", Err: &errpath.ErrInvalid[any]{
 			Value:   jsonDisplayValue(s.Default),
-			Message: fmt.Sprintf("does not match schema type, got %s", s.typeOrNone()),
+			Message: "does not match schema type, got " + s.typeOrNone(),
 		}}
 	}
 

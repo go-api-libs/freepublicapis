@@ -59,7 +59,7 @@ func (i *Info) Validate() error {
 }
 
 // fixScheme ensures that the URL has a scheme and that it is valid.
-// If the URL is nil, it is a no-op
+// If the URL is nil, it is a no-op.
 func fixScheme(u *url.URL) {
 	if u == nil {
 		return

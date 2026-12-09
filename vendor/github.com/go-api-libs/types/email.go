@@ -28,6 +28,8 @@ func (e Email) Validate() error {
 
 var _ json.UnmarshalerFrom = (*Email)(nil)
 
+// UnmarshalJSONFrom implements [json.UnmarshalerFrom]. An empty string leaves e as it is; any other must be a valid
+// email address.
 func (e *Email) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	s := ""
 	if err := json.UnmarshalDecode(dec, &s); err != nil {

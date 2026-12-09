@@ -10,7 +10,7 @@ import (
 	"path/filepath"
 )
 
-// loader helps deserialize an OpenAPI v3 document
+// loader helps deserialize an OpenAPI v3 document.
 type loader struct {
 	schemas         map[string]*Schema
 	headers         map[string]*Header
@@ -37,12 +37,12 @@ func (l *loader) reset() {
 	l.callbacks = map[string]*Callback{}
 }
 
-// newLoader returns an empty Loader
+// newLoader returns an empty Loader.
 func newLoader() *loader {
 	return &loader{}
 }
 
-// LoadFromFile reads an OpenAPI specification from a file and parses it into a structured format
+// LoadFromFile reads an OpenAPI specification from a file and parses it into a structured format.
 func LoadFromFile(location string) (*Document, error) {
 	return newLoader().LoadFromFile(location)
 }

@@ -2,7 +2,7 @@ package openapi
 
 import (
 	"encoding/json/jsontext"
-	"fmt"
+	"errors"
 	"net/url"
 )
 
@@ -27,7 +27,7 @@ type Example struct {
 // Validate returns an error if the Example breaks the specification.
 func (ex *Example) Validate() error {
 	if ex.Value != nil && ex.ExternalValue != nil {
-		return fmt.Errorf("value and externalValue are mutually exclusive")
+		return errors.New("value and externalValue are mutually exclusive")
 	}
 
 	return validateExtensions(ex.Extensions)

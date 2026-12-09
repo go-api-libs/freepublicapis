@@ -11,7 +11,7 @@ func (r ref) String() string {
 	return strings.Join(r, "/")
 }
 
-// collectResolveRefs expands references in a document that was just unmarshaled
+// collectResolveRefs expands references in a document that was just unmarshaled.
 func (l *loader) collectResolveRefs(doc *Document) error {
 	// collect all the references
 	l.collectDocument(doc, []string{"#"})
@@ -24,7 +24,7 @@ func (l *loader) collectResolveRefs(doc *Document) error {
 	return nil
 }
 
-// resolveRef resolves a reference to a value or resolves the value itself
+// resolveRef resolves a reference to a value or resolves the value itself.
 func resolveRef[T any, O referencable[T]](
 	r *refOrValue[T, O], values map[string]*T, resolveValue func(*T) error,
 ) error {

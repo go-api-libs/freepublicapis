@@ -44,7 +44,7 @@ func (l *loader) LoadFromDataJSON(data []byte) (*Document, error) {
 }
 
 // isJSONRead checks if the data in the reader is JSON
-// NOTE: this is a somewhat naive check, but it should work for most cases
+// NOTE: this is a somewhat naive check, but it should work for most cases.
 func isJSONRead(r io.Reader) (bool, error) {
 	for {
 		var b [1]byte
