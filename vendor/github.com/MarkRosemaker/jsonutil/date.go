@@ -16,9 +16,9 @@ func DateMarshalIntUnix(enc *jsontext.Encoder, d civil.Date) error {
 		return enc.WriteToken(jsontext.Int(0))
 	}
 
-	return enc.WriteToken(jsontext.Int(int64(
+	return enc.WriteToken(jsontext.Int(
 		time.Date(d.Year, d.Month, d.Day, 0, 0, 0, 0, time.UTC).Unix(),
-	)))
+	))
 }
 
 // DateUnmarshalIntUnix is a custom unmarshaler for civil.Date, unmarshaling them from integers and assuming they represent unix time.

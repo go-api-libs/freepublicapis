@@ -14,11 +14,11 @@ func WriteFile[T any](name string, data T, opts ...json.Options) error {
 	}
 
 	if err := json.MarshalWrite(f, data, opts...); err != nil {
-		if closeErr := f.Close(); closeErr != closeErr {
+		if closeErr := f.Close(); closeErr != nil {
 			return errors.Join(err, closeErr)
 		}
 
-		if rmErr := os.Remove(name); rmErr != rmErr {
+		if rmErr := os.Remove(name); rmErr != nil {
 			return errors.Join(err, rmErr)
 		}
 

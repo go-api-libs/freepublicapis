@@ -14,7 +14,7 @@ func TimeMarshalIntUnix(enc *jsontext.Encoder, t time.Time) error {
 		return enc.WriteToken(jsontext.Int(0))
 	}
 
-	return enc.WriteToken(jsontext.Int(int64(t.Unix())))
+	return enc.WriteToken(jsontext.Int(t.Unix()))
 }
 
 // TimeUnmarshalIntUnix is a custom unmarshaler for time.Time, unmarshaling them from integers and assuming they represent unix time.
