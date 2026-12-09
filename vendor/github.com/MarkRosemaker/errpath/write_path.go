@@ -10,7 +10,7 @@ import (
 // Instead of "info: name is required", we can have "info.name is required".
 type pathWriter interface{ writePath(*strings.Builder) }
 
-// a joined error is the result of calling `errors.Join()` or similar error joiner
+// a joined error is the result of calling `errors.Join()` or similar error joiner.
 type joinedErr interface{ Unwrap() []error }
 
 func writePath(b *strings.Builder, err error) string {

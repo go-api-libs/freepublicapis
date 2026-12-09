@@ -1,7 +1,8 @@
+// Command openapi-compress merges the duplicate schemas of the OpenAPI specification at -spec, api/openapi.json by
+// default, and writes it back in place.
 package main
 
 import (
-	"context"
 	"flag"
 	"fmt"
 	"os"
@@ -11,14 +12,14 @@ import (
 )
 
 func main() {
-	if err := run(context.Background()); err != nil {
+	if err := run(); err != nil {
 		fmt.Fprintf(os.Stderr, "openapi-compress: %v\n", err)
 		flag.Usage()
 		os.Exit(1)
 	}
 }
 
-func run(ctx context.Context) error {
+func run() error {
 	var (
 		specPath                      string
 		minSimilarity, similarityStep float64

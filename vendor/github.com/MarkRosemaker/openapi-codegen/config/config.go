@@ -1,5 +1,7 @@
+// Package config holds the settings that choose which files openapi-codegen generates.
 package config
 
+// Generate selects the files a run writes.
 type Generate struct {
 	// File selection: if all are false, client files are generated.
 	// Set one or more to true to generate only those files.
@@ -21,12 +23,13 @@ func (g *Generate) setDefaults() {
 	g.ClientTest = true
 }
 
+// GoFiles reports whether any Go file is to be written, rather than api.js alone.
 func (g Generate) GoFiles() bool {
 	g.setDefaults()
 	return g.Types || g.Client || g.ClientTest || g.Server
 }
 
-// shouldGenerate reports whether filename f should be written given cfg.
+// ShouldGenerate reports whether filename f should be written given g.
 func (g Generate) ShouldGenerate(f string) bool {
 	g.setDefaults()
 

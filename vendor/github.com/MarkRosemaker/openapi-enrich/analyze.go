@@ -51,7 +51,7 @@ func analyzeInteraction(doc *openapi.Document, ia *cassette.Interaction) error {
 	matchedPath, pi := findPathItem(doc, reqURL)
 	if pi == nil {
 		// Detect ID-like segments and replace with {param} placeholders.
-		paramPath, _ := newParametricPath(string(matchedPath))
+		paramPath := newParametricPath(string(matchedPath))
 		matchedPath = paramPath
 
 		// Delete "/" placeholder if it exists and we're adding a real path.

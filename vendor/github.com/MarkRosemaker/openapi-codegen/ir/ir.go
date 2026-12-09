@@ -1,3 +1,4 @@
+// Package ir builds the intermediate representation of an OpenAPI document, which render's templates turn into code.
 package ir
 
 import (
@@ -64,6 +65,7 @@ type Document struct {
 	InteractionCalls InteractionCalls `json:"-"`
 }
 
+// InteractionCalls are the operation calls extracted from the recorded interactions, one per matched interaction.
 type InteractionCalls []InteractionCall
 
 // InteractionCall is one operation call extracted from a recorded interaction.
@@ -147,10 +149,13 @@ type Operation struct {
 	pagination paginationExt // what the operation's x-pagination says
 }
 
+// ParamsInStruct are the query and header parameters, which the client method takes in its params struct.
 func (op Operation) ParamsInStruct() Params {
 	return append(op.QueryParams, op.HeaderParams...)
 }
 
+// NilParamsExpr is the params argument of a call that sets none: "" if the method takes no params struct, an empty
+// struct if it takes one by value because a parameter is required, and nil otherwise.
 func (op Operation) NilParamsExpr() string {
 	params := op.ParamsInStruct()
 	if len(params) == 0 {
@@ -158,7 +163,7 @@ func (op Operation) NilParamsExpr() string {
 	}
 
 	if params.Required() {
-		return fmt.Sprintf("%s{}", op.ParamStructName)
+		return op.ParamStructName + "{}"
 	}
 
 	return "nil"
@@ -291,6 +296,7 @@ type AllOfUnion struct {
 // SchemaKind categorizes a schema into struct, enum, or array alias.
 type SchemaKind int
 
+// The kinds of schema, each generated as a Go type of its own shape.
 const (
 	SchemaKindStruct SchemaKind = iota // object with properties
 	SchemaKindEnum                     // string with enum values
@@ -352,7 +358,6 @@ type UnionStep struct {
 	Type  string `json:"type,omitzero"`
 }
 
-// Assign returns the statement setting the union v holds to this choice, decoded into vv.
 // FieldType is the Go type of the variant's field.
 func (c UnionVariant) FieldType() string {
 	if c.Zero != "" {
@@ -367,6 +372,7 @@ func (c UnionVariant) IsSet(field string) string {
 	return field + " != " + cmp.Or(c.Zero, "nil")
 }
 
+// Assign returns the statement setting the union v holds to this choice, decoded into vv.
 func (c UnionVariant) Assign(v string) string {
 	value := "&vv"
 	if c.Zero != "" {
@@ -438,16 +444,20 @@ type EnumValue struct {
 	Literal string `json:"literal,omitzero"`
 }
 
+// GlobalType marks a parameter the client holds and sends with every request, rather than one each call takes.
 type GlobalType string
 
+// The global parameters, by what they hold.
 const (
 	GlobalAPIKey    GlobalType = "APIKey"
 	GlobalClient    GlobalType = "Client"
 	GlobalUserAgent GlobalType = "User-Agent"
 )
 
+// Params are an operation's parameters.
 type Params []Param
 
+// Required reports whether any of the parameters is required.
 func (ps Params) Required() bool {
 	for _, p := range ps {
 		if p.Required {
@@ -544,10 +554,12 @@ func (p Param) ZeroVal() string {
 	}
 }
 
+// APIKey is the global parameter holding the API key, or nil if there is none.
 func (doc Document) APIKey() *Param {
 	return doc.getGlobal(GlobalAPIKey)
 }
 
+// Client is the global parameter X-Client, or nil if there is none.
 func (doc Document) Client() *Param {
 	return doc.getGlobal(GlobalClient)
 }
@@ -590,6 +602,8 @@ func (t GoType) String() string {
 	}
 }
 
+// Nilable is the type of a value that may be absent: a pointer to it, unless it is a slice, an array or nilable by
+// itself.
 func (t GoType) Nilable() string {
 	switch {
 	case t.IsSlice:
@@ -628,8 +642,10 @@ func (t GoType) ZeroValue() string {
 	}
 }
 
+// Responses are the responses an operation declares.
 type Responses []Response
 
+// HasDefault reports whether one of the responses is the default, which matches any status code the others do not.
 func (rs Responses) HasDefault() bool {
 	return slices.ContainsFunc(rs, func(r Response) bool { return r.StatusCode == "default" })
 }
@@ -740,6 +756,7 @@ type ReqBody struct {
 	Description string `json:"description,omitzero"`
 }
 
+// Auth is the credentials the document's security schemes ask for; a scheme it does not declare is the zero value.
 type Auth struct {
 	Bearer Bearer `json:"bearer,omitzero"`
 	Basic  Basic  `json:"basic,omitzero"`
@@ -752,16 +769,19 @@ type Auth struct {
 // says.
 type AuthScheme string
 
+// The schemes an operation can authenticate with.
 const (
 	AuthBearer AuthScheme = "bearer"
 	AuthBasic  AuthScheme = "basic"
 	AuthAPIKey AuthScheme = "apiKey"
 )
 
+// Bearer is a bearer token, read from the environment variable Name.
 type Bearer struct {
 	Name string `json:"name,omitzero"`
 }
 
+// Basic is HTTP basic authentication, its username and password read from the environment variables named.
 type Basic struct {
 	UsernameEnvName string `json:"usernameEnvName,omitzero"`
 	PasswordEnvName string `json:"passwordEnvName,omitzero"`

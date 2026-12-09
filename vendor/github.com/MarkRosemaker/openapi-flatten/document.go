@@ -1,3 +1,5 @@
+// Package flatten promotes the schemas, responses, request bodies and parameters an OpenAPI 3.x document defines
+// inline into its components, and replaces them with $ref references, so that every meaningful type has a name.
 package flatten
 
 import (

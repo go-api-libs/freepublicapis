@@ -3,6 +3,7 @@ package enrich
 import (
 	"encoding/json/jsontext"
 	"math"
+	"slices"
 	"strconv"
 
 	"github.com/MarkRosemaker/openapi"
@@ -22,7 +23,7 @@ func inferType(s *openapi.Schema) {
 
 	values := s.Enum
 	if len(s.Const) > 0 {
-		values = append(values[:len(values):len(values)], s.Const)
+		values = append(slices.Clip(values), s.Const)
 	}
 
 	var (

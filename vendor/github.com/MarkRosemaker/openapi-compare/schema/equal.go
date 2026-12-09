@@ -35,9 +35,9 @@ func Equal(a, b *openapi.Schema) bool {
 // SameShape reports whether a and b validate identically: the same JSON
 // instances would pass or fail against both schemas.
 //
-// It ignores documentation-only fields: Title, Description, Default,
-// Deprecated, Example and Examples. Extensions and the discriminator are still
-// compared, since both can carry meaning that a generic comparison can't rule out.
+// It ignores documentation-only fields: Title, Description, Default, Deprecated,
+// Example and Examples. Extensions and the discriminator are still compared,
+// since both can carry meaning that a generic comparison can't rule out.
 func SameShape(a, b *openapi.Schema) bool {
 	if a == b {
 		return true

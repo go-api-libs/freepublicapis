@@ -43,11 +43,12 @@ func Parameter(a, b *openapi.Parameter) error {
 	}
 
 	if a.Explode != nil || b.Explode != nil {
-		if a.Explode == nil {
+		switch {
+		case a.Explode == nil:
 			a.Explode = b.Explode
-		} else if b.Explode == nil {
+		case b.Explode == nil:
 			b.Explode = a.Explode
-		} else if *a.Explode != *b.Explode {
+		case *a.Explode != *b.Explode:
 			// true is default but one is not that, so set both to non-default
 			no := false
 			a.Explode = &no

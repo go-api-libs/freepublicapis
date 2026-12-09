@@ -24,7 +24,7 @@ func responses(d *openapi.Document, rs openapi.ResponsesByName) error {
 
 	for name, r := range rs.ByIndex() {
 		if err := response(d, r.Value, name, failures[newRef("responses", name).Identifier]); err != nil {
-			return &errpath.ErrKey{Key: string(name), Err: err}
+			return &errpath.ErrKey{Key: name, Err: err}
 		}
 	}
 

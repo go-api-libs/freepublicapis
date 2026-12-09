@@ -1,3 +1,5 @@
+// Package compress merges the duplicate schemas of an OpenAPI document: those the same JSON validates against and,
+// where [Config] allows, those that merely overlap. By default it then shortens the long names of the merged schemas.
 package compress
 
 import (
@@ -435,8 +437,8 @@ func whereUsed(schemas openapi.Schemas, replacements map[string]string, get func
 
 	used := map[string]string{}
 
-	for canonical, merged := range groups {
-		members := append(merged, canonical)
+	for canonical, members := range groups {
+		members = append(members, canonical)
 
 		kept := get(schemas[canonical])
 		if !slices.ContainsFunc(members, func(name string) bool { return get(schemas[name]) != kept }) {

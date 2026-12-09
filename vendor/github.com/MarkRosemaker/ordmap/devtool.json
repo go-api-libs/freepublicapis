@@ -1,7 +1,7 @@
 {
 	"description": "Provides a generic ordered map implementation, primarily designed for JSON v2 marshalling and unmarshalling. Includes helper functions to easily define your own custom ordered maps with minimal boilerplate code.",
 	"coverage": 97,
-	"devtoolVersion": "v0.0.0-20261209131358-dff237b78afb",
+	"devtoolVersion": "v0.0.0-20261209135816-947099b68bce",
 	"kind": "library",
 	"tools": {
 		"golangci-lint": "v2.16.0",

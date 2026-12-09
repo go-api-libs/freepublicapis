@@ -1,8 +1,10 @@
+// Package yaml2json converts a parsed YAML node into JSON text.
 package yaml2json
 
 import (
 	"bytes"
 	"encoding/json/jsontext"
+	"errors"
 	"fmt"
 	"io"
 	"strconv"
@@ -43,7 +45,7 @@ func encodeToJSON(enc *jsontext.Encoder, n *yaml.Node) error {
 	case yaml.MappingNode:
 		l := len(n.Content)
 		if l%2 != 0 {
-			return fmt.Errorf("unbalanced mapping node")
+			return errors.New("unbalanced mapping node")
 		}
 
 		if err := enc.WriteToken(jsontext.BeginObject); err != nil {

@@ -1,3 +1,5 @@
+// Command openapi-flatten flattens the OpenAPI specification at -spec, api/openapi.json by default, and writes it back
+// in place.
 package main
 
 import (

@@ -2,9 +2,8 @@ package ordmap
 
 import (
 	"cmp"
+	"maps"
 	"slices"
-
-	"golang.org/x/exp/maps"
 )
 
 // Sort sorts the map by key using a custom comparison function and sets the indices accordingly.
@@ -23,7 +22,7 @@ func SortFunc[M ~map[K]V, K comparable, V any](m M, setIndex func(V, int) V, les
 }
 
 func doSort[M ~map[K]V, K comparable, V any](m M, setIndex func(V, int) V, sortKeys func([]K)) {
-	keys := maps.Keys(m)
+	keys := slices.AppendSeq(make([]K, 0, len(m)), maps.Keys(m))
 	sortKeys(keys)
 
 	for i, key := range keys {

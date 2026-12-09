@@ -115,8 +115,10 @@ func discriminate(u *openapi.Schema, variants openapi.SchemaList) (member string
 		return "", nil, false
 	}
 
+	// one buffer for every candidate member, emptied before each
+	consts := make([]string, 0, len(variants))
 	for _, name := range first {
-		values = values[:0]
+		consts = consts[:0]
 
 		for _, v := range variants {
 			p := propertyOf(v, name)
@@ -129,11 +131,11 @@ func discriminate(u *openapi.Schema, variants openapi.SchemaList) (member string
 				break
 			}
 
-			values = append(values, value)
+			consts = append(consts, value)
 		}
 
-		if len(values) == len(variants) && distinct(values) {
-			return name, values, true
+		if len(consts) == len(variants) && distinct(consts) {
+			return name, consts, true
 		}
 	}
 

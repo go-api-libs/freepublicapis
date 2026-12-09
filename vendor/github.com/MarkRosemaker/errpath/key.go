@@ -23,7 +23,7 @@ func (e *ErrKey) Error() string {
 	return writePath(b, e.Err)
 }
 
-// writePath appends the key to the path by writing it in brackets and in quotes after the previous path
+// writePath appends the key to the path by writing it in brackets and in quotes after the previous path.
 func (e *ErrKey) writePath(b *strings.Builder) {
 	fmt.Fprintf(b, "[%q]", e.Key)
 }

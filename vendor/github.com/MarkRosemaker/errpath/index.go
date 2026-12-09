@@ -23,7 +23,7 @@ func (e *ErrIndex) Error() string {
 	return writePath(b, e.Err)
 }
 
-// writePath appends the index to the path by writing it in brackets after the previous path
+// writePath appends the index to the path by writing it in brackets after the previous path.
 func (e *ErrIndex) writePath(b *strings.Builder) {
 	fmt.Fprintf(b, "[%d]", e.Index)
 }

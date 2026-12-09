@@ -1,3 +1,4 @@
+// Package json2yaml converts JSON text into a YAML node.
 package json2yaml
 
 import (

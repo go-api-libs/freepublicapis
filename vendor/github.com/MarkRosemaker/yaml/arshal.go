@@ -1,3 +1,5 @@
+// Package yaml marshals and unmarshals YAML through [encoding/json/v2], so the
+// same json struct tags and options apply.
 package yaml
 
 import (

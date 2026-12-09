@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"encoding/json/jsontext"
 	"encoding/json/v2"
+	"errors"
 	"fmt"
 	"go/token"
 	"go/types"
@@ -29,7 +30,7 @@ func FromOperation(
 	globalParams paramMap,
 ) (*Operation, error) {
 	if op.OperationID == "" {
-		return nil, fmt.Errorf("operationId is required")
+		return nil, errors.New("operationId is required")
 	}
 
 	name := goPascal(op.OperationID)
@@ -283,7 +284,7 @@ func fromParam(p *openapi.Parameter, apiTitle string) (Param, error) {
 		Description: p.Description,
 	}
 	if p.Schema == nil {
-		return param, fmt.Errorf("schema is required")
+		return param, errors.New("schema is required")
 	}
 
 	// an x-go-name, as on schemas, names the parameter in Go while the request keeps its name
@@ -341,7 +342,7 @@ func fromParam(p *openapi.Parameter, apiTitle string) (Param, error) {
 			param.GlobalType = GlobalAPIKey
 			param.VarName = "apiKey"
 			if apiTitle != "" {
-				param.EnvName = strcase.ToSNAKE(fmt.Sprintf("%s_KEY", apiTitle))
+				param.EnvName = strcase.ToSNAKE(apiTitle + "_KEY")
 			}
 		case "X-Client":
 			param.GlobalType = GlobalClient
@@ -558,7 +559,7 @@ func (p Param) NotZero() string {
 	}
 }
 
-// formatExpr returns the Go expression that converts the param to a string for URL encoding.
+// FormatExpr returns the Go expression that converts the param to a string for URL encoding.
 func (p Param) FormatExpr() string {
 	if p.Value != "" {
 		return p.Value

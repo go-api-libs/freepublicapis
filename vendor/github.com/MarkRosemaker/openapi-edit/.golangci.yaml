@@ -2,17 +2,57 @@ version: 2
 linters:
     default: none
     enable:
+        - asasalint
+        - asciicheck
+        - bidichk
+        - canonicalheader
+        - copyloopvar
         - dupword
+        - durationcheck
         - errcheck
+        - errchkjson
+        - errorlint
         - exhaustive
+        - exptostd
+        - fatcontext
+        - gocheckcompilerdirectives
+        - gochecksumtype
+        - gocritic
+        - godot
+        - gomoddirectives
+        - goprintffuncname
         - govet
         - ineffassign
+        - intrange
+        - iotamixing
+        - loggercheck
+        - makezero
+        - mirror
+        - modernize
+        - musttag
+        - nilnesserr
         - noctx
+        - nolintlint
+        - nosprintfhostport
+        - perfsprint
+        - reassign
+        - revive
+        - rowserrcheck
+        - sloglint
+        - spancheck
+        - sqlclosecheck
         - staticcheck
         - tagalign
+        - testableexamples
         - testifylint
+        - thelper
+        - tparallel
+        - unconvert
+        - unparam
         - unused
+        - usestdlibvars
         - usetesting
+        - wastedassign
         - wsl_v5
     settings:
         errcheck:
@@ -31,6 +71,23 @@ linters:
                 - fieldalignment
                 - shadow
             enable-all: true
+        perfsprint:
+            integer-format: true
+            int-conversion: true
+            error-format: true
+            errorf: true
+            string-format: true
+            sprintf1: true
+            strconcat: true
+            bool-format: true
+            hex-format: true
+            concat-loop: false
+        revive:
+            rules:
+                - name: exported
+                  arguments:
+                    - disableStutteringCheck
+                - name: package-comments
         staticcheck:
             checks:
                 - all

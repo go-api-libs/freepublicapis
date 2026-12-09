@@ -52,7 +52,7 @@ func UnmarshalJSONFrom[M ~map[K]R, K comparable, R any](
 		}
 
 		// set the variable in the map with the proper index
-		(*m)[K(key)] = setIndex(v, i)
+		(*m)[key] = setIndex(v, i)
 		i++
 	}
 }

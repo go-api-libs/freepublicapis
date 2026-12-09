@@ -83,10 +83,8 @@ func (pp parsedPath) fits(segments []string) bool {
 		if len(segments) > len(pp) && looksLikeID(segments[len(pp)-1]) {
 			return false
 		}
-	} else {
-		if len(pp) != len(segments) {
-			return false
-		}
+	} else if len(pp) != len(segments) {
+		return false
 	}
 
 	// Validate every element up to (but not including) the greedy last param.
@@ -95,7 +93,7 @@ func (pp parsedPath) fits(segments []string) bool {
 		limit = len(pp) - 1
 	}
 
-	for i := 0; i < limit; i++ {
+	for i := range limit {
 		el := pp[i]
 		if el.isParam {
 			if el.prefix != "" || el.suffix != "" {
@@ -247,21 +245,16 @@ func pathSegments(path string) []string {
 // newParametricPath creates a new path template from a concrete URL path,
 // detecting which segments look like IDs (integers or UUIDs) and replacing
 // them with path parameters.
-func newParametricPath(urlPath string) (openapi.Path, []string) {
+func newParametricPath(urlPath string) openapi.Path {
 	segments := pathSegments(urlPath)
 	parts := make([]string, len(segments))
-
-	var paramNames []string
 
 	for i, seg := range segments {
 		if looksLikeID(seg) {
 			// Derive a parameter name from the previous segment (if any).
-			name := deriveParamName(segments, i)
-			parts[i] = "{" + name + "}"
-			paramNames = append(paramNames, name)
+			parts[i] = "{" + deriveParamName(segments, i) + "}"
 		} else if prefix, paramName, suffix, ok := extractEmbeddedParam(seg); ok {
 			parts[i] = prefix + "{" + paramName + "}" + suffix
-			paramNames = append(paramNames, paramName)
 		} else {
 			parts[i] = seg
 		}
@@ -273,7 +266,7 @@ func newParametricPath(urlPath string) (openapi.Path, []string) {
 		p += "/"
 	}
 
-	return openapi.Path(p), paramNames
+	return openapi.Path(p)
 }
 
 // looksLikeID reports whether a path segment looks like a dynamic identifier

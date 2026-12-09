@@ -1,3 +1,6 @@
+// Command openapi-enrich sends the requests in -ia, api/interactions.json by default, that have no response yet,
+// records the responses, and enriches the OpenAPI specification at -spec, api/openapi.json by default, from every
+// interaction recorded.
 package main
 
 import (

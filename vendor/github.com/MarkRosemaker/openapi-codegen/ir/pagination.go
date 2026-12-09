@@ -3,6 +3,7 @@ package ir
 import (
 	"encoding/json/jsontext"
 	"encoding/json/v2"
+	"errors"
 	"fmt"
 	"slices"
 	"strings"
@@ -115,12 +116,12 @@ func pagination(op *Operation, byName map[string]*Schema) (*Pagination, error) {
 	ext := op.pagination
 
 	if op.SuccessReturn == nil || op.RawBytesSuccess || op.StreamSuccess {
-		return nil, fmt.Errorf("it answers with no list")
+		return nil, errors.New("it answers with no list")
 	}
 
 	list := byName[op.SuccessReturn.Name]
 	if list == nil || list.Kind != SchemaKindStruct {
-		return nil, fmt.Errorf("it answers with no object")
+		return nil, errors.New("it answers with no object")
 	}
 
 	items := fieldOf(list, ext.Items, itemsNames)
@@ -211,7 +212,7 @@ func pagination(op *Operation, byName map[string]*Schema) (*Pagination, error) {
 		}
 	}
 
-	return nil, fmt.Errorf("it takes no cursor")
+	return nil, errors.New("it takes no cursor")
 }
 
 // fieldOf is the field of s whose JSON name is name, or, where name is empty, the first of names; nil for none.

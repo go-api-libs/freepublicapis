@@ -19,7 +19,7 @@ func (e *ErrField) Error() string {
 	return writePath(b, e.Err)
 }
 
-// writePath appends the field to the path by separating it with a dot from the previous path
+// writePath appends the field to the path by separating it with a dot from the previous path.
 func (e *ErrField) writePath(b *strings.Builder) {
 	b.WriteString(".")
 	b.WriteString(e.Field)

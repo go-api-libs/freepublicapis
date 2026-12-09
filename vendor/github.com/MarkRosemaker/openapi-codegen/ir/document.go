@@ -122,7 +122,7 @@ func FromDocument(doc *openapi.Document, packageName, userAgent string, producti
 	}
 
 	if title == "" || title == "API" {
-		title = fmt.Sprintf("%s API", strcase.ToCase(packageName, strcase.TitleCase, ' '))
+		title = strcase.ToCase(packageName, strcase.TitleCase, ' ') + " API"
 	}
 
 	return &Document{
@@ -245,7 +245,7 @@ func fromSecurity(schemes openapi.SecuritySchemes, apiTitle string) (Auth, map[o
 			s.APIKey = APIKey{In: string(v.In), Name: v.Name, Default: extString(v.Extensions, "x-default")}
 
 			if apiTitle != "" {
-				s.APIKey.EnvName = strcase.ToSNAKE(fmt.Sprintf("%s_KEY", apiTitle))
+				s.APIKey.EnvName = strcase.ToSNAKE(apiTitle + "_KEY")
 			}
 
 			// the scheme's own name for it, where the title's would mislead, as LEET_CODE_API_KEY for a CSRF token
@@ -262,7 +262,7 @@ func fromSecurity(schemes openapi.SecuritySchemes, apiTitle string) (Auth, map[o
 
 			name := v.Name
 			if name == "" && apiTitle != "" {
-				name = strcase.ToSNAKE(fmt.Sprintf("%s_TOKEN", apiTitle))
+				name = strcase.ToSNAKE(apiTitle + "_TOKEN")
 			}
 
 			s.Bearer = Bearer{Name: name}
@@ -271,8 +271,8 @@ func fromSecurity(schemes openapi.SecuritySchemes, apiTitle string) (Auth, map[o
 
 			if apiTitle != "" {
 				s.Basic = Basic{
-					UsernameEnvName: strcase.ToSNAKE(fmt.Sprintf("%s_USERNAME", apiTitle)),
-					PasswordEnvName: strcase.ToSNAKE(fmt.Sprintf("%s_PASSWORD", apiTitle)),
+					UsernameEnvName: strcase.ToSNAKE(apiTitle + "_USERNAME"),
+					PasswordEnvName: strcase.ToSNAKE(apiTitle + "_PASSWORD"),
 				}
 			}
 		}

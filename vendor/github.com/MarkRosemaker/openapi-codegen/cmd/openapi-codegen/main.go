@@ -9,6 +9,8 @@ import (
 	"log"
 	"os"
 	"path/filepath"
+	"regexp"
+	"strconv"
 	"strings"
 
 	codegen "github.com/MarkRosemaker/openapi-codegen"
@@ -29,9 +31,12 @@ func main() {
 	}
 }
 
-// run generates what the command-line args ask for; wd is the working directory, whose name is the default package.
+// run generates what the command-line args ask for; wd is the working directory, which names the default package.
 func run(args []string, wd string, stderr io.Writer) error {
-	dfltPkg := strings.ReplaceAll(strings.ToLower(filepath.Base(wd)), "-", "")
+	dfltPkg, err := defaultPackage(wd)
+	if err != nil {
+		return err
+	}
 
 	fs := flag.NewFlagSet("openapi-codegen", flag.ContinueOnError)
 	fs.SetOutput(stderr)
@@ -68,4 +73,50 @@ func run(args []string, wd string, stderr io.Writer) error {
 	}
 
 	return nil
+}
+
+// majorVersion is a module path's last element where it is only the major version, as in example.com/api/v2.
+var majorVersion = regexp.MustCompile(`^v[0-9]+$`)
+
+// defaultPackage is the package named after the repository: the last element of the module path where wd holds the
+// go.mod, as it does when go generate runs from the module's root, and wd's name otherwise. Not wd's name alone, which is
+// whatever folder the clone happens to be in: a clone in atelier-main named atelier's events ateliermain:ws-message.
+func defaultPackage(wd string) (string, error) {
+	name := filepath.Base(wd)
+
+	b, err := os.ReadFile(filepath.Join(wd, "go.mod"))
+	switch {
+	case errors.Is(err, os.ErrNotExist):
+	case err != nil:
+		return "", err
+	default:
+		if path := modulePath(b); path != "" {
+			parts := strings.Split(path, "/")
+			if len(parts) > 1 && majorVersion.MatchString(parts[len(parts)-1]) {
+				parts = parts[:len(parts)-1]
+			}
+
+			name = parts[len(parts)-1]
+		}
+	}
+
+	return strings.ReplaceAll(strings.ToLower(name), "-", ""), nil
+}
+
+// modulePath is the path go.mod's module directive names, or "" where it names none.
+func modulePath(gomod []byte) string {
+	for line := range strings.Lines(string(gomod)) {
+		fields := strings.Fields(line)
+		if len(fields) < 2 || fields[0] != "module" {
+			continue
+		}
+
+		if path, err := strconv.Unquote(fields[1]); err == nil {
+			return path
+		}
+
+		return fields[1]
+	}
+
+	return ""
 }

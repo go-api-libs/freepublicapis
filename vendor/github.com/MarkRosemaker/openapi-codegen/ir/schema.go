@@ -509,7 +509,7 @@ func getDescription(s *openapi.Schema, name string) string {
 		return s.Description
 	}
 
-	return fmt.Sprintf("%s defines a model", name)
+	return name + " defines a model"
 }
 
 // goNameOverride returns the schema's x-go-name extension, or "" if unset.
@@ -877,7 +877,7 @@ func fieldGoName(jsonName string) string {
 	}
 
 	if suffix, ok := strings.CutPrefix(jsonName, "_"); ok {
-		jsonName = fmt.Sprintf("Underscore %s", suffix)
+		jsonName = "Underscore " + suffix
 	}
 
 	// replace special characters before PascalCasing

@@ -28,7 +28,7 @@ func (e *ErrInvalid[_]) Error() string {
 	return b.String()
 }
 
-// writePath appends information to the path so that the user knows why the value is invalid
+// writePath appends information to the path so that the user knows why the value is invalid.
 func (e *ErrInvalid[T]) writePath(b *strings.Builder) {
 	if s := stringify(e.Value); s != "" {
 		fmt.Fprintf(b, " (%s)", s)

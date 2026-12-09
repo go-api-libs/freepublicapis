@@ -143,7 +143,7 @@ func trimArray(dec *jsontext.Decoder, enc *jsontext.Encoder, maxItems int) error
 			return err
 		}
 
-		elems = append(elems, slices.Clone(jsontext.Value(v)))
+		elems = append(elems, slices.Clone(v))
 	}
 
 	if _, err := dec.ReadToken(); err != nil { // ']'

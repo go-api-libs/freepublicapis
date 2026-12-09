@@ -1,3 +1,6 @@
+// Package merge merges two observations of the same part of an OpenAPI document, such as two schemas of one response
+// body, into one that describes both. A merge is of b into a, in place; where the two cannot be reconciled, the error
+// names the JSON path at which they conflict.
 package merge
 
 import (
@@ -286,7 +289,7 @@ func widenIntegerFormat(a, b *openapi.Schema) {
 	for _, s := range []*openapi.Schema{a, b} {
 		var w openapi.Format
 
-		switch s.Format { //nolint:exhaustive // only 32-bit formats widen
+		switch s.Format {
 		case openapi.FormatInt32:
 			w = openapi.FormatInt64
 		case openapi.FormatUint32:
@@ -366,11 +369,12 @@ func reconcileFormats(a, b *openapi.Schema) error {
 			f := cmp.Or(a.Format, b.Format)
 			a.Format, b.Format = f, f
 		case openapi.TypeNumber:
-			if a.Format != "" {
+			switch {
+			case a.Format != "":
 				b.Format = a.Format
-			} else if b.Format != "" {
+			case b.Format != "":
 				a.Format = b.Format
-			} else {
+			default:
 				// If no indication given, default to double
 				a.Format = openapi.FormatDouble
 				b.Format = openapi.FormatDouble

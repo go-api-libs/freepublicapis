@@ -17,7 +17,7 @@ func (e *ErrRequired) Error() string {
 	return b.String()
 }
 
-// writePath appends `" is required"` to the path so that the user knows the given path was required
+// writePath appends `" is required"` to the path so that the user knows the given path was required.
 func (e *ErrRequired) writePath(b *strings.Builder) {
 	b.WriteString(" is required")
 }

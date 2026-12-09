@@ -344,7 +344,7 @@ them, such as an enum, and client tests whenever a client is.
 |---|---|---|
 | `-spec` | `api/openapi.json` | Path to the OpenAPI specification |
 | `-out` | `pkg/<package>` | Output directory for generated files |
-| `-pkg` | working directory's name, lower case, without dashes | Go package name |
+| `-pkg` | the repository's name, lower case, without dashes: the module path's last element where the working directory holds `go.mod`, otherwise the directory's name | Go package name, and the prefix of `api.js`'s events |
 | `-agent` | — | `User-Agent` string for the generated client |
 | `-client` | `false` | Generate `client.gen.go` and `client.gen_test.go` |
 | `-server` | `false` | Generate `server.gen.go` |
