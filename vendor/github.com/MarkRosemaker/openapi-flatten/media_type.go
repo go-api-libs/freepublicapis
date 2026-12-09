@@ -35,10 +35,12 @@ func isGoName(name string) bool {
 	})
 }
 
-func mediaType(d *openapi.Document, mt *openapi.MediaType, mtName string, alwaysMove bool) error {
+func mediaType(d *openapi.Document, mt *openapi.MediaType, mtName, noun string, alwaysMove bool) error {
 	if mt.Schema != nil {
 		if title := mt.Schema.Title; title != "" {
 			mtName = goName(title)
+		} else if n := nounName(d, noun, mt.Schema); noun != "" && n != "" {
+			mtName = n
 		}
 
 		if err := inlineSchema(d, mt.Schema, mtName, alwaysMove); err != nil {

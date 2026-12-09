@@ -732,7 +732,11 @@ func mergeAdditionalProperties(a, b *openapi.AdditionalProperties) *openapi.Addi
 // [infinityExample]/[zeroDoubleExample]. Only called on the type-mismatch
 // path, never on an ordinary merge, so it does not need to be cheap.
 func jsonString(s *openapi.Schema) string {
-	b, _ := json.Marshal(s)
+	b, err := json.Marshal(s)
+	if err != nil {
+		return fmt.Sprintf("(cannot marshal: %v)", err)
+	}
+
 	return string(b)
 }
 

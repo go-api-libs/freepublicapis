@@ -5,7 +5,9 @@
  * =========================
  *
  * Matches the OpenAPI specification. All functions are async and return
- * data or `null` on failure.
+ * data or `null` on failure. A failure fires "{{.PackageName}}:api-error" with
+ * {operationId, status, title, message}, and unless a listener cancels it, is
+ * shown with Webapp.toast where the page has it.
  *
  * Usage:
  *   import './api.js';        // or <script src="api.js"></script>
@@ -103,18 +105,14 @@ function matchesRequest(mockRequest, method, path) {
 }
 {{- end }}
 
-// reportApiError broadcasts a failed API call as a "{{.PackageName}}:ws-message"
-// CustomEvent, the same channel server-pushed notifications use, so a single
-// listener can surface both origins uniformly.
+// reason is why a call failed in the server's words: a problem's detail (RFC 9457) where it has one.
+const reason = (body, otherwise) => (body && (body.detail || body.message || body.error || body.title)) || otherwise;
+
+// reportApiError fires a cancelable "{{.PackageName}}:api-error" and, if no listener cancels it, shows it with Webapp.toast.
 function reportApiError(operationId, status, message) {
-    window.dispatchEvent(new CustomEvent("{{.PackageName}}:ws-message", {
-        detail: {
-            level: "error",
-            persistent: true,
-            title: `${operationId} failed`,
-            meta: [`Status ${status}`, message],
-        },
-    }));
+    const failure = { operationId, status, title: `${operationId} failed`, message };
+    const shown = window.dispatchEvent(new CustomEvent("{{.PackageName}}:api-error", { detail: failure, cancelable: true }));
+    if (shown) window.Webapp?.toast?.({ level: "error", title: failure.title, message, tag: operationId, persistent: true });
 }
 
 async function apiFetch(path, options = {}) {
@@ -143,8 +141,7 @@ async function apiFetch(path, options = {}) {
 
             if (statusCode >= 400) {
                 console.warn(`[Mock] Error ${statusCode} for ${path}`);
-                const message = (body && (body.message || body.error)) || "Request failed";
-                reportApiError(operationId, statusCode, message);
+                reportApiError(operationId, statusCode, reason(body, "Request failed"));
                 return null;
             }
 
@@ -179,8 +176,7 @@ async function apiFetch(path, options = {}) {
             console.warn(`API Error: ${res.status} ${method} ${path}`);
             let message = res.statusText || "Request failed";
             try {
-                const body = await res.clone().json();
-                message = body?.message || body?.error || message;
+                message = reason(await res.clone().json(), message);
             } catch {}
             reportApiError(operationId, res.status, message);
             return null;

@@ -27,7 +27,7 @@ func parameter(d *openapi.Document, p *openapi.Parameter) error {
 		}
 	}
 
-	if err := content(d, p.Content, paramName, "Parameter", false); err != nil {
+	if err := content(d, p.Content, paramName, "Parameter", "", false); err != nil {
 		return &errpath.ErrField{Field: "content", Err: err}
 	}
 

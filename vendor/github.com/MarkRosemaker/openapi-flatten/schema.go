@@ -17,6 +17,10 @@ func inlineSchema(d *openapi.Document, s *openapi.Schema, name string, alwaysMov
 		return nil // already processed
 	}
 
+	if n := typeName(d, s); n != "" {
+		name = n
+	}
+
 	if alwaysMove {
 		// process the schema itself
 		return schema(d, moveSchemaToComponents(d, name, s), name)
@@ -126,7 +130,7 @@ func schema(d *openapi.Document, s *openapi.Schema, name string) error {
 	}
 
 	if s.Items != nil {
-		if err := inlineSchema(d, s.Items, name+"Item", false); err != nil {
+		if err := inlineSchema(d, s.Items, itemName(d, name), false); err != nil {
 			return &errpath.ErrField{Field: "items", Err: err}
 		}
 	}

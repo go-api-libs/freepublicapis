@@ -15,15 +15,15 @@ func nameResponse(opID string, code openapi.StatusCode) string {
 	return goName(opID, statusText)
 }
 
-func response(d *openapi.Document, r *openapi.Response, rspName string, alwaysMove bool) error {
-	if err := content(d, r.Content, rspName, "Response", alwaysMove); err != nil {
+func response(d *openapi.Document, r *openapi.Response, rspName, noun string, alwaysMove bool) error {
+	if err := content(d, r.Content, rspName, "Response", noun, alwaysMove); err != nil {
 		return &errpath.ErrField{Field: "content", Err: err}
 	}
 
 	return nil
 }
 
-func responseRef(d *openapi.Document, r *openapi.ResponseRef, rspName string, alwaysMove bool) error {
+func responseRef(d *openapi.Document, r *openapi.ResponseRef, rspName, noun string, alwaysMove bool) error {
 	if r.Ref != nil {
 		return nil
 	}
@@ -33,5 +33,5 @@ func responseRef(d *openapi.Document, r *openapi.ResponseRef, rspName string, al
 	d.Components.Responses.Set(rspName, &openapi.ResponseRef{Value: r.Value})
 	r.Ref = newRef("responses", rspName)
 
-	return response(d, r.Value, rspName, alwaysMove) // flatten the response itself
+	return response(d, r.Value, rspName, noun, alwaysMove) // flatten the response itself
 }
