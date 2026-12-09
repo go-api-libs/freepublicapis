@@ -29,25 +29,30 @@ type Error struct {
 	IsCustom bool
 }
 
+// NewErrUnknownStatusCode wraps ErrUnknownStatusCode in an api.Error.
+// Use this if the specification does not define the status code of the response.
 func NewErrUnknownStatusCode(rsp *http.Response) error {
 	return &Error{Response: rsp, Err: ErrUnknownStatusCode}
 }
 
+// NewErrStatusCode wraps ErrStatusCode in an api.Error.
+// Use this if the status code of the response indicates an error and there is nothing more to tell about it.
 func NewErrStatusCode(rsp *http.Response) error {
 	return &Error{Response: rsp, Err: ErrStatusCode}
 }
 
+// NewErrUnknownContentType wraps ErrUnknownContentType in an api.Error.
+// Use this if the specification does not define the content type of the response for its status code.
 func NewErrUnknownContentType(rsp *http.Response) error {
 	return &Error{Response: rsp, Err: ErrUnknownContentType}
 }
 
 // Error returns the error message.
 func (e *Error) Error() string {
-	switch e.Err {
-	case ErrUnknownContentType:
-		return fmt.Sprintf("%s: %v %q", e.Response.Status, e.Err,
-			e.Response.Header.Get("Content-Type"))
-	case ErrStatusCode:
+	switch {
+	case errors.Is(e.Err, ErrUnknownContentType):
+		return fmt.Sprintf("%s: %v %q", e.Response.Status, e.Err, e.Response.Header.Get("Content-Type"))
+	case errors.Is(e.Err, ErrStatusCode):
 		return fmt.Sprintf("got %s calling %s", e.Response.Status, e.Response.Request.URL)
 	default:
 		return fmt.Sprintf("%s: %v", e.Response.Status, e.Err)

@@ -5,7 +5,7 @@
 
 # jsonutil
 
-[![Go Reference](https://pkg.go.dev/badge/github.com/MarkRosemaker/jsonutil.svg)](https://pkg.go.dev/github.com/MarkRosemaker/jsonutil) ![Code Coverage](https://img.shields.io/badge/coverage-84%25-green) [![License](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](LICENSE)
+[![Go Reference](https://pkg.go.dev/badge/github.com/MarkRosemaker/jsonutil.svg)](https://pkg.go.dev/github.com/MarkRosemaker/jsonutil) ![Code Coverage](https://img.shields.io/badge/coverage-88%25-green) [![License](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](LICENSE)
 
 ![Code Coverage](https://img.shields.io/badge/coverage-100%25-brightgreen)
 

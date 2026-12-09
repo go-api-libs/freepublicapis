@@ -11,8 +11,8 @@
 		"unmarshaller",
 		"url"
 	],
-	"coverage": 84,
-	"devtoolVersion": "v0.0.0-20261209131358-dff237b78afb",
+	"coverage": 88.7,
+	"devtoolVersion": "v0.0.0-20261209135816-947099b68bce",
 	"kind": "library",
 	"tools": {
 		"golangci-lint": "v2.16.0",

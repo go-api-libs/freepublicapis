@@ -25,12 +25,12 @@ func OptionalAuth(ctx context.Context) context.Context {
 // Accept, which clients do not send though a recording may hold it; a call marked with [OptionalAuth] may have
 // credentials its recording lacks. A request body may hold a tag its recording leaves out, which a client fills in (see
 // jsonSameButTags). The test fails if a recording was never called.
-func Replay(t testing.TB, path string) http.RoundTripper {
-	t.Helper()
+func Replay(tb testing.TB, path string) http.RoundTripper {
+	tb.Helper()
 
 	interactions, err := cassette.InteractionsReadFile(path)
 	if err != nil {
-		t.Fatal(err)
+		tb.Fatal(err)
 	}
 
 	match := cassette.MatchRequest(
@@ -63,9 +63,9 @@ func Replay(t testing.TB, path string) http.RoundTripper {
 		return match(req, ia)
 	}))
 
-	t.Cleanup(func() {
+	tb.Cleanup(func() {
 		if unused := rec.Unused(); len(unused) > 0 {
-			t.Errorf("%d recorded interactions were never replayed, the first: %s %s", len(unused), unused[0].Request.Method, &unused[0].Request.URL)
+			tb.Errorf("%d recorded interactions were never replayed, the first: %s %s", len(unused), unused[0].Request.Method, &unused[0].Request.URL)
 		}
 	})
 

@@ -15,25 +15,25 @@ import (
 // text of a date, a time or a UUID), as an optional value left out is, and so is a tag one side leaves out (see
 // jsonInferredTag); members may come in another order. A value may be written another way, as long as it
 // is the same: a time as the same instant, a UUID with or without dashes, a number as a string of it.
-func DecodedAsSent(t testing.TB, op string, out any, body []byte, opts json.Options) {
-	t.Helper()
+func DecodedAsSent(tb testing.TB, op string, out any, body []byte, opts json.Options) {
+	tb.Helper()
 
 	encoded, err := json.Marshal(out, opts)
 	if err != nil {
-		t.Fatalf("%s: encoding what was decoded: %v", op, err)
+		tb.Fatalf("%s: encoding what was decoded: %v", op, err)
 	}
 
 	var sent, got any
 	if err := json.Unmarshal(body, &sent); err != nil {
-		t.Fatalf("%s: the recorded body: %v", op, err)
+		tb.Fatalf("%s: the recorded body: %v", op, err)
 	}
 
 	if err := json.Unmarshal(encoded, &got); err != nil {
-		t.Fatalf("%s: %v", op, err)
+		tb.Fatalf("%s: %v", op, err)
 	}
 
 	if at, same := jsonSame(sent, got, ""); !same {
-		t.Errorf("%s: decoded something else than was sent, at %q:\nsent %s\ngot  %s", op, at, body, encoded)
+		tb.Errorf("%s: decoded something else than was sent, at %q:\nsent %s\ngot  %s", op, at, body, encoded)
 	}
 }
 

@@ -15,33 +15,33 @@ import (
 
 // NewServer is a server that answers every request with status and a JSON content type, but no body, and closes when
 // the test ends.
-func NewServer(t testing.TB, status int) *httptest.Server {
-	t.Helper()
+func NewServer(tb testing.TB, status int) *httptest.Server {
+	tb.Helper()
 
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(status)
 	}))
-	t.Cleanup(srv.Close)
+	tb.Cleanup(srv.Close)
 
 	return srv
 }
 
 // BodyServer is the base URL of a server that answers every request with status, contentType and body, and closes
 // when the test ends.
-func BodyServer(t testing.TB, status int, contentType string, body []byte) *url.URL {
-	t.Helper()
+func BodyServer(tb testing.TB, status int, contentType string, body []byte) *url.URL {
+	tb.Helper()
 
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Content-Type", contentType)
 		w.WriteHeader(status)
 		_, _ = w.Write(body)
 	}))
-	t.Cleanup(srv.Close)
+	tb.Cleanup(srv.Close)
 
 	u, err := url.Parse(srv.URL)
 	if err != nil {
-		t.Fatal(err)
+		tb.Fatal(err)
 	}
 
 	return u
@@ -60,12 +60,12 @@ const (
 )
 
 // WithUnknownMember is v as JSON, encoded as opts say, with a member no type declares added to it.
-func WithUnknownMember(t testing.TB, v any, opts json.Options) []byte {
-	t.Helper()
+func WithUnknownMember(tb testing.TB, v any, opts json.Options) []byte {
+	tb.Helper()
 
 	b, err := json.Marshal(v, opts)
 	if err != nil {
-		t.Fatal(err)
+		tb.Fatal(err)
 	}
 
 	if string(b) == "{}" {
@@ -77,12 +77,12 @@ func WithUnknownMember(t testing.TB, v any, opts json.Options) []byte {
 
 // MustDecode decodes data, recorded JSON, into a T as opts say: a value a test builds from a recording it has no
 // literal for.
-func MustDecode[T any](t testing.TB, data string, opts json.Options) T {
-	t.Helper()
+func MustDecode[T any](tb testing.TB, data string, opts json.Options) T {
+	tb.Helper()
 
 	var v T
 	if err := json.Unmarshal([]byte(data), &v, opts); err != nil {
-		t.Fatalf("decoding %s: %v", data, err)
+		tb.Fatalf("decoding %s: %v", data, err)
 	}
 
 	return v
@@ -92,30 +92,30 @@ func MustDecode[T any](t testing.TB, data string, opts json.Options) T {
 // holds the variant in did, and it must encode as in did. Where in encodes as an object, decoding it with a member no
 // type declares must fail, or keep the member, as a type of additional properties does: a strict decoder drops
 // nothing.
-func RoundTrip[T any](t testing.TB, in T, set func(T) bool, opts json.Options) {
-	t.Helper()
+func RoundTrip[T any](tb testing.TB, in T, set func(T) bool, opts json.Options) {
+	tb.Helper()
 
 	raw, err := json.Marshal(&in, opts)
 	if err != nil {
-		t.Fatal(err)
+		tb.Fatal(err)
 	}
 
 	var got T
 	if err := json.Unmarshal(raw, &got, opts); err != nil {
-		t.Fatalf("%s: %v", raw, err)
+		tb.Fatalf("%s: %v", raw, err)
 	}
 
 	if !set(got) {
-		t.Fatalf("%s decoded as another variant: %+v", raw, got)
+		tb.Fatalf("%s decoded as another variant: %+v", raw, got)
 	}
 
 	again, err := json.Marshal(&got, opts)
 	if err != nil {
-		t.Fatal(err)
+		tb.Fatal(err)
 	}
 
 	if string(again) != string(raw) {
-		t.Errorf("encoded %s, then %s", raw, again)
+		tb.Errorf("encoded %s, then %s", raw, again)
 	}
 
 	// a member no type declares is refused, or kept by a type that keeps what it does not declare: never dropped
@@ -123,7 +123,7 @@ func RoundTrip[T any](t testing.TB, in T, set func(T) bool, opts json.Options) {
 		return
 	}
 
-	extra := WithUnknownMember(t, &got, opts)
+	extra := WithUnknownMember(tb, &got, opts)
 
 	var with T
 	if err := json.Unmarshal(extra, &with, opts); err != nil {
@@ -132,34 +132,34 @@ func RoundTrip[T any](t testing.TB, in T, set func(T) bool, opts json.Options) {
 
 	kept, err := json.Marshal(&with, opts)
 	if err != nil {
-		t.Fatal(err)
+		tb.Fatal(err)
 	}
 
 	if !strings.Contains(string(kept), unknownMemberName) {
-		t.Errorf("%s decoded, dropping the member no type declares: %s", extra, kept)
+		tb.Errorf("%s decoded, dropping the member no type declares: %s", extra, kept)
 	}
 }
 
 // Null checks the zero T, a union holding no alternative, encodes as null, and null decodes as a T holding none, as
 // opts say.
-func Null[T any](t testing.TB, opts json.Options) {
-	t.Helper()
+func Null[T any](tb testing.TB, opts json.Options) {
+	tb.Helper()
 
 	var zero T
 
 	raw, err := json.Marshal(&zero, opts)
 	if err != nil {
-		t.Fatal(err)
+		tb.Fatal(err)
 	}
 
 	if string(raw) != "null" {
-		t.Errorf("the zero %T encoded as %s, want null", zero, raw)
+		tb.Errorf("the zero %T encoded as %s, want null", zero, raw)
 	}
 
 	var got T
 	if err := json.Unmarshal([]byte("null"), &got, opts); err != nil {
-		t.Errorf("null: %v", err)
+		tb.Errorf("null: %v", err)
 	} else if !reflect.ValueOf(got).IsZero() {
-		t.Errorf("null decoded as %+v", got)
+		tb.Errorf("null decoded as %+v", got)
 	}
 }
