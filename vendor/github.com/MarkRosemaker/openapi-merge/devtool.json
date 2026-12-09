@@ -12,8 +12,8 @@
 		"schema-inference",
 		"swagger"
 	],
-	"coverage": 84.4,
-	"devtoolVersion": "v0.0.0-20261208224807-bd8661629eef",
+	"coverage": 84.5,
+	"devtoolVersion": "v0.0.0-20261208233144-3bb9dde9988a",
 	"kind": "library",
 	"tools": {
 		"golangci-lint": "v2.15.0",

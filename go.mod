@@ -13,13 +13,13 @@ require (
 	github.com/MarkRosemaker/errpath v0.0.0-20261208230323-480d928a95e5 // indirect
 	github.com/MarkRosemaker/json2yaml v0.0.0-20261208230330-a7df0e008175 // indirect
 	github.com/MarkRosemaker/openapi v0.0.0-20261208231151-2c286d863049 // indirect
-	github.com/MarkRosemaker/openapi-codegen v0.0.0-20261208232232-cf5748a06721 // indirect
+	github.com/MarkRosemaker/openapi-codegen v0.0.0-20261209050852-9a3dd3100bcd // indirect
 	github.com/MarkRosemaker/openapi-compare v0.0.0-20261208231241-4d6a6266818e // indirect
-	github.com/MarkRosemaker/openapi-compress v0.0.0-20261208231928-998edc04cefd // indirect
+	github.com/MarkRosemaker/openapi-compress v0.0.0-20261209050658-4aa5beee35c8 // indirect
 	github.com/MarkRosemaker/openapi-edit v0.0.0-20261208231246-e4330259f993 // indirect
-	github.com/MarkRosemaker/openapi-enrich v0.0.0-20261208231836-d7646e6b29b0 // indirect
+	github.com/MarkRosemaker/openapi-enrich v0.0.0-20261209050541-73d65cdc8e26 // indirect
 	github.com/MarkRosemaker/openapi-flatten v0.0.0-20261208231553-c24f4e766bed // indirect
-	github.com/MarkRosemaker/openapi-merge v0.0.0-20261208231242-718d213b68f8 // indirect
+	github.com/MarkRosemaker/openapi-merge v0.0.0-20261209050448-04fd1b8ec396 // indirect
 	github.com/MarkRosemaker/ordmap v0.0.0-20261208230457-688dbc130e87 // indirect
 	github.com/MarkRosemaker/yaml v0.0.0-20261208230557-0fbef2093577 // indirect
 	github.com/MarkRosemaker/yaml2json v0.0.0-20261208230330-4cf6faaa1cd0 // indirect
