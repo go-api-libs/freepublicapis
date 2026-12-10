@@ -85,17 +85,38 @@ var endsInIe = []string{"calories", "cookies", "movies", "selfies", "zombies"}
 // readVerbs are the first words of an operation ID that say the operation reads what the rest names.
 var readVerbs = []string{"Get", "List", "Fetch", "Retrieve", "Read"}
 
-// operationNoun is what an operation that reads something reads, after the ID's verb, as User of getUser and Pets of
-// listPets, or "" where the ID starts with no such verb.
+// articles are the words between an operation ID's verb and what it reads that say nothing of it, as in
+// retrieve-a-page-property.
+var articles = []string{"A", "An", "The"}
+
+// operationNoun is what an operation that reads something reads, after the ID's verb and any article, as User of
+// getUser, Pets of listPets and PageProperty of retrieve-a-page-property, or "" where the ID starts with no such verb.
 func operationNoun(opID string) string {
 	name := goName(opID)
 	for _, verb := range readVerbs {
-		if rest, ok := strings.CutPrefix(name, verb); ok && rest != "" && 'A' <= rest[0] && rest[0] <= 'Z' {
-			return rest
+		rest, ok := cutWord(name, verb)
+		if !ok {
+			continue
 		}
+
+		for _, article := range articles {
+			// a word follows only where its capital is followed by a lower-case letter: GetAPIKeys reads no article
+			if noun, ok := cutWord(rest, article); ok && len(noun) > 1 && 'a' <= noun[1] && noun[1] <= 'z' {
+				return noun
+			}
+		}
+
+		return rest
 	}
 
 	return ""
+}
+
+// cutWord is name without the word that starts it, where the rest is a word or more of its own.
+func cutWord(name, word string) (string, bool) {
+	rest, ok := strings.CutPrefix(name, word)
+
+	return rest, ok && rest != "" && 'A' <= rest[0] && rest[0] <= 'Z'
 }
 
 // nounName is the name of s, what an operation that reads noun answers with: noun, or for a list its plural, as Users
