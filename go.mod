@@ -10,21 +10,21 @@ require (
 require (
 	cloud.google.com/go v0.123.0 // indirect
 	github.com/MarkRosemaker/cassette v0.0.0-20261210170607-c10ce15d87f0 // indirect
-	github.com/MarkRosemaker/errpath v0.0.0-20261209150618-2dd485f52353 // indirect
-	github.com/MarkRosemaker/json2yaml v0.0.0-20261209150629-3709140f2747 // indirect
-	github.com/MarkRosemaker/openapi v0.0.0-20261209230456-ca9f5a0a1d66 // indirect
-	github.com/MarkRosemaker/openapi-codegen v0.0.0-20261210140354-f77bbdbc4315 // indirect
-	github.com/MarkRosemaker/openapi-compare v0.0.0-20261209230704-36af8e572611 // indirect
-	github.com/MarkRosemaker/openapi-compress v0.0.0-20261210140125-9c6f87dec70b // indirect
-	github.com/MarkRosemaker/openapi-edit v0.0.0-20261209230706-21b16db3edbd // indirect
-	github.com/MarkRosemaker/openapi-enrich v0.0.0-20261210140147-de4c42269e80 // indirect
-	github.com/MarkRosemaker/openapi-flatten v0.0.0-20261210135653-6ff05163594b // indirect
-	github.com/MarkRosemaker/openapi-merge v0.0.0-20261210123839-20d01b3693fc // indirect
-	github.com/MarkRosemaker/ordmap v0.0.0-20261209150725-560194fd7e9d // indirect
-	github.com/MarkRosemaker/yaml v0.0.0-20261209150852-4080d06f4b6b // indirect
-	github.com/MarkRosemaker/yaml2json v0.0.0-20261209150629-9ab7272a6968 // indirect
+	github.com/MarkRosemaker/errpath v0.0.0-20261210170348-cda417162b63 // indirect
+	github.com/MarkRosemaker/json2yaml v0.0.0-20261210170349-bcd2c1127d65 // indirect
+	github.com/MarkRosemaker/openapi v0.0.0-20261210170657-644b4cf27455 // indirect
+	github.com/MarkRosemaker/openapi-codegen v0.0.0-20261210172340-f7424ed3fa82 // indirect
+	github.com/MarkRosemaker/openapi-compare v0.0.0-20261210171052-7886555a3606 // indirect
+	github.com/MarkRosemaker/openapi-compress v0.0.0-20261210172027-3e9d112cb313 // indirect
+	github.com/MarkRosemaker/openapi-edit v0.0.0-20261210171053-406a6d10fc1c // indirect
+	github.com/MarkRosemaker/openapi-enrich v0.0.0-20261210171651-a2518abd157b // indirect
+	github.com/MarkRosemaker/openapi-flatten v0.0.0-20261210171054-8fdaf07918c9 // indirect
+	github.com/MarkRosemaker/openapi-merge v0.0.0-20261210171055-4b4ea5ebecaf // indirect
+	github.com/MarkRosemaker/ordmap v0.0.0-20261210170439-9401509d5af5 // indirect
+	github.com/MarkRosemaker/yaml v0.0.0-20261210170536-9b896b41ba4d // indirect
+	github.com/MarkRosemaker/yaml2json v0.0.0-20261210170349-a62ec2e50273 // indirect
 	github.com/ettle/strcase v0.2.0 // indirect
-	github.com/go-api-libs/types v0.0.0-20261209150618-07fd588e9b89 // indirect
+	github.com/go-api-libs/types v0.0.0-20261210170348-de58b310453c // indirect
 	github.com/spf13/afero v1.16.1 // indirect
 	golang.org/x/net v0.65.0 // indirect
 	golang.org/x/text v0.45.0 // indirect

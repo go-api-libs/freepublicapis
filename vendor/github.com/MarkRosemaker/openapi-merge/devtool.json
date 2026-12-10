@@ -12,12 +12,12 @@
 		"schema-inference",
 		"swagger"
 	],
-	"coverage": 84.7,
-	"devtoolVersion": "v0.0.0-20261209232039-9084a9b38168",
+	"coverage": 84.8,
+	"devtoolVersion": "v0.0.0-20261210154542-4241c1da7409",
 	"kind": "library",
 	"tools": {
 		"golangci-lint": "v2.16.0",
-		"govulncheck": "v1.10.0",
-		"pkgsite": "v0.7.0"
+		"govulncheck": "v1.11.0",
+		"pkgsite": "v0.8.0"
 	}
 }

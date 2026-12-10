@@ -49,7 +49,9 @@ the work in hand cannot go on without the fix.
   generators own, fixes and formats what it can, then vets and runs the
   tests. It needs no network beyond the module cache, so it runs in a
   sandbox. `make tools` installs what it shells out to, and the Makefile
-  puts that directory on its own `PATH`, so you do not have to.
+  puts that directory on its own `PATH`, so you do not have to. In a fresh
+  checkout, run `make tools` first: `make ready` stops at the first tool it
+  cannot find.
 - Because it regenerates, it may leave changes of its own. Those are its
   output, not a failure: read them, and commit them with the work where they
   follow from it, or on their own where they are drift an earlier run left

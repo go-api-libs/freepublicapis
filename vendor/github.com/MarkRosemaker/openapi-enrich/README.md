@@ -5,7 +5,7 @@
 
 # openapi-enrich
 
-[![Go Reference](https://pkg.go.dev/badge/github.com/MarkRosemaker/openapi-enrich.svg)](https://pkg.go.dev/github.com/MarkRosemaker/openapi-enrich) ![Code Coverage](https://img.shields.io/badge/coverage-83%25-green) [![License](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](LICENSE)
+[![Go Reference](https://pkg.go.dev/badge/github.com/MarkRosemaker/openapi-enrich.svg)](https://pkg.go.dev/github.com/MarkRosemaker/openapi-enrich) ![Code Coverage](https://img.shields.io/badge/coverage-84%25-green) [![License](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](LICENSE)
 
 <h3 align="center">Build an API spec out of the traffic you already have.</h3>
 
