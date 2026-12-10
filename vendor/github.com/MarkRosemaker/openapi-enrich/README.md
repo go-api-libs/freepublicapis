@@ -103,7 +103,16 @@ What it infers:
   ASCII, which a URI would escape), email, date-time, date, IPv4, IPv6 are
   detected automatically from string values. An integer gets no format of its
   own, even one that does not fit 32 bits, but keeps the one its schema
-  declares.
+  declares, unless its name says it holds milliseconds: `date-time-ms` where
+  it ends in `Ms`, `Millis` or `Milliseconds` and also says it is a time
+  (`At`, `Date`, `Time`, `Timestamp`, `Ts`), as `firstTradeDateMilliseconds`,
+  and `duration-ms` where it says no time, as `dwellMs`. One that ends in
+  `Sec`, `Secs` or `Seconds` and says it is a time is a `date-time`, which
+  openapi-codegen reads as unix seconds. A name that ends in a time word
+  alone, as `postedAt`, `timestamp` or `date`, takes `date-time-ms` for a
+  value from 2000 to 2100 in milliseconds and `date-time` for one in seconds,
+  or `date` where it ends in `Date` and the value is the midnight a day starts
+  at, as Yahoo Finance's `dividendDate`.
 - **Nulls and empty arrays** — a value only ever seen as `null` has the type
   `null`, and becomes nullable once it is seen with a real type
   (`["string", "null"]`). An array only ever seen empty is

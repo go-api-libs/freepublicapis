@@ -16,7 +16,7 @@ github.com/MarkRosemaker/jsonutil
 # github.com/MarkRosemaker/openapi v0.0.0-20261209230456-ca9f5a0a1d66
 ## explicit; go 1.27
 github.com/MarkRosemaker/openapi
-# github.com/MarkRosemaker/openapi-codegen v0.0.0-20261210111250-488a2ab74d0d
+# github.com/MarkRosemaker/openapi-codegen v0.0.0-20261210140354-f77bbdbc4315
 ## explicit; go 1.27
 github.com/MarkRosemaker/openapi-codegen
 github.com/MarkRosemaker/openapi-codegen/cmd/openapi-codegen
@@ -26,22 +26,22 @@ github.com/MarkRosemaker/openapi-codegen/render
 # github.com/MarkRosemaker/openapi-compare v0.0.0-20261209230704-36af8e572611
 ## explicit; go 1.27
 github.com/MarkRosemaker/openapi-compare/schema
-# github.com/MarkRosemaker/openapi-compress v0.0.0-20261210051220-ef1f41f25afd
+# github.com/MarkRosemaker/openapi-compress v0.0.0-20261210140125-9c6f87dec70b
 ## explicit; go 1.27
 github.com/MarkRosemaker/openapi-compress
 github.com/MarkRosemaker/openapi-compress/cmd/openapi-compress
 # github.com/MarkRosemaker/openapi-edit v0.0.0-20261209230706-21b16db3edbd
 ## explicit; go 1.27
 github.com/MarkRosemaker/openapi-edit
-# github.com/MarkRosemaker/openapi-enrich v0.0.0-20261210050932-29d4622f675d
+# github.com/MarkRosemaker/openapi-enrich v0.0.0-20261210140147-de4c42269e80
 ## explicit; go 1.27
 github.com/MarkRosemaker/openapi-enrich
 github.com/MarkRosemaker/openapi-enrich/cmd/openapi-enrich
-# github.com/MarkRosemaker/openapi-flatten v0.0.0-20261210094024-2dea60bc4454
+# github.com/MarkRosemaker/openapi-flatten v0.0.0-20261210135653-6ff05163594b
 ## explicit; go 1.27
 github.com/MarkRosemaker/openapi-flatten
 github.com/MarkRosemaker/openapi-flatten/cmd/openapi-flatten
-# github.com/MarkRosemaker/openapi-merge v0.0.0-20261210050708-478db1c23cf3
+# github.com/MarkRosemaker/openapi-merge v0.0.0-20261210123839-20d01b3693fc
 ## explicit; go 1.27
 github.com/MarkRosemaker/openapi-merge
 # github.com/MarkRosemaker/ordmap v0.0.0-20261209150725-560194fd7e9d
