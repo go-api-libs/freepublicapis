@@ -7,13 +7,26 @@ package {{.PackageName}}
 
 var jsonOpts = json.JoinOptions(
 		json.RejectUnknownMembers(true),
-		{{- if or .HasURLFields .HasDurationFields .HasUnixTimeFields .HasUnixDateFields .UnixTimeMembers .UnixDateMembers .HasUnixMilliTimeFields .UnixMilliTimeMembers .HasDurationMilliFields .DurationMilliMembers .HasBasicDateFields .BasicDateMembers .HasStringDateFields }}
+		{{- if or .HasScoped .HasURLFields .HasDurationFields .HasUnixTimeFields .HasUnixDateFields .UnixTimeMembers .UnixDateMembers .HasUnixMilliTimeFields .UnixMilliTimeMembers .HasDurationMilliFields .DurationMilliMembers .HasBasicDateFields .BasicDateMembers .HasStringDateFields }}
 		json.WithMarshalers(json.JoinMarshalers(
 			{{- template "marshalers" . }}
 		)),
 		{{- end }}
-		{{- if or .HasURLFields .HasDateTimeOrIntFields .HasStringOrNumberFields .HasDurationFields .HasUnixTimeFields .HasUnixDateFields .UnixTimeMembers .UnixDateMembers .HasUnixMilliTimeFields .UnixMilliTimeMembers .HasDurationMilliFields .DurationMilliMembers .HasBasicDateFields .BasicDateMembers .HasStringDateFields .HasStringTimeFields }}
+		{{- if or .HasScoped .HasURLFields .HasDateTimeOrIntFields .HasStringOrNumberFields .HasDurationFields .HasUnixTimeFields .HasUnixDateFields .UnixTimeMembers .UnixDateMembers .HasUnixMilliTimeFields .UnixMilliTimeMembers .HasDurationMilliFields .DurationMilliMembers .HasBasicDateFields .BasicDateMembers .HasStringDateFields .HasStringTimeFields }}
 		json.WithUnmarshalers(json.JoinUnmarshalers(
+			{{- range $s := .Schemas }}{{ with $s.Scoped }}
+			{{- /* a member whose name holds another form elsewhere: read in this type's form while reading it */}}
+			json.UnmarshalFromFunc(func(dec *jsontext.Decoder, v *{{ $s.Name }}) error {
+				type plain {{ $s.Name }}
+				others, _ := json.GetOption(dec.Options(), json.WithUnmarshalers)
+				return json.UnmarshalDecode(dec, (*plain)(v), json.WithUnmarshalers(json.JoinUnmarshalers(
+					{{- range . }}
+					json.UnmarshalFromFunc({{ .Unmarshaler }}),
+					{{- end }}
+					others,
+				)))
+			}),
+			{{- end }}{{ end }}
 			{{- with .UnixTimeMembers }}
 			json.UnmarshalFromFunc(jsonutil.TimeUnmarshalIntUnixFor({{ range $i, $m := . }}{{ if $i }}, {{ end }}{{ printf "%q" $m }}{{ end }})),
 			{{- end }}
@@ -766,6 +779,19 @@ func (v *{{.Name}}) unmarshalJSONMember(dec *jsontext.Decoder, name string) (boo
 
 
 {{- define "marshalers" }}
+	{{- range $s := .Schemas }}{{ with $s.Scoped }}
+	{{- /* a member whose name holds another form elsewhere: written in this type's form while writing it */}}
+	json.MarshalToFunc(func(enc *jsontext.Encoder, v {{ $s.Name }}) error {
+		type plain {{ $s.Name }}
+		others, _ := json.GetOption(enc.Options(), json.WithMarshalers)
+		return json.MarshalEncode(enc, plain(v), json.WithMarshalers(json.JoinMarshalers(
+			{{- range . }}
+			json.MarshalToFunc({{ .Marshaler }}),
+			{{- end }}
+			others,
+		)))
+	}),
+	{{- end }}{{ end }}
 	{{- if .HasURLFields }}
 	json.MarshalToFunc(jsonutil.URLMarshal),
 	{{- end }}

@@ -276,6 +276,10 @@ type Schema struct {
 	// response leaves out.
 	ReadOnly  []string `json:"readOnly,omitempty"`
 	WriteOnly []string `json:"writeOnly,omitempty"`
+
+	// Scoped are the members this type writes and reads itself in an encoding of their own, as a time of unix seconds,
+	// as their names hold the same Go type in another form in other types: see [scopeAmbiguous].
+	Scoped []Scoped `json:"scoped,omitempty"`
 	// UnknownEnum is set in debug mode for a type that holds an enum: the body of its unknownEnum method, an
 	// expression of its receiver v, true if an enum it holds has a value the specification does not list.
 	UnknownEnum string `json:"unknownEnum,omitzero"`
@@ -820,6 +824,17 @@ func (doc Document) HasTagged() bool {
 // EncodesItself reports whether the type has a MarshalJSONTo method of its own.
 func (s Schema) EncodesItself() bool {
 	return s.Tagged != nil || s.AllOfUnion != nil || s.Unimplemented != ""
+}
+
+// Scoped is a member a type writes and reads itself, by jsonutil's Go expressions that do it.
+type Scoped struct {
+	Marshaler   string `json:"marshaler"`
+	Unmarshaler string `json:"unmarshaler"`
+}
+
+// HasScoped reports whether a type writes and reads a member itself, see [Schema.Scoped].
+func (doc Document) HasScoped() bool {
+	return slices.ContainsFunc(doc.Schemas, func(s Schema) bool { return len(s.Scoped) > 0 })
 }
 
 // HasReadOnly reports whether a type has fields a request leaves out.

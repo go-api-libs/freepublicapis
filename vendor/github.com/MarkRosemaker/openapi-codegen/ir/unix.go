@@ -3,6 +3,7 @@ package ir
 import (
 	"fmt"
 	"maps"
+	"regexp"
 	"slices"
 	"strings"
 )
@@ -78,6 +79,10 @@ func markEncodings(schemas []Schema) (map[string]map[string]encodingMode, error)
 			}
 		}
 
+		if err := scopeAmbiguous(schemas, goType, names); err != nil {
+			return nil, err
+		}
+
 		var encs []string
 
 		for _, enc := range []string{encodingUnix, encodingMilli, encodingBasic} {
@@ -124,3 +129,117 @@ func markEncodings(schemas []Schema) (map[string]map[string]encodingMode, error)
 
 	return modes, nil
 }
+
+// scopedFuncs are the names of jsonutil's functions that write and read a value of a Go type in an encoding, held by
+// an object member of the names given.
+var scopedFuncs = map[string]map[string][2]string{
+	"time.Time": {
+		encodingUnix:  {"TimeMarshalIntUnixFor", "TimeUnmarshalIntUnixFor"},
+		encodingMilli: {"TimeMarshalIntUnixMilliFor", "TimeUnmarshalIntUnixMilliFor"},
+	},
+	"civil.Date": {
+		encodingUnix:  {"DateMarshalIntUnixFor", "DateUnmarshalIntUnixFor"},
+		encodingBasic: {"DateMarshalBasicFor", "DateUnmarshalBasicFor"},
+	},
+	"time.Duration": {
+		encodingMilli: {"DurationMarshalIntMilliFor", "DurationUnmarshalIntMilliFor"},
+	},
+}
+
+// scopeAmbiguous takes out of names, by encoding, each member name that holds the Go type in an encoding of its own in
+// one schema and in another form in another, which the document's options cannot tell apart, as ibkr's timestamp,
+// unix seconds in a ledger entry and milliseconds in a summary value. Each schema holding it in an encoding of its own
+// writes and reads it so itself instead: see [Schema.Scoped]. The type's own form stays in names, so that no marshaler
+// of every value claims it.
+func scopeAmbiguous(schemas []Schema, goType string, names map[string]map[string]bool) error {
+	for _, enc := range []string{encodingUnix, encodingMilli, encodingBasic} {
+		for _, name := range slices.Sorted(maps.Keys(names[enc])) {
+			ambiguous := false
+
+			for other := range names {
+				ambiguous = ambiguous || other != enc && names[other][name]
+			}
+
+			if !ambiguous {
+				continue
+			}
+
+			funcs, ok := scopedFuncs[goType][enc]
+			if !ok {
+				return fmt.Errorf("member %q holds a %s %s in one schema and another form in another, which its name cannot tell apart", name, enc, goType)
+			}
+
+			for i := range schemas {
+				s := &schemas[i]
+				if !holds(*s, goType, enc, name) {
+					continue
+				}
+
+				if err := canScope(schemas, *s, goType, enc, name); err != nil {
+					return err
+				}
+
+				s.Scoped = append(s.Scoped, Scoped{
+					Marshaler:   fmt.Sprintf("jsonutil.%s(%q)", funcs[0], name),
+					Unmarshaler: fmt.Sprintf("jsonutil.%s(%q)", funcs[1], name),
+				})
+			}
+
+			delete(names[enc], name)
+		}
+	}
+
+	return nil
+}
+
+// holds reports whether s has a member of the name holding the Go type in the encoding.
+func holds(s Schema, goType, enc, name string) bool {
+	return slices.ContainsFunc(s.Fields, func(f Field) bool {
+		return !f.Embedded && f.JSONName == name && containsType(f.Type, goType) && !f.IsDateTimeOrInt &&
+			fieldEncoding(f) == enc
+	})
+}
+
+// canScope reports why s cannot write and read its member of the name in the encoding itself, if it cannot: it
+// writes itself already, leaves members out of a request or a response, or holds, however deep, another member of
+// the name in another form, which the encoding would claim too.
+func canScope(schemas []Schema, s Schema, goType, enc, name string) error {
+	switch {
+	case s.EncodesItself():
+		return fmt.Errorf("%s: member %q holds a %s %s, which other schemas hold in another form, in a type that encodes itself", s.Name, name, enc, goType)
+	case len(s.ReadOnly) > 0 || len(s.WriteOnly) > 0:
+		return fmt.Errorf("%s: member %q holds a %s %s, which other schemas hold in another form, in a type with read-only or write-only members", s.Name, name, enc, goType)
+	}
+
+	byName := map[string]Schema{}
+	for _, o := range schemas {
+		byName[o.Name] = o
+	}
+
+	seen := map[string]bool{s.Name: true}
+	queue := []Schema{s}
+
+	for len(queue) > 0 {
+		cur := queue[0]
+		queue = queue[1:]
+
+		for _, f := range cur.Fields {
+			if cur.Name != s.Name && f.JSONName == name && containsType(f.Type, goType) && fieldEncoding(f) != enc {
+				return fmt.Errorf("%s: member %q holds a %s %s, and %s within it holds one in another form", s.Name, name, enc, goType, cur.Name)
+			}
+
+			for _, ident := range reIdent.FindAllString(f.Type, -1) {
+				if o, ok := byName[ident]; ok && !seen[ident] {
+					seen[ident] = true
+
+					queue = append(queue, o)
+				}
+			}
+		}
+	}
+
+	return nil
+}
+
+// reIdent matches the names in a Go type expression, as Entry in map[string][]*Entry.
+var reIdent = regexp.MustCompile(`[A-Za-z_][A-Za-z0-9_]*`)

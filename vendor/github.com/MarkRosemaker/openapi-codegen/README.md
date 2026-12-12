@@ -201,8 +201,12 @@ How the specification maps onto Go:
   writes them all. Where integers and strings mix, as in a date written both as
   `1759190400` and as `"2025-09-30"`, the JSON options name the members holding
   integers, through jsonutil's `DateMarshalIntUnixFor` and the like, and the rest
-  stay strings. A member name that holds an integer in one schema and a string
-  in another fails generation, since its name cannot tell them apart. A oneOf of
+  stay strings. A member name that holds one form in one schema and another
+  in another, as ibkr's `timestamp`, unix seconds in a ledger entry and
+  milliseconds in a summary value, is read and written by the type that holds
+  it in its own form: that type's marshaler adds the member's for the time it
+  takes. Such a type cannot encode itself, leave members out of a request or a
+  response, or hold within it the same name in yet another form. A oneOf of
   a date-time and an integer reads either and is written as the others are, or
   as a string where they mix.
 - **Unix times in milliseconds** — an integer of format `date-time-ms`, such as
