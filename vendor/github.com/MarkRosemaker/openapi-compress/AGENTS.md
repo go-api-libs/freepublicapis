@@ -111,6 +111,25 @@ generated. Your own rules go below that block, where they win — in a
 - Ask before making a decision that is the owner's — scope, or which of two
   designs. Do not ask about the process above; follow it.
 
+## Calling an API
+
+- Call an API through its library under
+  [go-api-libs](https://github.com/go-api-libs) where there is one. Where
+  there is none, or none good enough, consider starting one with
+  `devtool new`: it records real calls and generates the library from them,
+  with the `openapi-*` tools.
+- Never hand-roll a call. Where the framework cannot do what is needed,
+  improve it, in the library or in the `openapi-*` tools, rather than
+  working around it here.
+- A library generated in debug mode has `WithDebugFile`: always create its
+  client with `NewClient(WithDebugFile("debug/<library>.json"))`, so a
+  response it cannot decode is recorded there, for the library to learn
+  from. No other option, there or anywhere: no HTTP client of your own, no
+  key passed in.
+- Credentials come from the environment variable the library reads, which
+  `NewClient`'s documentation names. `NewClient` fails without them, so
+  there is nothing to check here.
+
 ## Reviews
 
 - Reply to review feedback in the conversation with whoever raised it, not as
