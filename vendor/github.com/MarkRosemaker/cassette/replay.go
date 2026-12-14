@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"maps"
+	"mime"
 	"net/http"
 	"net/url"
 	"slices"
@@ -229,7 +230,9 @@ func MatchRequest(opts ...MatchOption) Matcher {
 
 // CompareHeaders makes [MatchRequest] compare headers too, all but those named, exactly. Authorization is compared
 // by its scheme alone, since a recording masks the credential after it, a header recorded masked matches any value
-// sent, and a Content-Type recorded without a body is left out: it says nothing of a request that has none.
+// sent, and a Content-Type recorded without a body is left out: it says nothing of a request that has none. A body
+// omitted, not text, is a body all the same, so its Content-Type is compared, a multipart one's but for the boundary,
+// which the writer chooses at random.
 func CompareHeaders(ignore ...string) MatchOption {
 	return func(m *matcher) {
 		m.headers = true
@@ -284,8 +287,14 @@ func (m *matcher) matchHeaders(req *http.Request, got http.Header, rec Request) 
 		got = http.Header{}
 	}
 
-	if len(rec.Body) == 0 {
+	if len(rec.Body) == 0 && !rec.BodyOmitted {
 		want.Del("Content-Type")
+	}
+
+	for _, h := range []http.Header{got, want} {
+		if ct := h.Get("Content-Type"); ct != "" {
+			h.Set("Content-Type", withoutBoundary(ct))
+		}
 	}
 
 	gotScheme, _, _ := strings.Cut(got.Get("Authorization"), " ")
@@ -320,6 +329,19 @@ func (m *matcher) matchHeaders(req *http.Request, got http.Header, rec Request) 
 	}
 
 	return nil
+}
+
+// withoutBoundary is the media type contentType names with its boundary left out where it is a multipart one, else
+// contentType as it is.
+func withoutBoundary(contentType string) string {
+	mt, params, err := mime.ParseMediaType(contentType)
+	if err != nil || !strings.HasPrefix(mt, "multipart/") || params["boundary"] == "" {
+		return contentType
+	}
+
+	delete(params, "boundary")
+
+	return mime.FormatMediaType(mt, params)
 }
 
 // maskedAlike is got with the value of each query parameter want also has, at the same place once sorted, taken from

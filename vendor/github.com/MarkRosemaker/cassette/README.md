@@ -30,7 +30,9 @@ on it, and offer it to its users, at no cost.
   every call, ready for `Interactions.WriteFile`.
 - **Test strictly** with `cassette.InOrder()` and `cassette.CompareHeaders(...)`:
   every call must match the next recording, headers included, and
-  `Recorder.Unused` tells which recordings were never called.
+  `Recorder.Unused` tells which recordings were never called. A form, whose
+  body is not recorded, matches by its `Content-Type` but for the boundary,
+  which the writer chooses at random.
 - **Masking**: writing a file always masks credentials first, in headers, bodies
   and query values, as `Interactions.Mask` does: a header whose name ends in a
   word such as `Token`, `Key` or `Secret`, as `X-Finnhub-Token`, whatever the API
