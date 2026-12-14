@@ -347,6 +347,16 @@ func fromParam(p *openapi.Parameter, apiTitle string) (Param, error) {
 		case "X-Client":
 			param.GlobalType = GlobalClient
 			param.VarName = "client"
+		case "User-Agent":
+			// an API that refuses a request whose agent names no contact, as SEC EDGAR does, requires the header: the
+			// client takes it from the caller, by the environment or WithUserAgent, and sends it with every request
+			param.GlobalType = GlobalUserAgent
+			param.VarName = "userAgent"
+			param.EnvName = extString(p.Extensions, "x-env-name")
+
+			if param.EnvName == "" && apiTitle != "" {
+				param.EnvName = strcase.ToSNAKE(apiTitle + "_USER_AGENT")
+			}
 		default:
 			param.Value = fixedValue(deref(schema))
 		}
@@ -553,6 +563,8 @@ func (p Param) NotZero() string {
 		return p.VarName + " != (civil.Date{})"
 	case "time.Duration":
 		return p.VarName + " != 0"
+	case "io.Reader":
+		return p.VarName + " != nil"
 	default:
 		// int, int32, int64, uint*, float32, float64
 		return p.VarName + " != 0"
@@ -745,12 +757,20 @@ func fromRequestBody(rb *openapi.RequestBody) (*ReqBody, error) {
 			return nil, err
 		}
 
-		return &ReqBody{
+		body := &ReqBody{
 			TypeName:    tp.String(),
 			ContentType: string(mr),
 			Required:    rb.Required,
 			Description: refDescription(mt.Schema),
-		}, nil
+		}
+
+		if mr == mediaTypeForm {
+			if body.Form, err = formMembers(mt.Schema); err != nil {
+				return nil, fmt.Errorf("%s: %w", mr, err)
+			}
+		}
+
+		return body, nil
 	}
 
 	return nil, nil

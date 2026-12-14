@@ -164,7 +164,7 @@ async function apiFetch(path, options = {}) {
         const res = await fetch(API_BASE + path, {
             ...options,
             signal: ctrl.signal,
-                headers: {
+                headers: {{ if .HasForms }}options.body instanceof FormData ? options.headers : {{ end }}{
                     "Content-Type": "application/json",
                     ...options.headers,
                 },
@@ -209,6 +209,18 @@ const escR = (v) => encodeURI(String(v)).replace(/[&#+]/g, encodeURIComponent).r
 const join = (parts, sep, escape) => parts.map((p) => escape(p).replaceAll(sep, encodeURIComponent(sep))).join(sep);
 
 {{ end -}}
+{{ if .HasForms -}}
+// formData is a form of the members of body that are set, each a part: a Blob as a file, anything else as text. Its
+// Content-Type, which names the boundary between the parts, is the browser's to set.
+const formData = (body) => {
+    const form = new FormData();
+    for (const [name, v] of Object.entries(body ?? {})) {
+        if (v !== undefined && v !== null) form.append(name, v instanceof Blob ? v : String(v));
+    }
+    return form;
+};
+
+{{ end -}}
 // ====================== PUBLIC API ======================
 
 window.API = {
@@ -226,7 +238,7 @@ window.API = {
             method: {{printf "%q" .Method}},
             {{- end}}
             {{- if .RequestBody}}
-            body: JSON.stringify(body),
+            body: {{if .RequestBody.Form}}formData(body){{else}}JSON.stringify(body){{end}},
             {{- end}}
             operationId: {{printf "%q" .Name}},
         });
@@ -235,7 +247,7 @@ window.API = {
         method: {{printf "%q" .Method}},
         {{- end}}
         {{- if .RequestBody}}
-        body: JSON.stringify(body),
+        body: {{if .RequestBody.Form}}formData(body){{else}}JSON.stringify(body){{end}},
         {{- end}}
         operationId: {{printf "%q" .Name}},
     }),{{end}}

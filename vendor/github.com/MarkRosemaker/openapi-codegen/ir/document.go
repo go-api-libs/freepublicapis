@@ -80,6 +80,7 @@ func FromDocument(doc *openapi.Document, packageName, userAgent string, producti
 	}
 
 	markXMLTags(doc, schemas)
+	readFormFiles(operations, schemas)
 
 	answers, err := collectAnswers(operations, schemas)
 	if err != nil {
@@ -101,8 +102,16 @@ func FromDocument(doc *openapi.Document, packageName, userAgent string, producti
 		return nil, fmt.Errorf("components.schemas: %w", err)
 	}
 
+	var userAgentParam *Param
+
 	globalParams := make(Params, 0, len(globalParamsMap))
 	for _, p := range globalParamsMap.ByIndex() {
+		// the User-Agent is sent with every request already, from the client's own field, which a required one fills
+		if p.GlobalType == GlobalUserAgent {
+			userAgentParam = &p
+			continue
+		}
+
 		// an API key a security scheme declares is the client's, sent where the scheme says, not a header parameter
 		// besides it, so a client never has two
 		if p.GlobalType == GlobalAPIKey && auth.APIKey.Name != "" {
@@ -126,18 +135,19 @@ func FromDocument(doc *openapi.Document, packageName, userAgent string, producti
 	}
 
 	return &Document{
-		Title:        title,
-		Debug:        debug,
-		Production:   production,
-		PackageName:  packageName,
-		BaseURL:      baseURL,
-		UserAgent:    userAgent,
-		Schemas:      schemas,
-		Operations:   operations,
-		Answers:      answers,
-		GlobalParams: globalParams,
-		Auth:         auth,
-		HasURLFields: hasURL,
+		Title:          title,
+		Debug:          debug,
+		Production:     production,
+		PackageName:    packageName,
+		BaseURL:        baseURL,
+		UserAgent:      userAgent,
+		UserAgentParam: userAgentParam,
+		Schemas:        schemas,
+		Operations:     operations,
+		Answers:        answers,
+		GlobalParams:   globalParams,
+		Auth:           auth,
+		HasURLFields:   hasURL,
 		// a duration of seconds is a duration's own form, written by a marshaler of every duration the others leave
 		HasDurationFields: hasEncoding(encodings, "time.Duration", "") ||
 			hasDuration && len(encodings["time.Duration"]) == 0,

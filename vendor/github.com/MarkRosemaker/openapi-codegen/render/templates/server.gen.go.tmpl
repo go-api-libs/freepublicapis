@@ -35,7 +35,7 @@ func RegisterService(svc Service, mux *http.ServeMux, pathPrefix string) {
 {{ end -}}
 {{- if .RequestBody}}
 		var body {{.RequestBody.TypeName}}
-		if err := json.UnmarshalRead(r.Body, &body, jsonOpts); err != nil {
+		if err := {{ if .RequestBody.Form }}read{{ .Name }}Form(r, &body){{ else }}json.UnmarshalRead(r.Body, &body, jsonOpts){{ end }}; err != nil {
 			msg := err.Error()
 			l.DebugContext(ctx, "Bad Request", slog.String("msg", msg))
 			http.Error(w, msg, http.StatusBadRequest)
@@ -168,6 +168,15 @@ func RegisterService(svc Service, mux *http.ServeMux, pathPrefix string) {
 
 {{ .ParseArgs }}
 {{- end }}{{ end }}
+{{- if .HasForms }}
+
+// formMemory is how much of a form is held in memory as it is read; a file beyond it is kept in a temporary file.
+const formMemory = 32 << 20
+{{- range .Operations }}{{ if and .RequestBody .RequestBody.Form }}
+
+{{ .ReadForm }}
+{{- end }}{{ end }}
+{{- end }}
 {{- if .JoinsQuery }}
 
 // queryParts returns the parts of the value of the query parameter name in the query string raw, split at sep before

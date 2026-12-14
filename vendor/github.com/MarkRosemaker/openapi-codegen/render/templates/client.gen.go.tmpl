@@ -5,7 +5,9 @@
 package {{.PackageName}}
 
 
+{{- if not .UserAgentEnv }}
 const defaultUserAgent = "{{.UserAgent}}"
+{{- end }}
 {{- with .Auth.APIKey.Default }}
 
 // defaultAPIKey is the API key sent where neither the environment nor [WithAPIKey] gives one.
@@ -120,6 +122,14 @@ func WithAPIKey(apiKey string) ClientOption {
 }
 {{ end }}
 
+{{ with .UserAgentEnv }}
+// WithUserAgent returns a [ClientOption] that sets the User-Agent the client sends, in place of the one
+// [os.Getenv]("{{ . }}") gives.
+func WithUserAgent(agent string) ClientOption {
+	return func(c *Client) { c.userAgent = agent }
+}
+{{ end }}
+
 {{ with .Client }}
 // WithClient returns a [ClientOption] that sets a custom client parameter.
 func WithClient({{ .VarName }} string) ClientOption {
@@ -160,7 +170,7 @@ func (c *Client) serverURL(server *url.URL) *url.URL {
 }
 {{ end }}
 
-// NewClient creates a new Client{{ with .Auth.Bearer.Name }}, reading the bearer token from [os.Getenv]("{{ . }}"){{ end }}{{ with .Auth.Basic.UsernameEnvName }}, reading the basic auth username and password from [os.Getenv]("{{ . }}") and [os.Getenv]("{{ $.Auth.Basic.PasswordEnvName }}"){{ end }}{{ with .Auth.APIKey.EnvName }}, reading the API key from [os.Getenv]("{{ . }}"){{ if $.Auth.APIKey.Default }}, or else sending a default one{{ end }}{{ end }}.
+// NewClient creates a new Client{{ with .UserAgentEnv }}, reading the User-Agent from [os.Getenv]("{{ . }}"){{ end }}{{ with .Auth.Bearer.Name }}, reading the bearer token from [os.Getenv]("{{ . }}"){{ end }}{{ with .Auth.Basic.UsernameEnvName }}, reading the basic auth username and password from [os.Getenv]("{{ . }}") and [os.Getenv]("{{ $.Auth.Basic.PasswordEnvName }}"){{ end }}{{ with .Auth.APIKey.EnvName }}, reading the API key from [os.Getenv]("{{ . }}"){{ if $.Auth.APIKey.Default }}, or else sending a default one{{ end }}{{ end }}.
 func NewClient(opts ...ClientOption) (*Client, error) {
 	c := &Client{
 		cli:       http.DefaultClient,
@@ -168,7 +178,7 @@ func NewClient(opts ...ClientOption) (*Client, error) {
 		{{ with .Client }}{{ if .Example -}}
 		{{ .VarName }}: {{ .Example }},
 		{{ end }}{{ end -}}
-		userAgent: defaultUserAgent,
+		userAgent: {{ with .UserAgentEnv }}os.Getenv("{{ . }}"){{ else }}defaultUserAgent{{ end }},
 	}
 
 	{{ with .Auth.Bearer.Name }}
@@ -229,6 +239,12 @@ func NewClient(opts ...ClientOption) (*Client, error) {
 	{{ with .Client }}
 	if {{ .FormatExpr }} == "" {
 		return nil, errors.New("client parameter not provided")
+	}
+	{{ end }}
+
+	{{ with .UserAgentEnv }}
+	if c.userAgent == "" {
+		return nil, errors.New("user agent {{ . }} not provided")
 	}
 	{{ end }}
 
@@ -320,6 +336,9 @@ func (c *Client) {{.Name}}(ctx context.Context{{range .PathParams}}, {{.GoName}}
 {{ end }}
 {{ if and .RequestBody .RequestBody.Required -}}
 	pr, pw := io.Pipe()
+	{{- if .RequestBody.Form }}
+	form := multipart.NewWriter(pw)
+	{{- end }}
 {{ end -}}
 	req := (&http.Request{
 		Header: http.Header{
@@ -339,7 +358,7 @@ func (c *Client) {{.Name}}(ctx context.Context{{range .PathParams}}, {{.GoName}}
 			{{ end -}}
 			"User-Agent":     []string{c.userAgent},
 			{{ if and .RequestBody .RequestBody.Required -}}
-			"Content-Type": []string{ {{printf "%q" .RequestBody.ContentType}} },
+			"Content-Type": []string{ {{if .RequestBody.Form}}form.FormDataContentType(){{else}}{{printf "%q" .RequestBody.ContentType}}{{end}} },
 			{{ end -}}
 		},
 		Host:       u.Host,
@@ -366,16 +385,28 @@ func (c *Client) {{.Name}}(ctx context.Context{{range .PathParams}}, {{.GoName}}
 {{- end }}{{ end }}
 
 {{ if .RequestBody }}{{ if .RequestBody.Required }}
+	{{- if .RequestBody.Form }}
+	go func() { pw.CloseWithError(write{{ .Name }}Form(form, body)) }()
+	{{- else }}
 	go func() { pw.CloseWithError(json.MarshalWrite(pw, body, {{ if $.HasReadOnly }}jsonOptsRequest{{ else }}jsonOpts{{ end }})) }()
+	{{- end }}
 	defer pr.Close()
 {{- else }}
-	// an optional body left out is sent as no body at all, not as JSON null
+	// an optional body left out is sent as no body at all, {{ if .RequestBody.Form }}not as an empty form{{ else }}not as JSON null{{ end }}
 	if body != nil {
 		pr, pw := io.Pipe()
+		{{- if .RequestBody.Form }}
+		form := multipart.NewWriter(pw)
+		req.Body, req.ContentLength = pr, -1
+		req.Header["Content-Type"] = []string{form.FormDataContentType()}
+
+		go func() { pw.CloseWithError(write{{ .Name }}Form(form, *body)) }()
+		{{- else }}
 		req.Body, req.ContentLength = pr, -1
 		req.Header["Content-Type"] = []string{ {{printf "%q" .RequestBody.ContentType}} }
 
 		go func() { pw.CloseWithError(json.MarshalWrite(pw, body, {{ if $.HasReadOnly }}jsonOptsRequest{{ else }}jsonOpts{{ end }})) }()
+		{{- end }}
 		defer pr.Close()
 	}
 {{- end }}{{- end}}
@@ -588,7 +619,26 @@ func (c *Client) {{ $op.Name }}All(ctx context.Context{{ $op.ArgsDecl }}) iter.S
 	})
 }
 {{- end }}
+{{- if and .RequestBody .RequestBody.Form }}
+
+{{ .WriteForm }}
+{{- end }}
 {{end}}
+{{- if .HasFormFiles }}
+
+// writeFormFile writes what r reads to form as the file part name, named so too, as a server reading a part as a file
+// requires; an empty file if r is nil.
+func writeFormFile(form *multipart.Writer, name string, r io.Reader) error {
+	w, err := form.CreateFormFile(name, name)
+	if err != nil || r == nil {
+		return err
+	}
+
+	_, err = io.Copy(w, r)
+
+	return err
+}
+{{- end }}
 {{- if .EscapesQuery }}
 
 // encodeQuery encodes q as [url.Values.Encode] does, sorted by key, along with escaped, whose values are escaped

@@ -251,6 +251,11 @@ How the specification maps onto Go:
   scheme's `x-env-name` names the variable instead, and its `x-default` is a key
   the client sends where neither gives one, for a key that is no secret, such as
   LeetCode's CSRF token for a call without a session.
+- **A User-Agent of the caller's** — every request sends a `User-Agent`, the
+  title's or `-agent`'s. A required `User-Agent` header parameter, as for SEC
+  EDGAR, which refuses a request whose agent names no contact, is the caller's
+  instead: read from `{TITLE}_USER_AGENT`, or the variable its `x-env-name`
+  names, or given with `WithUserAgent`, and `NewClient` fails without one.
 - **JSON by another name** — a media type marked `x-json`, as openapi-enrich
   marks a JSON body recorded as something else, is decoded and written as JSON:
   LeetCode calls its problem lists `text/html`.
@@ -269,6 +274,16 @@ How the specification maps onto Go:
   not JSON is returned as `[]byte`. The server copies a returned reader into
   the response, and the JavaScript client returns such a body as a `Blob`, or
   text as a string.
+- **Form bodies** — a `multipart/form-data` request body is an object whose
+  members are each sent as a part of its own: a single value as text, written
+  as a query parameter's is, and a `string` of format `binary` as a file, an
+  `io.Reader` read as the body is sent, never held whole in memory, and left
+  out of the type's JSON. An optional member not set is not sent, and a
+  required file left nil is sent empty. The boundary is the writer's own,
+  random for every request. The server reads such a body with
+  `ParseMultipartForm`, a file beyond 32 MB into a temporary file, and closes
+  each file once the request is answered. The JavaScript client sends a
+  `FormData`, a `Blob` member as a file.
 - **XML responses** — a `text/xml`, `application/xml` or `+xml` body with a
   schema, where no JSON is declared, is decoded with `encoding/xml` into the
   type its schema says, and returned as a JSON body would be. The fields of

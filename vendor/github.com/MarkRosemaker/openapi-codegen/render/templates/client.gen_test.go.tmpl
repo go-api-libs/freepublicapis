@@ -21,6 +21,9 @@ func TestClient_Error(t *testing.T) {
 		{{- with $.Auth.APIKey.EnvName }}
 		t.Setenv({{printf "%q" . }}, "**************************************************")
 		{{end}}
+		{{- with $.UserAgentEnv }}
+		t.Setenv({{printf "%q" . }}, {{ $.UserAgentExample }})
+		{{end}}
 		t.Run("transport error", func(t *testing.T) {
 			c, err := NewClient(WithHTTPClient(&http.Client{Transport: apitest.RoundTripFunc(
 				func(*http.Request) (*http.Response, error) { return nil, io.EOF },
@@ -283,9 +286,17 @@ func TestClient_Error(t *testing.T) {
 				t.Fatal("a body given was not sent")
 			}
 
+			{{- if .RequestBody.Form }}
+
+			if ct := got.Header.Get("Content-Type"); !strings.HasPrefix(ct, "multipart/form-data; boundary=") {
+				t.Fatalf("got Content-Type %q, want multipart/form-data with its boundary", ct)
+			}
+			{{- else }}
+
 			if ct := got.Header.Get("Content-Type"); ct != {{printf "%q" .RequestBody.ContentType}} {
 				t.Fatalf("got Content-Type %q, want %q", ct, {{printf "%q" .RequestBody.ContentType}})
 			}
+			{{- end }}
 		})
 		{{- end }}
 		{{- with $.StrictSuccess . }}
@@ -497,6 +508,9 @@ func TestClient_Params(t *testing.T) {
 		{{- with $.Auth.APIKey.EnvName }}
 		t.Setenv({{printf "%q" . }}, "**************************************************")
 		{{end}}
+		{{- with $.UserAgentEnv }}
+		t.Setenv({{printf "%q" . }}, {{ $.UserAgentExample }})
+		{{end}}
 		var got *http.Request
 
 		c, err := NewClient(WithHTTPClient(&http.Client{Transport: apitest.RoundTripFunc(
@@ -519,6 +533,12 @@ func TestClient_Params(t *testing.T) {
 		if got == nil {
 			t.Fatal("no request was sent")
 		}
+{{- with $.UserAgentEnv }}
+
+		if v := got.Header.Get("User-Agent"); v != {{ $.UserAgentExample }} {
+			t.Errorf("User-Agent: got %q, want the one {{ . }} gives", v)
+		}
+		{{- end }}
 		{{range $samples}}
 		{{- if eq .In "header" }}
 		if v := got.Header.Get({{printf "%q" .JSONName}}); v != {{printf "%q" .Wire}} {
@@ -549,6 +569,9 @@ func TestClient_Interactions(t *testing.T) {
 	{{end}}
 	{{- with $.Auth.APIKey.EnvName }}
 	t.Setenv({{printf "%q" . }}, "**************************************************")
+	{{end}}
+	{{- with $.UserAgentEnv }}
+	t.Setenv({{printf "%q" . }}, {{ $.UserAgentExample }})
 	{{end}}
 
 	last := &apitest.LastBody{Next: apitest.Replay(t, "../../api/interactions.json")}
