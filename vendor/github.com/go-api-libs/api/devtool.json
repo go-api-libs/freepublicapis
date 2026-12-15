@@ -1,6 +1,6 @@
 {
-	"coverage": 86,
-	"devtoolVersion": "v0.0.0-20261210154542-4241c1da7409",
+	"coverage": 86.2,
+	"devtoolVersion": "v0.0.0-20261215022143-cc4b2fae7b60",
 	"kind": "apilib",
 	"tools": {
 		"golangci-lint": "v2.16.0",
