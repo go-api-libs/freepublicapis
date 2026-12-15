@@ -319,11 +319,13 @@ func setOutcome(call *ir.InteractionCall, op *ir.Operation, status int) {
 //
 // The specification is not a reliable source here: an example is only present
 // when the recorded value survived masking, so credentials tend to be exactly
-// the parameters missing one.
+// the parameters missing one. A credential the specification does have an example
+// for takes the recorded value all the same, as that is the one, masked, that a
+// replayed request must send.
 func fillGlobalParamExamples(doc *ir.Document, interactions cassette.Interactions) {
 	for i := range doc.GlobalParams {
 		p := &doc.GlobalParams[i]
-		if p.Example != "" {
+		if p.Example != "" && p.GlobalType != ir.GlobalAPIKey && p.GlobalType != ir.GlobalAPIUser {
 			continue
 		}
 

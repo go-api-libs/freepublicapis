@@ -458,6 +458,7 @@ type GlobalType string
 // The global parameters, by what they hold.
 const (
 	GlobalAPIKey    GlobalType = "APIKey"
+	GlobalAPIUser   GlobalType = "APIUser"
 	GlobalClient    GlobalType = "Client"
 	GlobalUserAgent GlobalType = "User-Agent"
 )
@@ -568,6 +569,11 @@ func (p Param) ZeroVal() string {
 // APIKey is the global parameter holding the API key, or nil if there is none.
 func (doc Document) APIKey() *Param {
 	return doc.getGlobal(GlobalAPIKey)
+}
+
+// APIUser is the global parameter X-Api-User, the user an API key belongs to, or nil if there is none.
+func (doc Document) APIUser() *Param {
+	return doc.getGlobal(GlobalAPIUser)
 }
 
 // UserAgentEnv is the environment variable the client reads its required User-Agent from, or "" where none is required.

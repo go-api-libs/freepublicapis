@@ -44,6 +44,12 @@ type Client struct {
 	// The API key, sent in the {{ $.Auth.APIKey.In }} {{ . }}
 	apiKey string
 	{{ end -}}
+	{{ with .APIUser -}}
+		{{ with or .Description "The user the API key belongs to" -}}
+			{{ toGoComment . }}
+		{{ end -}}
+	{{ .VarName }} string
+	{{ end -}}
 	{{ with .Client -}}
 		{{ with or .Description "The client parameter" -}}
 			{{ toGoComment . }}
@@ -130,6 +136,13 @@ func WithUserAgent(agent string) ClientOption {
 }
 {{ end }}
 
+{{ with .APIUser }}
+// WithAPIUser returns a [ClientOption] that sets the user the API key belongs to.
+func WithAPIUser({{ .VarName }} string) ClientOption {
+	return func(c *Client) { {{ .FormatExpr }} = {{ .VarName }} }
+}
+{{ end }}
+
 {{ with .Client }}
 // WithClient returns a [ClientOption] that sets a custom client parameter.
 func WithClient({{ .VarName }} string) ClientOption {
@@ -170,7 +183,7 @@ func (c *Client) serverURL(server *url.URL) *url.URL {
 }
 {{ end }}
 
-// NewClient creates a new Client{{ with .UserAgentEnv }}, reading the User-Agent from [os.Getenv]("{{ . }}"){{ end }}{{ with .Auth.Bearer.Name }}, reading the bearer token from [os.Getenv]("{{ . }}"){{ end }}{{ with .Auth.Basic.UsernameEnvName }}, reading the basic auth username and password from [os.Getenv]("{{ . }}") and [os.Getenv]("{{ $.Auth.Basic.PasswordEnvName }}"){{ end }}{{ with .Auth.APIKey.EnvName }}, reading the API key from [os.Getenv]("{{ . }}"){{ if $.Auth.APIKey.Default }}, or else sending a default one{{ end }}{{ end }}.
+// NewClient creates a new Client{{ with .UserAgentEnv }}, reading the User-Agent from [os.Getenv]("{{ . }}"){{ end }}{{ with .Auth.Bearer.Name }}, reading the bearer token from [os.Getenv]("{{ . }}"){{ end }}{{ with .Auth.Basic.UsernameEnvName }}, reading the basic auth username and password from [os.Getenv]("{{ . }}") and [os.Getenv]("{{ $.Auth.Basic.PasswordEnvName }}"){{ end }}{{ with .Auth.APIKey.EnvName }}, reading the API key from [os.Getenv]("{{ . }}"){{ if $.Auth.APIKey.Default }}, or else sending a default one{{ end }}{{ end }}{{ with .APIUser }}{{ with .EnvName }}, reading the user the API key belongs to from [os.Getenv]("{{ . }}"){{ end }}{{ end }}.
 func NewClient(opts ...ClientOption) (*Client, error) {
 	c := &Client{
 		cli:       http.DefaultClient,
@@ -190,6 +203,10 @@ func NewClient(opts ...ClientOption) (*Client, error) {
 	{{ end }}
 
 	{{ with .APIKey }}{{ if .EnvName }}
+	{{ .FormatExpr }} = os.Getenv("{{ .EnvName }}")
+	{{ end }}{{ end }}
+
+	{{ with .APIUser }}{{ if .EnvName }}
 	{{ .FormatExpr }} = os.Getenv("{{ .EnvName }}")
 	{{ end }}{{ end }}
 
@@ -232,6 +249,16 @@ func NewClient(opts ...ClientOption) (*Client, error) {
 		return nil, errors.New("api key {{ . }} not provided")
 		{{ else -}}
 		return nil, errors.New("api key not provided")
+		{{ end -}}
+	}
+	{{ end }}
+
+	{{ with .APIUser }}
+	if {{ .FormatExpr }} == "" {
+		{{ with .EnvName -}}
+		return nil, errors.New("api user {{ . }} not provided")
+		{{ else -}}
+		return nil, errors.New("api user not provided")
 		{{ end -}}
 	}
 	{{ end }}

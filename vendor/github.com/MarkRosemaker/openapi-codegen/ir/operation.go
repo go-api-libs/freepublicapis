@@ -344,6 +344,16 @@ func fromParam(p *openapi.Parameter, apiTitle string) (Param, error) {
 			if apiTitle != "" {
 				param.EnvName = strcase.ToSNAKE(apiTitle + "_KEY")
 			}
+		case "X-Api-User":
+			// the user an API key belongs to, as Habitica asks for: a credential too, so the client takes it from
+			// the caller, by the environment or WithAPIUser
+			param.GlobalType = GlobalAPIUser
+			param.VarName = "apiUser"
+			param.EnvName = extString(p.Extensions, "x-env-name")
+
+			if param.EnvName == "" && apiTitle != "" {
+				param.EnvName = strcase.ToSNAKE(apiTitle + "_USER_ID")
+			}
 		case "X-Client":
 			param.GlobalType = GlobalClient
 			param.VarName = "client"

@@ -252,6 +252,9 @@ How the specification maps onto Go:
   scheme's `x-env-name` names the variable instead, and its `x-default` is a key
   the client sends where neither gives one, for a key that is no secret, such as
   LeetCode's CSRF token for a call without a session.
+  A required `X-Api-User` header parameter, the user a key belongs to, as for
+  Habitica, is read from `{TITLE}_USER_ID`, or the variable its `x-env-name`
+  names, or given with `WithAPIUser`, and `NewClient` fails without one.
 - **A User-Agent of the caller's** — every request sends a `User-Agent`, the
   title's or `-agent`'s. A required `User-Agent` header parameter, as for SEC
   EDGAR, which refuses a request whose agent names no contact, is the caller's
