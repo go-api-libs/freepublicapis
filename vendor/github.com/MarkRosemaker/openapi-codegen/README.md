@@ -118,7 +118,8 @@ How the specification maps onto Go:
   already or a name is taken. The methods check that only members of the
   alternative the tag names are set, and that those it requires are there, as
   `null` if need be: decoding checks the members the object holds, encoding the
-  fields set, where a member that may be `null` cannot be told from one left out. Encoding with the tag left empty sends the value whose member is
+  fields set, and a member that may be `null`, left unset, is sent as `null`, as
+  Notion's number property is cleared with `{"type": "number", "number": null}`. Encoding with the tag left empty sends the value whose member is
   set, and where an alternative may leave the tag out, decoding infers it so. Alternatives that are unions tagged alike count by their own alternatives,
   and as part of an `allOf` the union's fields join the struct's. A tagged struct
   that is an alternative of another union, there or in an `allOf`, is chosen by
