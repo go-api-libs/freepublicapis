@@ -14,7 +14,7 @@
 		"yaml"
 	],
 	"coverage": 92.5,
-	"devtoolVersion": "v0.0.0-20261214163910-8903440cfc95",
+	"devtoolVersion": "v0.0.0-20261215224252-e99ebce5e1fb",
 	"kind": "library",
 	"tools": {
 		"golangci-lint": "v2.16.0",

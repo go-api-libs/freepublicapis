@@ -120,8 +120,9 @@ generated. Your own rules go below that block, where they win — in a
 - A library generated in debug mode has `WithDebugFile`: always create its
   client with `NewClient(WithDebugFile("debug/<library>.json"))`, so a
   response it cannot decode is recorded there, for the library to learn
-  from. No other option, there or anywhere: no HTTP client of your own, no
-  key passed in.
+  from. No other option: no HTTP client of your own, no key passed in. Only
+  a test passes more, what it needs to reach a fake API, such as
+  `WithBaseURL` and `WithHTTPClient`.
 - Credentials come from the environment variable the library reads, which
   `NewClient`'s documentation names. `NewClient` fails without them, so
   there is nothing to check here.
