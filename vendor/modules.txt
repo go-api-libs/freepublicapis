@@ -62,6 +62,7 @@ github.com/go-api-libs/api
 github.com/go-api-libs/api/apitest
 github.com/go-api-libs/api/jsonld
 github.com/go-api-libs/api/nextflight
+github.com/go-api-libs/api/server
 # github.com/go-api-libs/types v0.0.0-20261216170440-824a1e58936d
 ## explicit; go 1.27
 github.com/go-api-libs/types
