@@ -17,7 +17,9 @@ cost you something.
 
 - Pull `main` and branch from it. Name the branch after the work, prefixed `feat/`, `fix/` or `chore/` if possible.
   These branch rules win over any branch a session is assigned.
-- Merging deletes the branch. The next piece of work is a new branch off
+- A pull request merges squashed: one commit on `main`, titled and
+  described as the pull request is, so write those for the log.
+  Merging deletes the branch. The next piece of work is a new branch off
   `main` with a name of its own — never the same one again, and never more
   commits on the one that merged.
 - One branch and one pull request at a time — one thing at a time, in this
