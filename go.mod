@@ -4,7 +4,7 @@ go 1.27
 
 require (
 	github.com/MarkRosemaker/jsonutil v0.0.0-20261215230226-a90b4acee497
-	github.com/go-api-libs/api v0.0.0-20261215230349-8c4f89efb5b6
+	github.com/go-api-libs/api v0.0.0-20261216110245-632c80e3c159
 )
 
 require (

@@ -32,8 +32,8 @@ github.com/MarkRosemaker/yaml2json v0.0.0-20261215230224-016c7fa43242 h1:bTcbDvl
 github.com/MarkRosemaker/yaml2json v0.0.0-20261215230224-016c7fa43242/go.mod h1:DxNA9SDFrzw+RHsnxjIxjUzHy0I4+3hZg7R13u3SBvE=
 github.com/ettle/strcase v0.2.0 h1:fGNiVF21fHXpX1niBgk0aROov1LagYsOwV/xqKDKR/Q=
 github.com/ettle/strcase v0.2.0/go.mod h1:DajmHElDSaX76ITe3/VHVyMin4LWSJN5Z909Wp+ED1A=
-github.com/go-api-libs/api v0.0.0-20261215230349-8c4f89efb5b6 h1:53ZgUuJIh9lXcQovwDCT10zmNp/9SXGccKVwsBQNmss=
-github.com/go-api-libs/api v0.0.0-20261215230349-8c4f89efb5b6/go.mod h1:OJL7yGFBvyFopPg+Zk1U9cYZ2Asz7acj5Ew5hoDMFx8=
+github.com/go-api-libs/api v0.0.0-20261216110245-632c80e3c159 h1:auuG4F5kz+RhfUERQDmsAQ6U3CyiZMRJv0WNySOJgb8=
+github.com/go-api-libs/api v0.0.0-20261216110245-632c80e3c159/go.mod h1:OJL7yGFBvyFopPg+Zk1U9cYZ2Asz7acj5Ew5hoDMFx8=
 github.com/go-api-libs/types v0.0.0-20261210170348-de58b310453c h1:CO5COpJgfXn+/3WNz3mNX+REOMukhz2ISBtaahVBMCs=
 github.com/go-api-libs/types v0.0.0-20261210170348-de58b310453c/go.mod h1:z0z6qkZc45AvoRnluq7PkVSlSSF25sT0diJ+vrubYfA=
 github.com/go-quicktest/qt v1.102.0 h1:HSQxCeh5YZH3EL3W39ixjtyaEhcWSXQHtHnMBzSs474=
