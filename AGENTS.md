@@ -97,6 +97,11 @@ do not have comes from a new recorded call, which takes the API key and may
 cost money, so ask for it. An interaction restored from git goes back
 exactly as it was recorded.
 
+The library also generates a fake of the API for its users' tests: the
+`<package>test` package and `fake.gen.go`, with the server they serve.
+Their own AGENTS.md says how to test with it. Nothing here tests the fake
+by hand: it is generated, and coverage leaves it out.
+
 `.gitignore` is the exception: only the marked block at its head is
 generated. Your own rules go below that block, where they win — in a
 `.gitignore` the last matching pattern decides.
