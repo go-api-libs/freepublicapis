@@ -56,11 +56,20 @@ var importPaths = map[string]string{
 
 // writeImports gives the Go source src the import section it needs: each package of [importPaths] it uses, and no
 // other, the standard library's first, then the rest, each group sorted by path. Whatever imports src has are
-// replaced: what a file uses is read off its code, so a template needs no import section of its own.
+// replaced: what a file uses is read off its code, so a template needs no import section of its own. own adds
+// packages to the table, as the generated package to the package <package>test of a fake, which imports it.
 //
 // A package is used where its name is the left side of a selector, such as http in http.StatusOK, and the name is
 // declared nowhere in the file, so that a variable of the same name does not count.
-func writeImports(name string, src []byte) ([]byte, error) {
+func writeImports(name string, src []byte, own map[string]string) ([]byte, error) {
+	pathOf := func(name string) string {
+		if path, ok := own[name]; ok {
+			return path
+		}
+
+		return importPaths[name]
+	}
+
 	fset := token.NewFileSet()
 
 	f, err := parser.ParseFile(fset, name, src, parser.ParseComments)
@@ -73,7 +82,7 @@ func writeImports(name string, src []byte) ([]byte, error) {
 	ast.Inspect(f, func(n ast.Node) bool {
 		if sel, ok := n.(*ast.SelectorExpr); ok {
 			// an identifier the parser could not resolve in the file: a package, or something of the universe scope
-			if id, ok := sel.X.(*ast.Ident); ok && id.Obj == nil && importPaths[id.Name] != "" {
+			if id, ok := sel.X.(*ast.Ident); ok && id.Obj == nil && pathOf(id.Name) != "" {
 				used[id.Name] = true
 			}
 		}
@@ -84,7 +93,7 @@ func writeImports(name string, src []byte) ([]byte, error) {
 	var std, other []string
 
 	for name := range used {
-		path := importPaths[name]
+		path := pathOf(name)
 		if first, _, _ := strings.Cut(path, "/"); strings.Contains(first, ".") {
 			other = append(other, path)
 		} else {

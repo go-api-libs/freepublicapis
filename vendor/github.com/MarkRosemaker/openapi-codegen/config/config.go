@@ -1,6 +1,9 @@
 // Package config holds the settings that choose which files openapi-codegen generates.
 package config
 
+// FakeClient is the template of the package <package>test, the client of a fake: rendered as client.gen.go there.
+const FakeClient = "fakeclient.gen.go"
+
 // Generate selects the files a run writes.
 type Generate struct {
 	// File selection: if all are false, client files are generated.
@@ -9,11 +12,14 @@ type Generate struct {
 	Client     bool // generate client.gen.go
 	ClientTest bool // generate client.gen_test.go
 	Server     bool // generate server.gen.go
-	JS         bool // generate api.js
+	// Fake generates a fake of the API for tests: server.gen.go, fake.gen.go with UnimplementedService, and the
+	// package <package>test with NewClient, a client calling a server that answers with a Service.
+	Fake bool
+	JS   bool // generate api.js
 }
 
 func (g *Generate) setDefaults() {
-	if g.JS || g.Client || g.Types || g.ClientTest || g.Server {
+	if g.JS || g.Client || g.Types || g.ClientTest || g.Server || g.Fake {
 		return
 	}
 
@@ -26,7 +32,7 @@ func (g *Generate) setDefaults() {
 // GoFiles reports whether any Go file is to be written, rather than api.js alone.
 func (g Generate) GoFiles() bool {
 	g.setDefaults()
-	return g.Types || g.Client || g.ClientTest || g.Server
+	return g.Types || g.Client || g.ClientTest || g.Server || g.Fake
 }
 
 // ShouldGenerate reports whether filename f should be written given g.
@@ -41,7 +47,9 @@ func (g Generate) ShouldGenerate(f string) bool {
 	case "client.gen_test.go":
 		return g.ClientTest
 	case "server.gen.go":
-		return g.Server
+		return g.Server || g.Fake
+	case "fake.gen.go", FakeClient:
+		return g.Fake
 	case "api.js":
 		return g.JS
 	default:

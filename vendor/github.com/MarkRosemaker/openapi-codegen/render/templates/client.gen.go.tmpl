@@ -44,6 +44,10 @@ type Client struct {
 	// The API key, sent in the {{ $.Auth.APIKey.In }} {{ . }}
 	apiKey string
 	{{ end -}}
+	{{ range .Auth.Optional -}}
+	// The {{ .Field }}, sent in the {{ .In }} {{ .Name }} where set
+	{{ .Field }} string
+	{{ end -}}
 	{{ with .APIUser -}}
 		{{ with or .Description "The user the API key belongs to" -}}
 			{{ toGoComment . }}
@@ -128,6 +132,14 @@ func WithAPIKey(apiKey string) ClientOption {
 }
 {{ end }}
 
+{{- range .Auth.Optional }}
+
+// {{ .Option }} returns a [ClientOption] that sets the {{ .Field }}, sent in the {{ .In }} {{ .Name }}.
+func {{ .Option }}({{ .Field }} string) ClientOption {
+	return func(c *Client) { c.{{ .Field }} = {{ .Field }} }
+}
+{{- end }}
+
 {{ with .UserAgentEnv }}
 // WithUserAgent returns a [ClientOption] that sets the User-Agent the client sends, in place of the one
 // [os.Getenv]("{{ . }}") gives.
@@ -183,7 +195,7 @@ func (c *Client) serverURL(server *url.URL) *url.URL {
 }
 {{ end }}
 
-// NewClient creates a new Client{{ with .UserAgentEnv }}, reading the User-Agent from [os.Getenv]("{{ . }}"){{ end }}{{ with .Auth.Bearer.Name }}, reading the bearer token from [os.Getenv]("{{ . }}"){{ end }}{{ with .Auth.Basic.UsernameEnvName }}, reading the basic auth username and password from [os.Getenv]("{{ . }}") and [os.Getenv]("{{ $.Auth.Basic.PasswordEnvName }}"){{ end }}{{ with .Auth.APIKey.EnvName }}, reading the API key from [os.Getenv]("{{ . }}"){{ if $.Auth.APIKey.Default }}, or else sending a default one{{ end }}{{ end }}{{ with .APIUser }}{{ with .EnvName }}, reading the user the API key belongs to from [os.Getenv]("{{ . }}"){{ end }}{{ end }}.
+// NewClient creates a new Client{{ with .UserAgentEnv }}, reading the User-Agent from [os.Getenv]("{{ . }}"){{ end }}{{ with .Auth.Bearer.Name }}, reading the bearer token from [os.Getenv]("{{ . }}"){{ end }}{{ with .Auth.Basic.UsernameEnvName }}, reading the basic auth username and password from [os.Getenv]("{{ . }}") and [os.Getenv]("{{ $.Auth.Basic.PasswordEnvName }}"){{ end }}{{ with .Auth.APIKey.EnvName }}, reading the API key from [os.Getenv]("{{ . }}"){{ if $.Auth.APIKey.Default }}, or else sending a default one{{ end }}{{ end }}{{ range .Auth.Optional }}{{ if .EnvName }}, reading the {{ .Field }} from [os.Getenv]("{{ .EnvName }}"){{ end }}{{ end }}{{ with .APIUser }}{{ with .EnvName }}, reading the user the API key belongs to from [os.Getenv]("{{ . }}"){{ end }}{{ end }}.
 func NewClient(opts ...ClientOption) (*Client, error) {
 	c := &Client{
 		cli:       http.DefaultClient,
@@ -213,6 +225,10 @@ func NewClient(opts ...ClientOption) (*Client, error) {
 	{{ with .Auth.APIKey.EnvName }}
 	c.apiKey = {{ if $.Auth.APIKey.Default }}cmp.Or(os.Getenv("{{ . }}"), defaultAPIKey){{ else }}os.Getenv("{{ . }}"){{ end }}
 	{{ end }}
+
+	{{ range .Auth.Optional }}{{ if .EnvName }}
+	c.{{ .Field }} = os.Getenv("{{ .EnvName }}")
+	{{ end }}{{ end }}
 
 	for _, opt := range opts {
 		opt(c)
@@ -361,6 +377,15 @@ func (c *Client) {{.Name}}(ctx context.Context{{range .PathParams}}, {{.GoName}}
 		u.RawQuery += {{ printf "%q" (print $.Auth.APIKey.Name "=") }} + url.QueryEscape(c.apiKey)
 	}
 {{ end }}
+{{- if eq .Auth "apiKey" }}{{ range $.Auth.Optional }}{{ if eq .In "query" }}
+	if c.{{ .Field }} != "" {
+		if u.RawQuery != "" {
+			u.RawQuery += "&"
+		}
+
+		u.RawQuery += {{ printf "%q" (print .Name "=") }} + url.QueryEscape(c.{{ .Field }})
+	}
+{{ end }}{{ end }}{{ end }}
 {{ if and .RequestBody .RequestBody.Required -}}
 	pr, pw := io.Pipe()
 	{{- if .RequestBody.Form }}
@@ -409,7 +434,18 @@ func (c *Client) {{.Name}}(ctx context.Context{{range .PathParams}}, {{.GoName}}
 	if c.apiKey != "" {
 		req.AddCookie(&http.Cookie{Name: {{ printf "%q" $.Auth.APIKey.Name }}, Value: c.apiKey})
 	}
-{{- end }}{{ end }}
+{{- end }}
+{{- range $.Auth.Optional }}{{ if eq .In "header" }}
+
+	if c.{{ .Field }} != "" {
+		req.Header.Set({{ printf "%q" .Name }}, c.{{ .Field }})
+	}
+{{- else if eq .In "cookie" }}
+
+	if c.{{ .Field }} != "" {
+		req.AddCookie(&http.Cookie{Name: {{ printf "%q" .Name }}, Value: c.{{ .Field }}})
+	}
+{{- end }}{{ end }}{{ end }}
 
 {{ if .RequestBody }}{{ if .RequestBody.Required }}
 	{{- if .RequestBody.Form }}
@@ -784,6 +820,9 @@ func (c *Client) do(req *http.Request) (*http.Response, *cassette.Interaction, e
 
 	// masked now, as the key the specification names is no credential cassette knows, so nothing writes it
 	ia.Mask(cassette.Mask{{ if eq $.Auth.APIKey.In "header" }}Headers{{ else }}Keys{{ end }}({{ printf "%q" . }}))
+	{{- end }}{{ end }}
+	{{- range $.Auth.Optional }}{{ if ne .In "cookie" }}
+	ia.Mask(cassette.Mask{{ if eq .In "header" }}Headers{{ else }}Keys{{ end }}({{ printf "%q" .Name }}))
 	{{- end }}{{ end }}
 	if c.record {
 		if err := c.keep(ia); err != nil {

@@ -17,6 +17,7 @@ type Config struct {
 	OutputDir        string                // directory to write the generated Go files
 	OutputFs         afero.Fs              // Filesystem to write the generated Go files
 	PackageName      string                // Go package name for the generated code
+	ImportPath       string                // import path of the generated package, which a fake's client imports
 	UserAgent        string                // User-Agent header value for the generated client
 	Production       bool                  // Render production ready JS without development features
 

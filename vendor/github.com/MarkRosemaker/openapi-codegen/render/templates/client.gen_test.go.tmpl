@@ -21,6 +21,9 @@ func TestClient_Error(t *testing.T) {
 		{{- with $.Auth.APIKey.EnvName }}
 		t.Setenv({{printf "%q" . }}, "**************************************************")
 		{{end}}
+		{{- range $.Auth.Optional }}{{ with .EnvName }}
+		t.Setenv({{printf "%q" . }}, "")
+		{{end}}{{end}}
 		{{- with $.APIUser }}
 		t.Setenv({{printf "%q" .EnvName }}, {{ or .Example `"00000000-0000-0000-0000-000000000000"` }})
 		{{end}}
@@ -511,6 +514,9 @@ func TestClient_Params(t *testing.T) {
 		{{- with $.Auth.APIKey.EnvName }}
 		t.Setenv({{printf "%q" . }}, "**************************************************")
 		{{end}}
+		{{- range $.Auth.Optional }}{{ with .EnvName }}
+		t.Setenv({{printf "%q" . }}, "")
+		{{end}}{{end}}
 		{{- with $.APIUser }}
 		t.Setenv({{printf "%q" .EnvName }}, {{ or .Example `"00000000-0000-0000-0000-000000000000"` }})
 		{{end}}
@@ -576,6 +582,9 @@ func TestClient_Interactions(t *testing.T) {
 	{{- with $.Auth.APIKey.EnvName }}
 	t.Setenv({{printf "%q" . }}, "**************************************************")
 	{{end}}
+	{{- range $.Auth.Optional }}{{ with .EnvName }}
+	t.Setenv({{printf "%q" . }}, "")
+	{{end}}{{end}}
 	{{- with $.APIUser }}
 	t.Setenv({{printf "%q" .EnvName }}, {{ or .Example `"00000000-0000-0000-0000-000000000000"` }})
 	{{end}}

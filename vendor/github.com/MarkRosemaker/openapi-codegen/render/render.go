@@ -78,6 +78,11 @@ func FilesFromFS(fsys fs.FS, doc *ir.Document, g config.Generate) ([]File, error
 			continue
 		}
 
+		if outName == config.FakeClient {
+			pkg := doc.PackageName + "test"
+			outName = filepath.Join(pkg, "client.gen.go")
+		}
+
 		files = append(files, File{Name: outName, Content: rendered})
 	}
 
@@ -102,7 +107,12 @@ func RenderTemplate(tmplName, tmplContent string, doc *ir.Document) ([]byte, err
 	}
 
 	// the imports the code uses, from a fixed table, rather than goimports' guesses from what it finds installed
-	processed, err := writeImports(tmplName, buf.Bytes())
+	var own map[string]string
+	if doc != nil && doc.ImportPath != "" {
+		own = map[string]string{doc.PackageName: doc.ImportPath}
+	}
+
+	processed, err := writeImports(tmplName, buf.Bytes(), own)
 	if err != nil {
 		return buf.Bytes(), fmt.Errorf("imports: %w\n---\n%s", err, buf.String())
 	}

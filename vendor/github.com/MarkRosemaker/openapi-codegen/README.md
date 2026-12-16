@@ -49,6 +49,15 @@ rest of the family before generating anything:
 - **client** — typed HTTP client with per-operation methods
 - **server** — `http.Handler`-based server scaffold. Once a status is sent, a body
   that cannot be written, as when the client has left, is logged and the status stands.
+  An operation that returns a `server.Reply` answers with its status and body as
+  they are, as a fake of another API answers with that API's own error.
+- **fake** — with `-fake`, a fake of the API for tests, so that code calling it is
+  tested without mocking the client: `UnimplementedService` answers every
+  operation with 501, and a fake embeds it and implements only what a test calls.
+  `<package>test.NewClient(t, fake)` serves it on an `httptest` server and
+  returns the real client calling it, with made-up credentials. Each test has
+  its own server, so tests run in parallel. The package `<package>test` imports
+  the generated one by the path `go.mod` gives it.
 - **tests** — round-trip and cassette-backed tests, generated from recorded traffic.
   The replay test plays every recorded call back with `cassette.Replay` from
   [cassette](https://github.com/MarkRosemaker/cassette), in order, with its method, URL (its query in any order),
@@ -252,6 +261,11 @@ How the specification maps onto Go:
   scheme's `x-env-name` names the variable instead, and its `x-default` is a key
   the client sends where neither gives one, for a key that is no secret, such as
   LeetCode's CSRF token for a call without a session.
+  Of several `apiKey` schemes, the one every requirement of `security` lists
+  is the API key, and each other is an optional key, such as LeetCode's session
+  cookie: read from `{TITLE}_{SCHEME}` or its `x-env-name`, or given with
+  `With{Scheme}`, and sent beside the API key only where it is set. Its replay
+  tests clear its variable, so they send it as the recordings did: not at all.
   A required `X-Api-User` header parameter, the user a key belongs to, as for
   Habitica, is read from `{TITLE}_USER_ID`, or the variable its `x-env-name`
   names, or given with `WithAPIUser`, and `NewClient` fails without one.
@@ -377,6 +391,7 @@ them, such as an enum, and client tests whenever a client is.
 | `-client` | `false` | Generate `client.gen.go` and `client.gen_test.go` |
 | `-server` | `false` | Generate `server.gen.go` |
 | `-js` | `false` | Generate `api.js` |
+| `-fake` | `false` | Generate a fake of the API for tests: `server.gen.go`, `fake.gen.go` and the package `<package>test` |
 | `-debug` | `false` | Generate the client in debug mode, see [Debug mode](#features) |
 
 It can also be used as a library:

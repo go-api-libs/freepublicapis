@@ -16,11 +16,13 @@ type Document struct {
 	Debug bool `json:"debug,omitzero"`
 	// enums tells what each type holds of an enum, see [Document.UnknownEnum].
 	enums       *enums
-	Title       string   `json:"title,omitzero"`
-	Production  bool     `json:"production,omitzero"`
-	PackageName string   `json:"packageName,omitzero"`
-	BaseURL     URLParts `json:"baseURL,omitzero"`
-	UserAgent   string   `json:"userAgent,omitzero"`
+	Title       string `json:"title,omitzero"`
+	Production  bool   `json:"production,omitzero"`
+	PackageName string `json:"packageName,omitzero"`
+	// ImportPath is the generated package's import path, which the package <package>test of a fake imports.
+	ImportPath string   `json:"-"`
+	BaseURL    URLParts `json:"baseURL,omitzero"`
+	UserAgent  string   `json:"userAgent,omitzero"`
 	// UserAgentParam is the required User-Agent header the operations declare, if any: the client then reads the agent
 	// from its environment variable, takes one by WithUserAgent, and requires it, as an API that refuses a request whose
 	// agent names no contact needs one from the caller.
@@ -799,6 +801,8 @@ type Auth struct {
 	Bearer Bearer `json:"bearer,omitzero"`
 	Basic  Basic  `json:"basic,omitzero"`
 	APIKey APIKey `json:"apiKey,omitzero"`
+	// Optional are the other apiKey schemes' keys, which a call sends only where they are set, as a session cookie.
+	Optional []APIKey `json:"optional,omitzero"`
 	// Default is the scheme operations use unless they name their own, so the client requires its credential.
 	Default AuthScheme `json:"default,omitzero"`
 }
@@ -835,6 +839,9 @@ type APIKey struct {
 	// x-default says: a key that is no secret, such as LeetCode's CSRF token for a call without a session, so a
 	// caller need not set one.
 	Default string `json:"default,omitzero"`
+	// Field is an optional key's client field, as session, and Option the [ClientOption] that sets it, as WithSession.
+	Field  string `json:"field,omitzero"`
+	Option string `json:"option,omitzero"`
 }
 
 // BaseURLExpr returns the Go expression for the URL an operation builds its
@@ -886,4 +893,9 @@ func (doc Document) NeedsJSONHelpers() bool {
 	return slices.ContainsFunc(doc.Schemas, func(s Schema) bool {
 		return s.Kind == SchemaKindUnion || s.AllOfUnion != nil && s.Unimplemented == "" || s.MemberDecoder || s.Tagged != nil
 	})
+}
+
+// FakeBasePath is the path of the base URL without its trailing slash, under which a fake's server answers.
+func (doc Document) FakeBasePath() string {
+	return strings.TrimSuffix(doc.BaseURL.Path, "/")
 }

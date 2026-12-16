@@ -73,6 +73,12 @@ func Generate(cfg Config) error {
 		return fmt.Errorf("build IR: %w", err)
 	}
 
+	if cfg.Fake && cfg.ImportPath == "" {
+		return errors.New("ImportPath is required for a fake")
+	}
+
+	irDoc.ImportPath = cfg.ImportPath
+
 	if len(cfg.Interactions) > 0 {
 		if err := matchInteractions(irDoc, cfg.Interactions); err != nil {
 			return fmt.Errorf("matching interactions: %w", err)
@@ -85,6 +91,12 @@ func Generate(cfg Config) error {
 	}
 
 	for _, f := range files {
+		if dir := filepath.Dir(f.Name); dir != "." {
+			if err := cfg.OutputFs.MkdirAll(dir, 0o755); err != nil {
+				return fmt.Errorf("mkdir %s: %w", dir, err)
+			}
+		}
+
 		if err := afero.WriteFile(cfg.OutputFs, f.Name, f.Content, 0o644); err != nil {
 			return fmt.Errorf("write %s: %w", f.Name, err)
 		}

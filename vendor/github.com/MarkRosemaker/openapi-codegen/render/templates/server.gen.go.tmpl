@@ -50,21 +50,7 @@ func RegisterService(svc Service, mux *http.ServeMux, pathPrefix string) {
 {{- else -}}
 		; err != nil {
 {{- end -}}
-			sErr, ok := errors.AsType[*server.Error](err)
-			if !ok {
-				l.ErrorContext(ctx, "Internal Server Error", slog.String("error", err.Error()))
-				http.Error(w, "Internal Server Error", http.StatusInternalServerError)
-				return
-			}
-
-			l.DebugContext(ctx, "graceful error", slog.String("error", err.Error()))
-
-			w.Header().Set("Content-Type", "application/json")
-			w.WriteHeader(sErr.Code)
-
-			if err := json.MarshalWrite(w, err); err != nil {
-				l.ErrorContext(ctx, "marshal error", slog.String("error", err.Error()))
-			}
+			writeError(ctx, l, w, err)
 			return
 		}
 
@@ -176,6 +162,46 @@ const formMemory = 32 << 20
 
 {{ .ReadForm }}
 {{- end }}{{ end }}
+{{- end }}
+{{- if .Operations }}
+
+// writeError answers with err: a [server.Reply] as it is, a [server.Error] with its code and itself as JSON, and any
+// other as 500 Internal Server Error, which says nothing of the error.
+func writeError(ctx context.Context, l *slog.Logger, w http.ResponseWriter, err error) {
+	if r, ok := errors.AsType[*server.Reply](err); ok {
+		l.DebugContext(ctx, "reply", slog.String("error", err.Error()))
+
+		if r.Body == nil {
+			w.WriteHeader(r.Code)
+			return
+		}
+
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(r.Code)
+
+		if err := json.MarshalWrite(w, r.Body, {{ if $.HasWriteOnly }}jsonOptsResponse{{ else }}jsonOpts{{ end }}); err != nil {
+			l.ErrorContext(ctx, "marshal error", slog.String("error", err.Error()))
+		}
+
+		return
+	}
+
+	sErr, ok := errors.AsType[*server.Error](err)
+	if !ok {
+		l.ErrorContext(ctx, "Internal Server Error", slog.String("error", err.Error()))
+		http.Error(w, "Internal Server Error", http.StatusInternalServerError)
+		return
+	}
+
+	l.DebugContext(ctx, "graceful error", slog.String("error", err.Error()))
+
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(sErr.Code)
+
+	if err := json.MarshalWrite(w, err); err != nil {
+		l.ErrorContext(ctx, "marshal error", slog.String("error", err.Error()))
+	}
+}
 {{- end }}
 {{- if .JoinsQuery }}
 

@@ -8,6 +8,7 @@ import (
 	"io"
 	"log"
 	"os"
+	"path"
 	"path/filepath"
 	"regexp"
 	"strconv"
@@ -49,6 +50,7 @@ func run(args []string, wd string, stderr io.Writer) error {
 	fs.BoolVar(&cfg.Client, "client", false, "generate client.gen.go and client.gen_test.go")
 	fs.BoolVar(&cfg.Server, "server", false, "generate server.gen.go")
 	fs.BoolVar(&cfg.JS, "js", false, "generate api.js")
+	fs.BoolVar(&cfg.Fake, "fake", false, "generate a fake of the API for tests: server.gen.go, fake.gen.go and the package <package>test")
 	fs.BoolVar(&cfg.Debug, "debug", false, "generate client in debug mode")
 
 	if err := fs.Parse(args); err != nil {
@@ -64,7 +66,13 @@ func run(args []string, wd string, stderr io.Writer) error {
 		return errors.New("either -client, -server, or -js are required")
 	}
 
-	cfg.Types = cfg.Client || cfg.Server
+	if cfg.Fake {
+		if cfg.ImportPath, err = importPath(wd, cfg.OutputDir); err != nil {
+			return err
+		}
+	}
+
+	cfg.Types = cfg.Client || cfg.Server || cfg.Fake
 	cfg.ClientTest = cfg.Client
 
 	if err := codegen.Generate(cfg); err != nil {
@@ -101,6 +109,21 @@ func defaultPackage(wd string) (string, error) {
 	}
 
 	return strings.ReplaceAll(strings.ToLower(name), "-", ""), nil
+}
+
+// importPath is the import path of the package in dir, below the module whose go.mod is in wd.
+func importPath(wd, dir string) (string, error) {
+	b, err := os.ReadFile(filepath.Join(wd, "go.mod"))
+	if err != nil {
+		return "", fmt.Errorf("a fake imports the package it fakes, by the module go.mod names: %w", err)
+	}
+
+	module := modulePath(b)
+	if module == "" {
+		return "", errors.New("go.mod names no module")
+	}
+
+	return path.Join(module, filepath.ToSlash(dir)), nil
 }
 
 // modulePath is the path go.mod's module directive names, or "" where it names none.

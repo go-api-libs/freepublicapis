@@ -66,7 +66,7 @@ func FromDocument(doc *openapi.Document, packageName, userAgent string, producti
 		return nil, fmt.Errorf("components.schemas: %w", err)
 	}
 
-	auth, schemes := fromSecurity(doc.Components.SecuritySchemes, doc.Info.Title)
+	auth, schemes := fromSecurity(doc.Components.SecuritySchemes, doc.Security, doc.Info.Title)
 	auth.Default = defaultAuth(doc.Security, schemes, auth)
 
 	globalParamsMap, err := getGlobalParams(doc.Paths, doc.Info.Title)
@@ -244,23 +244,23 @@ func fromPaths(paths openapi.Paths, docSecurity openapi.SecurityRequirements, de
 // A scheme's name field only means anything for type apiKey, where it names
 // the header, so an http scheme usually leaves it empty. Falling back
 // to the title matches how an API key parameter gets its own variable.
-func fromSecurity(schemes openapi.SecuritySchemes, apiTitle string) (Auth, map[openapi.SecuritySchemeName]AuthScheme) {
+//
+// Of several apiKey schemes, the one every requirement of security lists is
+// the API key; the others are optional keys, as a session cookie that only
+// a logged-in user has.
+func fromSecurity(schemes openapi.SecuritySchemes, security openapi.SecurityRequirements, apiTitle string) (Auth, map[openapi.SecuritySchemeName]AuthScheme) {
 	s := Auth{}
 	byName := map[openapi.SecuritySchemeName]AuthScheme{}
+	keys := map[openapi.SecuritySchemeName]APIKey{}
 
 	for name, sec := range schemes {
 		v := sec.Value
 		if v.Type == openapi.SecuritySchemeTypeAPIKey {
 			byName[name] = AuthAPIKey
-			s.APIKey = APIKey{In: string(v.In), Name: v.Name, Default: extString(v.Extensions, "x-default")}
-
-			if apiTitle != "" {
-				s.APIKey.EnvName = strcase.ToSNAKE(apiTitle + "_KEY")
-			}
-
-			// the scheme's own name for it, where the title's would mislead, as LEET_CODE_API_KEY for a CSRF token
-			if env := extString(v.Extensions, "x-env-name"); env != "" {
-				s.APIKey.EnvName = env
+			// the scheme's own name for its variable, where the title's would mislead, as LEET_CODE_API_KEY for a CSRF token
+			keys[name] = APIKey{
+				In: string(v.In), Name: v.Name, Default: extString(v.Extensions, "x-default"),
+				EnvName: extString(v.Extensions, "x-env-name"),
 			}
 
 			continue
@@ -288,7 +288,51 @@ func fromSecurity(schemes openapi.SecuritySchemes, apiTitle string) (Auth, map[o
 		}
 	}
 
+	primary := primaryKey(keys, security)
+
+	for _, name := range slices.Sorted(maps.Keys(keys)) {
+		k := keys[name]
+
+		if name == primary {
+			if k.EnvName == "" && apiTitle != "" {
+				k.EnvName = strcase.ToSNAKE(apiTitle + "_KEY")
+			}
+
+			s.APIKey = k
+
+			continue
+		}
+
+		k.Field, k.Option = strcase.ToCamel(string(name)), "With"+strcase.ToPascal(string(name))
+		if k.EnvName == "" && apiTitle != "" {
+			k.EnvName = strcase.ToSNAKE(apiTitle + "_" + string(name))
+		}
+
+		s.Optional = append(s.Optional, k)
+	}
+
 	return s, byName
+}
+
+// primaryKey is the apiKey scheme every requirement of security lists, but the empty one, or else the first by name.
+func primaryKey(keys map[openapi.SecuritySchemeName]APIKey, security openapi.SecurityRequirements) openapi.SecuritySchemeName {
+	names := slices.Sorted(maps.Keys(keys))
+
+	for _, name := range names {
+		if len(security) > 0 && !slices.ContainsFunc(security, func(r openapi.SecurityRequirement) bool {
+			_, ok := r[name]
+
+			return len(r) > 0 && !ok
+		}) {
+			return name
+		}
+	}
+
+	if len(names) == 0 {
+		return ""
+	}
+
+	return names[0]
 }
 
 // extString is the string the extension name of ext holds, or "".
