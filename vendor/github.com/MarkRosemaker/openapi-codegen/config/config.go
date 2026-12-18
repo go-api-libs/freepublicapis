@@ -1,8 +1,12 @@
 // Package config holds the settings that choose which files openapi-codegen generates.
 package config
 
-// FakeClient is the template of the package <package>test, the client of a fake: rendered as client.gen.go there.
-const FakeClient = "fakeclient.gen.go"
+// FakeClient and FakeClientTest are the templates of the package <package>test, the client of a fake and its test:
+// rendered as client.gen.go and client.gen_test.go there.
+const (
+	FakeClient     = "fakeclient.gen.go"
+	FakeClientTest = "fakeclient.gen_test.go"
+)
 
 // Generate selects the files a run writes.
 type Generate struct {
@@ -48,7 +52,7 @@ func (g Generate) ShouldGenerate(f string) bool {
 		return g.ClientTest
 	case "server.gen.go":
 		return g.Server || g.Fake
-	case "fake.gen.go", FakeClient:
+	case "fake.gen.go", "fake.gen_test.go", FakeClient, FakeClientTest:
 		return g.Fake
 	case "api.js":
 		return g.JS

@@ -12,8 +12,8 @@
 		"rest-api",
 		"swagger"
 	],
-	"coverage": 91.7,
-	"devtoolVersion": "v0.0.0-20261216201131-cf72725ccc08",
+	"coverage": 91.8,
+	"devtoolVersion": "v0.0.0-20261218005734-74d8a557d7c8",
 	"kind": "cli",
 	"tools": {
 		"golangci-lint": "v2.16.0",

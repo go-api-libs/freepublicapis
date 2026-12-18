@@ -58,6 +58,13 @@ rest of the family before generating anything:
   returns the real client calling it, with made-up credentials. Each test has
   its own server, so tests run in parallel. The package `<package>test` imports
   the generated one by the path `go.mod` gives it.
+  Its generated tests call every operation it can through the server: against
+  `UnimplementedService`, which must answer 501, and against a fake answering
+  each with a value of its success, which the server encodes and the client
+  decodes. Routes an `http.ServeMux` refuses together, each with a literal where
+  the other has a parameter, are served through one pattern, the most specific
+  route first. An optional request body the client leaves out reaches the
+  service as nil.
 - **tests** — round-trip and cassette-backed tests, generated from recorded traffic.
   The replay test plays every recorded call back with `cassette.Replay` from
   [cassette](https://github.com/MarkRosemaker/cassette), in order, with its method, URL (its query in any order),

@@ -78,9 +78,11 @@ func FilesFromFS(fsys fs.FS, doc *ir.Document, g config.Generate) ([]File, error
 			continue
 		}
 
-		if outName == config.FakeClient {
-			pkg := doc.PackageName + "test"
-			outName = filepath.Join(pkg, "client.gen.go")
+		switch outName {
+		case config.FakeClient:
+			outName = filepath.Join(doc.PackageName+"test", "client.gen.go")
+		case config.FakeClientTest:
+			outName = filepath.Join(doc.PackageName+"test", "client.gen_test.go")
 		}
 
 		files = append(files, File{Name: outName, Content: rendered})

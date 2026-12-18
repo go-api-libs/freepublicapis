@@ -13,12 +13,16 @@ type Service interface {
 // RegisterService registers a [Service] with an [*http.ServeMux].
 // Optionally, a path prefix may be provided.
 func RegisterService(svc Service, mux *http.ServeMux, pathPrefix string) {
+{{- if .RouteGroups }}
+	// the handlers of the operations whose patterns the mux refuses together, served by dispatch
+	grouped := map[string]http.HandlerFunc{}
+{{ end }}
 {{range .Operations}}{{$op := .}}{{$successCode := "http.StatusOK"}}{{$successContentType := "application/json"}}{{range .Responses}}{{if .IsSuccess}}{{$successCode = .GoConstant}}{{$successContentType = .ContentType}}{{end}}{{end}}
 	{
 	path := fmt.Sprintf("%s%s", pathPrefix, {{ .ServePattern | printf "%q" }})
 	l := slog.Default().With(slog.String("method", "{{ .Method }}"), slog.String("path", path), slog.String("function", {{.Name | printf "%q" }}))
 
-	mux.HandleFunc(fmt.Sprintf("{{ .Method }} %s", path), func(w http.ResponseWriter, r *http.Request) {
+	handle := func(w http.ResponseWriter, r *http.Request) {
 		ctx := r.Context()
 		l.DebugContext(ctx, "called")
 {{ with .ParseArgsFunc }}
@@ -33,7 +37,7 @@ func RegisterService(svc Service, mux *http.ServeMux, pathPrefix string) {
 		{{ .GoName }} := {{ .ParsePath }}
 {{- end }}
 {{ end -}}
-{{- if .RequestBody}}
+{{- if .RequestBody}}{{ if .RequestBody.Required }}
 		var body {{.RequestBody.TypeName}}
 		if err := {{ if .RequestBody.Form }}read{{ .Name }}Form(r, &body){{ else }}json.UnmarshalRead(r.Body, &body, jsonOpts){{ end }}; err != nil {
 			msg := err.Error()
@@ -41,10 +45,22 @@ func RegisterService(svc Service, mux *http.ServeMux, pathPrefix string) {
 			http.Error(w, msg, http.StatusBadRequest)
 			return
 		}
-{{- end }}
+{{- else }}
+		// the body is optional: a request without one passes none
+		var body *{{.RequestBody.TypeName}}
+		if r.ContentLength != 0 {
+			body = new({{.RequestBody.TypeName}})
+			if err := {{ if .RequestBody.Form }}read{{ .Name }}Form(r, body){{ else }}json.UnmarshalRead(r.Body, body, jsonOpts){{ end }}; err != nil {
+				msg := err.Error()
+				l.DebugContext(ctx, "Bad Request", slog.String("msg", msg))
+				http.Error(w, msg, http.StatusBadRequest)
+				return
+			}
+		}
+{{- end }}{{- end }}
 
 {{ if .SuccessReturn }}res, {{ else }}if {{ end -}}
-		err := svc.{{.Name}}(ctx{{range .PathParams}}, {{.GoName}}{{end}}{{if .QueryParams}}, {{ if not .ParamsInStruct.Required }}&{{ end }}params{{end}}{{if .RequestBody}}, {{if not .RequestBody.Required}}&{{end}}body{{end}})
+		err := svc.{{.Name}}(ctx{{range .PathParams}}, {{.GoName}}{{end}}{{if .QueryParams}}, {{ if not .ParamsInStruct.Required }}&{{ end }}params{{end}}{{if .RequestBody}}, body{{end}})
 {{- if .SuccessReturn }}
 		if err != nil {
 {{- else -}}
@@ -146,10 +162,71 @@ func RegisterService(svc Service, mux *http.ServeMux, pathPrefix string) {
 {{- end }}
 
 		l.DebugContext(ctx, "success")
-	})
 	}
+
+{{ if $.InRouteGroup .Name }}	grouped[{{ printf "%q" .Name }}] = handle
+{{ else }}	mux.HandleFunc(fmt.Sprintf("{{ .Method }} %s", path), handle)
+{{ end }}	}
 {{end}}
+{{- range .RouteGroups }}
+
+	mux.HandleFunc(fmt.Sprintf("{{ .Method }} %s%s", pathPrefix, {{ printf "%q" .Pattern }}), dispatch(pathPrefix, []route{
+		{{- range .Routes }}
+		{segments: {{ .SegmentsLiteral }}, handle: grouped[{{ printf "%q" .Operation }}]},
+		{{- end }}
+	}))
+{{- end }}
 }
+{{- if .RouteGroups }}
+
+// route is an operation of a group whose patterns an [http.ServeMux] refuses together, and the segments of its path:
+// a literal, or a wildcard in braces.
+type route struct {
+	segments []string
+	handle   http.HandlerFunc
+}
+
+// dispatch serves a request with the first of routes its path matches, the most specific first, with the route's
+// wildcards set as path values, and answers Not Found where none does.
+func dispatch(prefix string, routes []route) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		parts := strings.Split(strings.Trim(strings.TrimPrefix(r.URL.Path, prefix), "/"), "/")
+
+		for _, rt := range routes {
+			if !matches(rt.segments, parts) {
+				continue
+			}
+
+			for i, s := range rt.segments {
+				if name, ok := strings.CutPrefix(s, "{"); ok {
+					r.SetPathValue(strings.TrimSuffix(name, "}"), parts[i])
+				}
+			}
+
+			rt.handle(w, r)
+
+			return
+		}
+
+		http.NotFound(w, r)
+	}
+}
+
+// matches reports whether parts, the segments of a path, are those segments: each literal the same.
+func matches(segments, parts []string) bool {
+	if len(segments) != len(parts) {
+		return false
+	}
+
+	for i, s := range segments {
+		if !strings.HasPrefix(s, "{") && s != parts[i] {
+			return false
+		}
+	}
+
+	return true
+}
+{{- end }}
 {{- range .Operations }}{{ if .ParseArgsFunc }}
 
 {{ .ParseArgs }}
