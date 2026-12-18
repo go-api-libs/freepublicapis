@@ -159,7 +159,9 @@ How the specification maps onto Go:
 - **Debug mode** — with `-debug`, a client given `WithDebug` records each
   response it fails to decode to `api/interactions.json`, or `WithDebugFile`'s
   path, for `openapi-enrich` to learn from: masked, right away, and once,
-  however often the same call fails. It then decodes it again without rejecting
+  however often the same call fails. A path parameter named as a credential
+  cassette masks, such as `session_id`, is masked in the path too, where
+  cassette would not find it by itself. It then decodes it again without rejecting
   members the specification
   does not know. Only if that fails too does the call fail, so a response that
   merely holds more than the specification says still reaches the caller.

@@ -475,7 +475,7 @@ func (c *Client) {{.Name}}(ctx context.Context{{range .PathParams}}, {{.GoName}}
 {{- end }}{{- end}}
 
 	{{ if $.Debug -}}
-	rsp, ia, err := c.do(req)
+	rsp, ia, err := c.do(req{{ range .CredentialPathParams }}, {{ .FormatExpr }}{{ end }})
 	{{- else -}}
 	rsp, err := c.cli.Do(req)
 	{{- end }}
@@ -793,7 +793,12 @@ func escapeReserved(s string) string {
 
 // do sends req and, in debug mode, records the call: to add it to the debug file right away with [WithRecording], or
 // for [Client.keep] to add should the client not decode the response.
+{{- if .HasCredentialPath }}
+// credentials are the values of the path parameters named as a credential, which it masks in the path it records.
+func (c *Client) do(req *http.Request, credentials ...string) (*http.Response, *cassette.Interaction, error) {
+{{- else }}
 func (c *Client) do(req *http.Request) (*http.Response, *cassette.Interaction, error) {
+{{- end }}
 	if !c.debug {
 		rsp, err := c.cli.Do(req)
 		return rsp, nil, err
@@ -816,6 +821,11 @@ func (c *Client) do(req *http.Request) (*http.Response, *cassette.Interaction, e
 	}
 
 	ia := &cassette.Interaction{Request: recReq, Response: recRsp}
+	{{- if .HasCredentialPath }}
+
+	// masked now, as cassette finds no credential in a path by itself
+	ia.Mask(cassette.MaskValues(credentials...))
+	{{- end }}
 	{{- with .Auth.APIKey.Name }}{{ if ne $.Auth.APIKey.In "cookie" }}
 
 	// masked now, as the key the specification names is no credential cassette knows, so nothing writes it

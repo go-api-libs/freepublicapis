@@ -1,6 +1,11 @@
 package ir
 
-import "github.com/MarkRosemaker/openapi"
+import (
+	"slices"
+
+	"github.com/MarkRosemaker/cassette"
+	"github.com/MarkRosemaker/openapi"
+)
 
 // narrowUnspecified makes every value doc leaves open an object of no members: the empty schema, an array's missing
 // items and a free-form object's values. Each then decodes into struct{} instead of any, so that a client generated
@@ -129,4 +134,23 @@ func isOpenBut(s *openapi.Schema) bool {
 	c.Not = nil
 
 	return isOpen(&c)
+}
+
+// CredentialPathParams are the path parameters named as a credential cassette masks, such as a session_id, which a
+// client in debug mode has masked in the path it records, as cassette finds none in a path by itself.
+func (op Operation) CredentialPathParams() Params {
+	var ps Params
+
+	for _, p := range op.PathParams {
+		if p.Value == "" && cassette.RedactsBodyKey(p.JSONName) {
+			ps = append(ps, p)
+		}
+	}
+
+	return ps
+}
+
+// HasCredentialPath reports whether an operation has a path parameter named as a credential.
+func (doc Document) HasCredentialPath() bool {
+	return slices.ContainsFunc(doc.Operations, func(op Operation) bool { return len(op.CredentialPathParams()) > 0 })
 }
