@@ -126,19 +126,37 @@ generated. Your own rules go below that block, where they win — in a
 - Credentials come from the environment variable the library reads, which
   `NewClient`'s documentation names. `NewClient` fails without them, so
   there is nothing to check here.
-- Test code that calls an API against the library's fake, the package
-  `<library>test` beside its client, never against the real API and never
-  with a mock of the client. Give the code under test the client
-  `<library>test.NewClient(t, fake)` returns: the library's real client,
-  calling a server of the test's own. The fake is a type that embeds
-  `<library>.UnimplementedService` and implements only the operations the
-  test calls, with the library's own types; any other answers 501. To answer
-  as the API does when it refuses, an operation returns
-  `&server.Reply{Code: 404, Body: <library>.Error{...}}`, from
-  `github.com/go-api-libs/api/server`, and the client returns the API's
-  error as it would. Each test has its own server, so tests run in parallel.
-  Production code takes the client, not an interface; a test passes no
-  other option and sets no environment variable.
+- Production code takes the library's `*Client`, not an interface of your
+  own, so a test can hand it one.
+
+### Testing a call
+
+Test code that calls an API against the library's fake, never against the
+real API and never with a mock of the client. Every library generates one:
+the package `<library>test` beside its client. The test gets the library's
+real client, calling a server of the test's own, so what it sends and what
+it decodes are tested too. Each test has its own server, so tests run in
+parallel, and none passes an option or sets an environment variable.
+
+```go
+// fake answers the operations the test calls; any other answers 501.
+type fake struct{ notion.UnimplementedService }
+
+func (fake) PatchPage(_ context.Context, id notion.ID, _ *notion.PatchPageParams, body notion.PatchPage) (*notion.PageOrPartial, error) {
+	// as the API refuses: its status and its own error, which the client returns
+	return nil, &server.Reply{Code: http.StatusNotFound, Body: notion.Error{Status: 404, Code: notion.ErrorCodeObjectNotFound}}
+}
+
+func TestDeleteCard(t *testing.T) {
+	t.Parallel()
+
+	b := newBoard(notiontest.NewClient(t, fake{})) // the real client, calling the fake
+	// ...
+}
+```
+
+A fake keeps what the test checks, such as the bodies it was sent, in
+fields of its own. `server.Reply` is from `github.com/go-api-libs/api/server`.
 
 ## Reviews
 

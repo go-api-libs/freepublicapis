@@ -58,8 +58,8 @@ type masker struct {
 	// the API never returns.
 	UsernameKeys []string
 
-	// Values are literal strings redacted wherever they occur in a body,
-	// whatever key holds them. Use this for identifiers that live under keys too
+	// Values are literal strings redacted wherever they occur in a body or
+	// the URL's path, whatever key holds them. Use this for identifiers that live under keys too
 	// generic to redact wholesale — an account UUID appearing under "id",
 	// "ownerId" and "value" is caught by listing the UUID here, whereas listing
 	// those keys in BodyKeys would destroy unrelated data.
@@ -137,6 +137,12 @@ func MaskKeys(names ...string) MaskOption {
 	return func(m *masker) { m.BodyKeys = append(m.BodyKeys, names...) }
 }
 
+// MaskValues makes [AddInteraction] or [Interaction.Mask] redact the values given wherever they occur in a body or the
+// URL's path, as a session an API carries as a segment of its path, which has no name to mask it by.
+func MaskValues(values ...string) MaskOption {
+	return func(m *masker) { m.Values = append(m.Values, values...) }
+}
+
 // credentialWords are the last words of a header's name that say it carries a credential, as X-Finnhub-Token or
 // X-Goog-Api-Key do: such a header is masked whatever an API calls it.
 var credentialWords = map[string]bool{
@@ -197,6 +203,12 @@ func (ia *Interaction) mask(r rules) {
 	maskHeaders(ia.Response.Headers, r.headers)
 
 	ia.Request.URL.RawQuery = maskQuery(ia.Request.URL.RawQuery, r.keys)
+
+	if masked := replaceLiterals(ia.Request.URL.Path, r.values); masked != ia.Request.URL.Path {
+		ia.Request.URL.Path, ia.Request.URL.RawPath = masked, ""
+		// the asterisks of a masked value need no escaping, and read better without
+		ia.Request.URL.RawPath = strings.ReplaceAll(ia.Request.URL.EscapedPath(), "%2A", "*")
+	}
 
 	ia.Request.Body = maskBody(ia.Request.Body, r)
 	ia.Response.Body = maskBody(ia.Response.Body, r)
