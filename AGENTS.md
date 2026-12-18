@@ -97,14 +97,50 @@ do not have comes from a new recorded call, which takes the API key and may
 cost money, so ask for it. An interaction restored from git goes back
 exactly as it was recorded.
 
-The library also generates a fake of the API for its users' tests: the
-`<package>test` package and `fake.gen.go`, with the server they serve.
-Their own AGENTS.md says how to test with it. Nothing here tests the fake
-by hand: it is generated, and so are its tests.
-
 `.gitignore` is the exception: only the marked block at its head is
 generated. Your own rules go below that block, where they win — in a
 `.gitignore` the last matching pattern decides.
+
+## How this library is made
+
+The library is generated from what the API was seen to do. `go generate`
+turns the recordings into the specification and the specification into
+code: the `openapi-*` tools learn types, formats and examples from
+`api/interactions.json`, name and tidy the schemas, and `openapi-codegen`
+writes the package under `pkg/`:
+
+- `client.gen.go`: the `Client`, `NewClient` and its options, one method per
+  operation. `NewClient` reads the credentials from the environment
+  variables its documentation names, and fails without them.
+- `types.gen.go`: a type per schema, with what decodes and encodes it.
+- `server.gen.go`, `fake.gen.go` and the package `<package>test`: a fake of
+  the API, for the tests of the code that calls it, below.
+- `*.gen_test.go`: their tests. `client.gen_test.go` replays every
+  recorded interaction and fails on a request that differs from the one
+  recorded; `fake.gen_test.go` calls every operation through the fake.
+
+A `*.gen.go` file is never edited: what is wrong in one is fixed where it
+comes from, the specification or the `openapi-*` tool that wrote it, and
+generated again. Code by hand goes in files of its own, such as `errors.go`
+for the message of the API's error, with hand-written tests of that code
+and nothing else.
+
+A library generated in debug mode records what it cannot decode:
+`WithDebugFile(path)` writes such a response there for the library to
+learn from, and `WithRecording` adds every call to `api/interactions.json`.
+New evidence comes from a call recorded that way.
+
+### The fake
+
+Code that calls the API is tested against the fake, through the library's
+real client, never against the real API and never with a mock of the
+client. A fake embeds `UnimplementedService`, which answers every operation
+501 Not Implemented, and implements only what the test calls, with the
+library's own types. `<package>test.NewClient(t, fake)` serves it on a server
+of the test's own and returns a client calling it, with made-up
+credentials. To answer as the API does when it refuses, an operation
+returns a `server.Reply`, from `github.com/go-api-libs/api/server`, with
+the API's own error, which the client returns as it would the API's.
 
 ## Keeping the documents true
 
