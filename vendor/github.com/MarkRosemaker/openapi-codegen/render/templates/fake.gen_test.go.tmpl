@@ -111,3 +111,60 @@ func TestFake_Answered(t *testing.T) {
 	})
 	{{- end }}{{ end }}
 }
+{{- with .FakeBadRequests }}
+
+// TestFake_BadRequest sends each parameter the server parses a value it cannot read, every other one valid: the
+// server must refuse the request before the fake is asked.
+func TestFake_BadRequest(t *testing.T) {
+	mux := http.NewServeMux()
+	RegisterService(UnimplementedService{}, mux, {{ printf "%q" $.FakeBasePath }})
+	{{- range . }}
+
+	t.Run({{ printf "%q" .Name }}, func(t *testing.T) {
+		rec := httptest.NewRecorder()
+		mux.ServeHTTP(rec, httptest.NewRequest({{ printf "%q" .Method }}, {{ printf "%q" .Target }}, nil))
+
+		if rec.Code != http.StatusBadRequest {
+			t.Fatalf("got %d, want 400 Bad Request", rec.Code)
+		}
+	})
+	{{- end }}
+}
+{{- end }}
+{{- with .FakeFailing }}
+
+// failing answers {{ .Name }} with the error it holds.
+type failing struct {
+	UnimplementedService
+
+	err error
+}
+
+func (f failing) {{ .Name }}(context.Context) ({{ if .SuccessReturn }}{{ .SuccessReturn.Nilable }}, {{ end }}error) {
+	return {{ if .SuccessReturn }}nil, {{ end }}f.err
+}
+
+// TestFake_Errors checks how the server writes what an operation fails with: a server.Reply as it is, with its body or
+// none, a server.Error with its code, and any other error as 500 Internal Server Error.
+func TestFake_Errors(t *testing.T) {
+	for _, tc := range []struct {
+		err  error
+		want int
+	}{
+		{&server.Reply{Code: http.StatusTeapot}, http.StatusTeapot},
+		{&server.Reply{Code: http.StatusConflict, Body: map[string]string{"reason": "busy"}}, http.StatusConflict},
+		{server.NewError(http.StatusForbidden, errors.New("not yours")), http.StatusForbidden},
+		{errors.New("broken"), http.StatusInternalServerError},
+	} {
+		mux := http.NewServeMux()
+		RegisterService(failing{err: tc.err}, mux, {{ printf "%q" $.FakeBasePath }})
+
+		rec := httptest.NewRecorder()
+		mux.ServeHTTP(rec, httptest.NewRequest({{ printf "%q" .Method }}, {{ printf "%q" (print $.FakeBasePath .PathTemplate) }}, nil))
+
+		if rec.Code != tc.want {
+			t.Errorf("%v: got %d, want %d", tc.err, rec.Code, tc.want)
+		}
+	}
+}
+{{- end }}

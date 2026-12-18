@@ -58,10 +58,13 @@ rest of the family before generating anything:
   returns the real client calling it, with made-up credentials. Each test has
   its own server, so tests run in parallel. The package `<package>test` imports
   the generated one by the path `go.mod` gives it.
-  Its generated tests call every operation it can through the server: against
-  `UnimplementedService`, which must answer 501, and against a fake answering
-  each with a value of its success, which the server encodes and the client
-  decodes. Routes an `http.ServeMux` refuses together, each with a literal where
+  Its generated tests call every operation it can through the server, with a
+  sample of each parameter: against `UnimplementedService`, which must answer
+  501, and against a fake answering each with a value of its success, which the
+  server encodes and the client decodes. They send each parameter the server
+  parses a value it cannot read, which it must refuse with 400, and check how it
+  writes an error: a `server.Reply` as it is, a `server.Error` with its code,
+  and any other as 500. Routes an `http.ServeMux` refuses together, each with a literal where
   the other has a parameter, are served through one pattern, the most specific
   route first. An optional request body the client leaves out reaches the
   service as nil.
