@@ -13,7 +13,7 @@
 		"openapi3"
 	],
 	"coverage": 37.7,
-	"devtoolVersion": "v0.0.0-20261216223906-c0904a5ed074",
+	"devtoolVersion": "v0.0.0-20261218005734-74d8a557d7c8",
 	"kind": "apilib",
 	"tools": {
 		"golangci-lint": "v2.16.0",
