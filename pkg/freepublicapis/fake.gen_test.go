@@ -13,6 +13,7 @@ import (
 	"testing"
 
 	"github.com/go-api-libs/api"
+	"github.com/go-api-libs/api/server"
 )
 
 // TestFake_Unimplemented calls each operation through the server of a fake that implements none: the server must read
@@ -52,7 +53,7 @@ func TestFake_Unimplemented(t *testing.T) {
 	})
 
 	t.Run("ListAPIs", func(t *testing.T) {
-		_, err := c.ListAPIs(t.Context(), nil)
+		_, err := c.ListAPIs(t.Context(), &ListAPIsParams{Limit: 1, Sort: SortBest})
 		if e, ok := errors.AsType[*api.Error](err); !ok || e.StatusCode() != http.StatusNotImplemented {
 			t.Fatalf("got %v, want 501 Not Implemented", err)
 		}
@@ -109,8 +110,68 @@ func TestFake_Answered(t *testing.T) {
 	})
 
 	t.Run("ListAPIs", func(t *testing.T) {
-		if _, err := c.ListAPIs(t.Context(), nil); err != nil {
+		if _, err := c.ListAPIs(t.Context(), &ListAPIsParams{Limit: 1, Sort: SortBest}); err != nil {
 			t.Fatal(err)
 		}
 	})
+}
+
+// TestFake_BadRequest sends each parameter the server parses a value it cannot read, every other one valid: the
+// server must refuse the request before the fake is asked.
+func TestFake_BadRequest(t *testing.T) {
+	mux := http.NewServeMux()
+	RegisterService(UnimplementedService{}, mux, "/api")
+
+	t.Run("GetAPI/id", func(t *testing.T) {
+		rec := httptest.NewRecorder()
+		mux.ServeHTTP(rec, httptest.NewRequest("GET", "/api/apis/x", nil))
+
+		if rec.Code != http.StatusBadRequest {
+			t.Fatalf("got %d, want 400 Bad Request", rec.Code)
+		}
+	})
+
+	t.Run("ListAPIs/limit", func(t *testing.T) {
+		rec := httptest.NewRecorder()
+		mux.ServeHTTP(rec, httptest.NewRequest("GET", "/api/apis?limit=x", nil))
+
+		if rec.Code != http.StatusBadRequest {
+			t.Fatalf("got %d, want 400 Bad Request", rec.Code)
+		}
+	})
+}
+
+// failing answers GetRandomAPI with the error it holds.
+type failing struct {
+	UnimplementedService
+
+	err error
+}
+
+func (f failing) GetRandomAPI(context.Context) (*API, error) {
+	return nil, f.err
+}
+
+// TestFake_Errors checks how the server writes what an operation fails with: a server.Reply as it is, with its body or
+// none, a server.Error with its code, and any other error as 500 Internal Server Error.
+func TestFake_Errors(t *testing.T) {
+	for _, tc := range []struct {
+		err  error
+		want int
+	}{
+		{&server.Reply{Code: http.StatusTeapot}, http.StatusTeapot},
+		{&server.Reply{Code: http.StatusConflict, Body: map[string]string{"reason": "busy"}}, http.StatusConflict},
+		{server.NewError(http.StatusForbidden, errors.New("not yours")), http.StatusForbidden},
+		{errors.New("broken"), http.StatusInternalServerError},
+	} {
+		mux := http.NewServeMux()
+		RegisterService(failing{err: tc.err}, mux, "/api")
+
+		rec := httptest.NewRecorder()
+		mux.ServeHTTP(rec, httptest.NewRequest("GET", "/api/random", nil))
+
+		if rec.Code != tc.want {
+			t.Errorf("%v: got %d, want %d", tc.err, rec.Code, tc.want)
+		}
+	}
 }
