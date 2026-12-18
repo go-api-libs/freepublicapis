@@ -5,7 +5,7 @@
 
 # openapi-codegen
 
-[![Go Reference](https://pkg.go.dev/badge/github.com/MarkRosemaker/openapi-codegen.svg)](https://pkg.go.dev/github.com/MarkRosemaker/openapi-codegen) ![Code Coverage](https://img.shields.io/badge/coverage-91%25-brightgreen) [![License](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](LICENSE)
+[![Go Reference](https://pkg.go.dev/badge/github.com/MarkRosemaker/openapi-codegen.svg)](https://pkg.go.dev/github.com/MarkRosemaker/openapi-codegen) ![Code Coverage](https://img.shields.io/badge/coverage-92%25-brightgreen) [![License](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](LICENSE)
 
 <h3 align="center">From API spec to Go code you'd have written yourself.</h3>
 
@@ -64,9 +64,13 @@ rest of the family before generating anything:
   server encodes and the client decodes. They send each parameter the server
   parses a value it cannot read, which it must refuse with 400, and check how it
   writes an error: a `server.Reply` as it is, a `server.Error` with its code,
-  and any other as 500. Routes an `http.ServeMux` refuses together, each with a literal where
-  the other has a parameter, are served through one pattern, the most specific
-  route first. An optional request body the client leaves out reaches the
+  and any other as 500. Routes an `http.ServeMux` refuses together, each with a
+  literal where the other has a parameter, and every route sharing a path with
+  them, are served through one pattern per method, the most specific route
+  first. A parameter beside literal text in its segment, as
+  `/quotes/{symbol}.json` or `/v{major}/items`, is matched as the whole segment
+  and read back from it: a segment without the text answers 404. Two parameters
+  in one segment fail generation. An optional request body the client leaves out reaches the
   service as nil.
 - **tests** — round-trip and cassette-backed tests, generated from recorded traffic.
   The replay test plays every recorded call back with `cassette.Replay` from

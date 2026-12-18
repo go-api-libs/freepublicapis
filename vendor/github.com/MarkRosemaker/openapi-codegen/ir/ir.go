@@ -179,18 +179,20 @@ func (op Operation) NilParamsExpr() string {
 // [Param.AllowSlashes], matches the rest of the path where it comes last, as {path...}. Elsewhere a pattern cannot hold
 // more than one segment of it.
 func (op Operation) ServePattern() string {
+	pattern := op.wholeSegments(op.PathTemplate)
+
 	for _, p := range op.PathParams {
-		if placeholder := "{" + p.JSONName + "}"; p.AllowSlashes && strings.HasSuffix(op.PathTemplate, placeholder) {
-			return strings.TrimSuffix(op.PathTemplate, placeholder) + "{" + p.JSONName + "...}"
+		if placeholder := "{" + p.JSONName + "}"; p.AllowSlashes && strings.HasSuffix(pattern, placeholder) {
+			return strings.TrimSuffix(pattern, placeholder) + "{" + p.JSONName + "...}"
 		}
 	}
 
 	// a pattern that ends in a slash would match every path below it as well
-	if op.PathTemplate != "/" && strings.HasSuffix(op.PathTemplate, "/") {
-		return op.PathTemplate + "{$}"
+	if pattern != "/" && strings.HasSuffix(pattern, "/") {
+		return pattern + "{$}"
 	}
 
-	return op.PathTemplate
+	return pattern
 }
 
 // JSPathTemplate returns the path template with {jsonName} placeholders replaced

@@ -113,6 +113,10 @@ func FromOperation(
 		return nil, err
 	}
 
+	if err := checkSegments(string(rawPath)); err != nil {
+		return nil, err
+	}
+
 	return &Operation{
 		Name:            name,
 		Description:     op.Description,
