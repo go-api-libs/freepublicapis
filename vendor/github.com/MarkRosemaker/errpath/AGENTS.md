@@ -129,6 +129,36 @@ generated. Your own rules go below that block, where they win — in a
 - Production code takes the library's `*Client`, not an interface of your
   own, so a test can hand it one.
 
+### When a call fails
+
+A library never retries or paces its calls: a call fails fast, and what to
+do about it is yours. Do not retry by default. Add a retry only where a
+failure has shown one is needed, such as a call the user waits on that the
+API turns away when busy, and keep it to what
+`github.com/go-api-libs/api` says of the error:
+
+- `api.NotSent(err)`: the request certainly never reached the API (the host
+  not found, the connection refused). Sending it again is safe, whatever it
+  does.
+- `api.RetryAfter(err)`: how long the API asked to wait, as with 429 Too
+  Many Requests or 503 Service Unavailable. Wait that long before trying
+  again, or give up if it is longer than the caller can wait.
+
+Any other failure may have come after the API acted, so retry it only where
+the call does the same however often it is sent. Bound every retry by the
+context's deadline, never by a loop of your own.
+
+```go
+if d, ok := api.RetryAfter(err); ok || api.NotSent(err) {
+	select {
+	case <-time.After(d): // zero when only NotSent holds
+		return c.ListTasks(ctx, params) // once: a second failure is the caller's
+	case <-ctx.Done():
+		return nil, err
+	}
+}
+```
+
 ### Testing a call
 
 Test code that calls an API against the library's fake, never against the
