@@ -216,7 +216,7 @@ type matcher struct {
 
 // MatchRequest returns the [Matcher] a [Recorder] uses unless told otherwise: a request matches a recording with the
 // same method, the same URL, its query parameters in any order, a masked value on either side matching any value of
-// the parameter, and the same body, compared as
+// the parameter or the path's segment, and the same body, compared as
 // JSON where both are, so that the order of members does not matter. Headers are not compared, unless
 // [CompareHeaders] says so.
 func MatchRequest(opts ...MatchOption) Matcher {
@@ -344,10 +344,13 @@ func withoutBoundary(contentType string) string {
 	return mime.FormatMediaType(mt, params)
 }
 
-// maskedAlike is got with the value of each query parameter want also has, at the same place once sorted, taken from
-// want where either value is masked: a key that a recording masks, or that a recording names in its place, as
-// TOKEN, and that a test sends masked, matches whatever stands for it on the other side.
+// maskedAlike is got with the value of each query parameter want also has, at the same place once sorted, and each
+// segment of its path, taken from want where either value is masked: a key that a recording masks, or that a
+// recording names in its place, as TOKEN, and that a test sends masked, matches whatever stands for it on the other
+// side, and so does a session masked in a path.
 func maskedAlike(got, want url.URL) url.URL {
+	got = maskedPathAlike(got, want)
+
 	gotParams, wantParams := strings.Split(got.RawQuery, "&"), strings.Split(want.RawQuery, "&")
 	if got.RawQuery == "" || len(gotParams) != len(wantParams) {
 		return got
@@ -365,6 +368,36 @@ func maskedAlike(got, want url.URL) url.URL {
 	got.RawQuery = strings.Join(gotParams, "&")
 
 	return got
+}
+
+// maskedPathAlike is got with each segment of its path taken from want's where either is masked.
+func maskedPathAlike(got, want url.URL) url.URL {
+	gotSegments, wantSegments := strings.Split(got.EscapedPath(), "/"), strings.Split(want.EscapedPath(), "/")
+	if len(gotSegments) != len(wantSegments) {
+		return got
+	}
+
+	for i, segment := range gotSegments {
+		if isMaskedSegment(segment) || isMaskedSegment(wantSegments[i]) {
+			gotSegments[i] = wantSegments[i]
+		}
+	}
+
+	escaped := strings.Join(gotSegments, "/")
+	if path, err := url.PathUnescape(escaped); err == nil {
+		got.Path, got.RawPath = path, escaped
+	}
+
+	return got
+}
+
+// isMaskedSegment reports whether the path segment s, escaped or not, is masked: one or more asterisks.
+func isMaskedSegment(s string) bool {
+	if unescaped, err := url.PathUnescape(s); err == nil {
+		s = unescaped
+	}
+
+	return !isNotMasked(s)
 }
 
 // isMaskedQuery reports whether the query value v, escaped or not, is masked: one or more asterisks.

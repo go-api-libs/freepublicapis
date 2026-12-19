@@ -50,7 +50,8 @@ on it, and offer it to its users, at no cost.
   change with the order a client happens to send them in.
 - **Keys renamed**: a masked query value, `t=****`, matches any value of that
   parameter when replayed, whichever side holds it, so a recording may name its
-  key `t=TOKEN` by hand and a test send it masked.
+  key `t=TOKEN` by hand and a test send it masked. A masked segment of a path,
+  as a session `MaskValues` masked there, matches any value of that segment.
 
 ## Usage
 
