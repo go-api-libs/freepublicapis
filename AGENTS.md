@@ -45,6 +45,10 @@ fix merged here reaches the repositories that use it without help. Don't
 bump, vendor or open a pull request elsewhere just to pass it on. Do, where
 the work in hand cannot go on without the fix.
 
+Start a new repository with `devtool new OWNER/NAME`, never by hand, as
+[devtool's guide](https://github.com/MarkRosemaker/devtool/blob/main/docs/new-repository.md)
+says.
+
 ## Committing
 
 - `make ready` passes before every commit. It regenerates what the
