@@ -276,7 +276,8 @@ How the specification maps onto Go:
   recording holds it. A scheme replaces an `X-Api-Key` header parameter. The
   scheme's `x-env-name` names the variable instead, and its `x-default` is a key
   the client sends where neither gives one, for a key that is no secret, such as
-  LeetCode's CSRF token for a call without a session.
+  LeetCode's CSRF token for a call without a session. Its `x-prefix` is written
+  before the key in its header, as GetResponse's `X-Auth-Token: api-key …`.
   Of several `apiKey` schemes, the one every requirement of `security` lists
   is the API key, and each other is an optional key, such as LeetCode's session
   cookie: read from `{TITLE}_{SCHEME}` or its `x-env-name`, or given with

@@ -115,7 +115,9 @@ generated. Your own rules go below that block, where they win — in a
   [go-api-libs](https://github.com/go-api-libs) where there is one. Where
   there is none, or none good enough, consider starting one with
   `devtool new`: it records real calls and generates the library from them,
-  with the `openapi-*` tools.
+  with the `openapi-*` tools, as
+  [devtool's guide](https://github.com/MarkRosemaker/devtool/blob/main/docs/new-api-library.md)
+  says.
 - Never hand-roll a call. Where the framework cannot do what is needed,
   improve it, in the library or in the `openapi-*` tools, rather than
   working around it here.

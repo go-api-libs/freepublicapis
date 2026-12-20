@@ -427,7 +427,7 @@ func (c *Client) {{.Name}}(ctx context.Context{{range .PathParams}}, {{.GoName}}
 {{- if eq .Auth "apiKey" }}{{ if eq $.Auth.APIKey.In "header" }}
 
 	if c.apiKey != "" {
-		req.Header.Set({{ printf "%q" $.Auth.APIKey.Name }}, c.apiKey)
+		req.Header.Set({{ printf "%q" $.Auth.APIKey.Name }}, {{ with $.Auth.APIKey.Prefix }}{{ printf "%q" . }}+{{ end }}c.apiKey)
 	}
 {{- else if eq $.Auth.APIKey.In "cookie" }}
 
@@ -438,7 +438,7 @@ func (c *Client) {{.Name}}(ctx context.Context{{range .PathParams}}, {{.GoName}}
 {{- range $.Auth.Optional }}{{ if eq .In "header" }}
 
 	if c.{{ .Field }} != "" {
-		req.Header.Set({{ printf "%q" .Name }}, c.{{ .Field }})
+		req.Header.Set({{ printf "%q" .Name }}, {{ with .Prefix }}{{ printf "%q" . }}+{{ end }}c.{{ .Field }})
 	}
 {{- else if eq .In "cookie" }}
 

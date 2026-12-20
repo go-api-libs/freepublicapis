@@ -841,6 +841,8 @@ type APIKey struct {
 	// x-default says: a key that is no secret, such as LeetCode's CSRF token for a call without a session, so a
 	// caller need not set one.
 	Default string `json:"default,omitzero"`
+	// Prefix is written before the key in its header, as the scheme's x-prefix says, as GetResponse's "api-key ".
+	Prefix string `json:"prefix,omitzero"`
 	// Field is an optional key's client field, as session, and Option the [ClientOption] that sets it, as WithSession.
 	Field  string `json:"field,omitzero"`
 	Option string `json:"option,omitzero"`

@@ -10,7 +10,7 @@
 		"vcr"
 	],
 	"coverage": 87.6,
-	"devtoolVersion": "v0.0.0-20261219032043-8e14c297d6ee",
+	"devtoolVersion": "v0.0.0-20261220000420-240b05449200",
 	"kind": "library",
 	"tools": {
 		"golangci-lint": "v2.16.0",
