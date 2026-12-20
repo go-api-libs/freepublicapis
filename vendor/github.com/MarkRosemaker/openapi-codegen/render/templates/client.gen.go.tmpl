@@ -653,7 +653,7 @@ func (c *Client) {{.Name}}(ctx context.Context{{range .PathParams}}, {{.GoName}}
 			return {{if $op.SuccessReturn}}nil, {{end}}{{ if $.Debug }}c.failed(ia, api.NewErrUnknownContentType(rsp)){{ else }}api.NewErrUnknownContentType(rsp){{ end }}
 		}
 {{- else}}
-		return {{if $op.SuccessReturn}}nil, {{end}}fmt.Errorf("{{$op.Name}}: status %s", rsp.Status)
+		return {{if $op.SuccessReturn}}nil, {{end}}api.NewErrStatusCode(rsp)
 {{- end}}
 {{- end}}
 	{{ if not .Responses.HasDefault -}}

@@ -484,10 +484,11 @@ func TestClient_Error(t *testing.T) {
 				t.Fatal(err)
 			}
 
+			var apiErr *api.Error
 			if {{if $op.SuccessReturn}}_, {{end}}err := c.{{$op.Name}}(t.Context(){{range $op.PathParams}}, {{ .ZeroVal }}{{end}}
 			{{- with $op.NilParamsExpr}}, {{ . }}{{ end -}}
-			{{if $op.RequestBody}}, {{if $op.RequestBody.Required}}{{$.MinimalLiteral $op.RequestBody.TypeName}}{{else}}nil{{end}}{{end}}); err == nil || !strings.Contains(err.Error(), "{{$op.Name}}: status") {
-				t.Fatalf("got: %v, want an error naming the status", err)
+			{{if $op.RequestBody}}, {{if $op.RequestBody.Required}}{{$.MinimalLiteral $op.RequestBody.TypeName}}{{else}}nil{{end}}{{end}}); !errors.As(err, &apiErr) || apiErr.Response.StatusCode != {{.GoConstant}} {
+				t.Fatalf("got: %v, want an api.Error holding the response", err)
 			}
 		})
 		{{- end }}

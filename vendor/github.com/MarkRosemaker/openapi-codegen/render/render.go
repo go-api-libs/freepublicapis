@@ -6,13 +6,14 @@ import (
 	"embed"
 	"fmt"
 	"io/fs"
+	"maps"
 	"path/filepath"
 	"strings"
 	"text/template"
 
+	"github.com/MarkRosemaker/codegen/source"
 	"github.com/MarkRosemaker/openapi-codegen/config"
 	"github.com/MarkRosemaker/openapi-codegen/ir"
-	gofumpt "mvdan.cc/gofumpt/format"
 )
 
 //go:embed templates/*.tmpl
@@ -91,8 +92,8 @@ func FilesFromFS(fsys fs.FS, doc *ir.Document, g config.Generate) ([]File, error
 	return files, nil
 }
 
-// RenderTemplate executes a template string against the IR document, writes the imports the result uses (see
-// [writeImports]), and formats it with gofumpt.
+// RenderTemplate executes a template string against the IR document, writes the imports the result uses from
+// [importPaths], and formats it with gofumpt, as [source.Format] does.
 func RenderTemplate(tmplName, tmplContent string, doc *ir.Document) ([]byte, error) {
 	tmpl, err := template.New(tmplName).Funcs(templateFuncs()).Parse(tmplContent)
 	if err != nil {
@@ -108,22 +109,24 @@ func RenderTemplate(tmplName, tmplContent string, doc *ir.Document) ([]byte, err
 		return nil, nil
 	}
 
-	// the imports the code uses, from a fixed table, rather than goimports' guesses from what it finds installed
-	var own map[string]string
+	// the imports the code uses, from a fixed table, rather than goimports' guesses from what it finds installed; the
+	// package <package>test of a fake imports the generated package too
+	paths := importPaths
 	if doc != nil && doc.ImportPath != "" {
-		own = map[string]string{doc.PackageName: doc.ImportPath}
+		paths = maps.Clone(importPaths)
+		paths[doc.PackageName] = doc.ImportPath
 	}
 
-	processed, err := writeImports(tmplName, buf.Bytes(), own)
-	if err != nil {
-		return buf.Bytes(), fmt.Errorf("imports: %w\n---\n%s", err, buf.String())
-	}
-
-	// gofumpt: stricter formatting on top.
-	return gofumpt.Source(processed, gofumpt.Options{
+	out, err := source.Format(tmplName, buf.Bytes(), source.Options{
+		Imports:     paths,
 		LangVersion: "go1.25",
 		ModulePath:  "github.com/MarkRosemaker/openapi-codegen",
 	})
+	if err != nil {
+		return buf.Bytes(), fmt.Errorf("%w\n---\n%s", err, buf.String())
+	}
+
+	return out, nil
 }
 
 // renderText executes a template string against the IR document without any

@@ -7,6 +7,7 @@ import (
 	"slices"
 
 	"github.com/MarkRosemaker/cassette"
+	goname "github.com/MarkRosemaker/codegen/name"
 	"github.com/MarkRosemaker/openapi"
 )
 
@@ -91,7 +92,7 @@ func answerOf(r *openapi.Response, ref *openapi.Reference, opName string) (*Answ
 
 	name := opName + "Ok"
 	if ref != nil && ref.Identifier != "" {
-		name = goPascal(path.Base(ref.Identifier))
+		name = goname.Pascal(path.Base(ref.Identifier))
 	}
 
 	return &Answer{Name: name, Description: r.Description, Variants: variants}, nil

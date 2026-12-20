@@ -8,6 +8,7 @@ import (
 	"strconv"
 	"strings"
 
+	goname "github.com/MarkRosemaker/codegen/name"
 	"github.com/MarkRosemaker/openapi"
 )
 
@@ -354,7 +355,7 @@ func taggedFields(shape *taggedShape, existing []Field) ([]Field, *Tagged, bool,
 
 		tagged.Field, tagged.Type = f.Name, f.Type
 	} else {
-		tagged.Field, tagged.Type = fieldGoName(shape.tag), "string"
+		tagged.Field, tagged.Type = goname.Field(shape.tag), "string"
 	}
 
 	for _, p := range shape.shared {
@@ -420,7 +421,7 @@ func taggedFields(shape *taggedShape, existing []Field) ([]Field, *Tagged, bool,
 				fieldType, zero = "*"+fieldType, "nil"
 			}
 
-			m := TaggedMember{Name: p.name, Field: fieldGoName(p.name), Zero: zero}
+			m := TaggedMember{Name: p.name, Field: goname.Field(p.name), Zero: zero}
 			tagged.Members = append(tagged.Members, m)
 
 			if !add(Field{
@@ -507,7 +508,7 @@ func typeTags(schemas []Schema) {
 		enum := make([]EnumValue, len(t.Values))
 
 		for j, v := range t.Values {
-			enum[j] = EnumValue{GoName: enumConstName(name, v.Value), Value: v.Value, Literal: strconv.Quote(v.Value)}
+			enum[j] = EnumValue{GoName: goname.EnumConst(name, v.Value), Value: v.Value, Literal: strconv.Quote(v.Value)}
 			names = append(names, enum[j].GoName)
 		}
 

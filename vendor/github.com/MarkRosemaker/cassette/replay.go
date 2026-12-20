@@ -391,7 +391,7 @@ func maskedPathAlike(got, want url.URL) url.URL {
 	return got
 }
 
-// isMaskedSegment reports whether the path segment s, escaped or not, is masked: one or more asterisks.
+// isMaskedSegment reports whether the path segment s, escaped or not, is masked.
 func isMaskedSegment(s string) bool {
 	if unescaped, err := url.PathUnescape(s); err == nil {
 		s = unescaped
@@ -400,7 +400,7 @@ func isMaskedSegment(s string) bool {
 	return !isNotMasked(s)
 }
 
-// isMaskedQuery reports whether the query value v, escaped or not, is masked: one or more asterisks.
+// isMaskedQuery reports whether the query value v, escaped or not, is masked.
 func isMaskedQuery(v string) bool {
 	if unescaped, err := url.QueryUnescape(v); err == nil {
 		v = unescaped
@@ -409,7 +409,8 @@ func isMaskedQuery(v string) bool {
 	return !isNotMasked(v)
 }
 
-// isNotMasked reports whether s is anything but a masked value: one or more asterisks.
+// isNotMasked reports whether s is anything but a masked value, as [IsMasked] knows one: asterisks, or a placeholder in
+// the shape of what it masks, as the zero hex UUID for a key of 32 hex digits.
 func isNotMasked(s string) bool {
-	return strings.Trim(s, "*") != "" || s == ""
+	return !IsMasked(s)
 }

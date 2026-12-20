@@ -17,6 +17,13 @@ func inlineSchema(d *openapi.Document, s *openapi.Schema, name string, alwaysMov
 		return nil // already processed
 	}
 
+	// an object that is one other schema and nothing more, as {"type": "object", "allOf": [{"$ref": …}]}, refers to it
+	if ref := soleAllOfRef(s); ref != nil {
+		s.Ref, s.AllOf, s.Type = ref, nil, ""
+
+		return nil
+	}
+
 	if n := typeName(d, s); n != "" {
 		name = n
 	}
@@ -287,4 +294,17 @@ func nonNull(s *openapi.Schema) *openapi.Schema {
 	default:
 		return nil
 	}
+}
+
+// soleAllOfRef is the reference that s is made of and nothing more: its one allOf entry, where that refers to a
+// component and s has no shape of its own besides.
+func soleAllOfRef(s *openapi.Schema) *openapi.SchemaRef {
+	if len(s.AllOf) != 1 || s.AllOf[0].Ref == nil || s.Nullable ||
+		s.Type != "" && s.Type != openapi.TypeObject ||
+		len(s.Properties) > 0 || len(s.OneOf) > 0 || len(s.AnyOf) > 0 || len(s.Required) > 0 ||
+		s.AdditionalProperties != nil || s.Items != nil || s.Enum != nil {
+		return nil
+	}
+
+	return s.AllOf[0].Ref
 }

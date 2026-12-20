@@ -90,7 +90,7 @@ rest of the family before generating anything:
   declare, or, in debug mode, the call is added to the debug file once; and an optional request body left out is sent as no body at all. In debug
   mode, a body the client cannot decode even leniently is still added to the debug file and returned as a decoding
   error, joined with the error of a debug file it cannot write; an error type is decoded leniently too. A failure
-  that declares no body is reported by its status, and every member of an enum is `Valid`, a value none is not.
+  that declares no body is an `api.Error` holding the response, and every member of an enum is `Valid`, a value none is not.
   Each variant of a union is set in turn, encoded and decoded strictly, and must come back as the same variant,
   encoding the same, and so is each tag of a tagged struct, with the members the tag requires. A value sets every
   union it holds to an alternative that union tells apart, every fixed member to its value and every date or time to

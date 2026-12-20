@@ -217,8 +217,14 @@ func processRequestHeaders(doc *openapi.Document, piParams openapi.ParameterList
 		allowAnonymous(doc, op, created)
 	}
 
-	for _, scheme := range apiKeys {
-		requireAuth(doc, op, created, openapi.SecurityRequirement{scheme: []string{}})
+	// the keys one request carried are one requirement, as Geniuslink's key and secret
+	if len(apiKeys) > 0 {
+		req := openapi.SecurityRequirement{}
+		for _, scheme := range apiKeys {
+			req[scheme] = []string{}
+		}
+
+		requireAuth(doc, op, created, req)
 	}
 
 	for _, key := range slices.Sorted(maps.Keys(h)) {

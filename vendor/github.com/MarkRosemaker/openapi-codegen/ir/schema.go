@@ -10,9 +10,8 @@ import (
 	"slices"
 	"strconv"
 	"strings"
-	"unicode"
-	"unicode/utf8"
 
+	goname "github.com/MarkRosemaker/codegen/name"
 	"github.com/MarkRosemaker/errpath"
 	"github.com/MarkRosemaker/openapi"
 	"github.com/ettle/strcase"
@@ -569,7 +568,7 @@ func getField(jsonName string, propRef *openapi.Schema, requiredSet map[string]b
 		goType.IsPointer = true
 	}
 
-	fieldName := fieldGoName(jsonName)
+	fieldName := goname.Field(jsonName)
 	if override := cmp.Or(goNameOverride(propRef), goNameOverride(v)); override != "" {
 		fieldName = override
 	}
@@ -682,7 +681,7 @@ func fromObjectSchema(name string, s *openapi.Schema) (*Schema, error) {
 		goNames[i] = &fields[i].Name
 	}
 
-	numberTaken(goNames)
+	goname.Number(goNames)
 
 	return &Schema{
 		Name:        name,
@@ -713,7 +712,7 @@ func fromEnumSchema(name string, s *openapi.Schema) (*Schema, error) {
 		}
 
 		values[i] = EnumValue{
-			GoName:  enumConstName(name, goNameSource),
+			GoName:  goname.EnumConst(name, goNameSource),
 			Value:   display,
 			Literal: literal,
 		}
@@ -724,7 +723,7 @@ func fromEnumSchema(name string, s *openapi.Schema) (*Schema, error) {
 		goNames[i] = &values[i].GoName
 	}
 
-	numberTaken(goNames)
+	goname.Number(goNames)
 
 	return &Schema{
 		Name:        name,
@@ -867,214 +866,6 @@ func fromScalarSchema(name string, s *openapi.Schema) (*Schema, error) {
 		// a defined type would drop the methods uuid.UUID or time.Time encode themselves with
 		IsTypeAlias: strings.Contains(aliasType.Name, ".") && !aliasType.IsPointer && !aliasType.IsSlice,
 	}, nil
-}
-
-// fieldGoName converts a JSON property name to an exported Go identifier.
-func fieldGoName(jsonName string) string {
-	// special case
-	if strings.ToLower(jsonName) == "pdf" {
-		return "PDF"
-	}
-
-	if suffix, ok := strings.CutPrefix(jsonName, "_"); ok {
-		jsonName = "Underscore " + suffix
-	}
-
-	// replace special characters before PascalCasing
-	r := strings.NewReplacer(
-		"+", " Plus ",
-		".", " Dot ",
-		"/", " ",
-		"(", "",
-		")", "",
-		"C#", "CSharp",
-		"F#", "CSharp",
-	)
-
-	sanitized := goWords(r.Replace(jsonName))
-	sanitized = replaceLeadingDigits(sanitized)
-	name := identOr(goPascal(sanitized), jsonName)
-
-	if first, _ := utf8.DecodeRuneInString(name); !unicode.IsUpper(first) {
-		name = "X" + name // exported, or encoding leaves it out
-	}
-
-	// "Error" collides with the built-in error interface's Error() string
-	// method (a struct can't have both a field and a method named Error),
-	// so callers can never make the generated type satisfy error. Rename
-	// the field; the json tag still uses the original JSON name.
-	if name == "Error" {
-		return "Err"
-	}
-
-	return name
-}
-
-var replInvalidChars = strings.NewReplacer(
-	"#", " Sharp ",
-	"/", " ",
-	"+", " Plus ",
-	".", " Dot ",
-	"(", "",
-	")", "",
-	":", "",
-	"'", "",
-	"’", "",
-)
-
-// enumConstName builds the Go constant name for an enum value, e.g. MyEnum + "foo_bar" → MyEnumFooBar.
-func enumConstName(typeName, value string) string {
-	sanitized := goWords(replInvalidChars.Replace(value))
-	sanitized = replaceLeadingDigits(sanitized)
-
-	if sanitized != "" && len(sanitized) <= 3 && sanitized == strings.ToUpper(sanitized) && isIdent(sanitized) {
-		return typeName + sanitized
-	}
-
-	return typeName + identOr(strcase.ToGoPascal(sanitized), value)
-}
-
-// goWords is s with any character a Go name cannot hold made a space, which only separates words, e.g. the comma in
-// "Modify, only changes". "-" and "_" stay, as strcase separates words at them too.
-func goWords(s string) string {
-	return strings.Map(func(r rune) rune {
-		if unicode.IsLetter(r) || unicode.IsDigit(r) || r == '_' || r == '-' {
-			return r
-		}
-
-		return ' '
-	}, s)
-}
-
-// rePluralInitialism matches the plural of an initialism strcase writes as a word, as Ids in BackgroundJobIds.
-var rePluralInitialism = regexp.MustCompile(`(Ids|Urls|Uris|Apis)([A-Z0-9]|$)`)
-
-// pluralInitialisms are the plurals Go writes in capitals but the s, as BackgroundJobIDs.
-var pluralInitialisms = map[string]string{"Ids": "IDs", "Urls": "URLs", "Uris": "URIs", "Apis": "APIs"}
-
-// reCapitalPlural matches the plural of an initialism already written as Go does, as APIs in ListAPIs or ETFs, which
-// strcase would split before its last capital, into ListApIs and EtFs.
-var reCapitalPlural = regexp.MustCompile(`[A-Z]{2,}s([A-Z0-9_\-. ]|$)`)
-
-// goPascal is strcase.ToGoPascal, with the plural of an initialism written as Go does: background_job_ids is
-// BackgroundJobIDs, not BackgroundJobIds, and ListAPIs and ETFs stay as they are.
-func goPascal(s string) string {
-	// a plural already in capitals is kept as it is, and what lies around it converted
-	if loc := reCapitalPlural.FindStringIndex(s); loc != nil {
-		end := loc[1]
-		if end > loc[0] && end <= len(s) && s[end-1] != 's' {
-			end-- // the capital or separator after the s begins the rest
-		}
-
-		before := ""
-		if loc[0] > 0 {
-			before = goPascal(s[:loc[0]])
-		}
-
-		return before + s[loc[0]:end] + goPascal(s[end:])
-	}
-
-	name := strcase.ToGoPascal(s)
-
-	// a match takes the capital after it, so two plurals in a row take two passes
-	for prev := ""; prev != name; {
-		prev, name = name, rePluralInitialism.ReplaceAllStringFunc(name, func(m string) string {
-			g := rePluralInitialism.FindStringSubmatch(m)
-			return pluralInitialisms[g[1]] + g[2]
-		})
-	}
-
-	return name
-}
-
-// isIdent reports whether s holds only what a Go name can.
-func isIdent(s string) bool {
-	return !strings.ContainsFunc(s, func(r rune) bool { return !unicode.IsLetter(r) && !unicode.IsDigit(r) && r != '_' })
-}
-
-// identOr is name, made from original, or where nothing of original made it into a name, a name of its own: Empty for
-// an empty original, else its code points, e.g. U002A for "*".
-func identOr(name, original string) string {
-	if name = strings.Map(func(r rune) rune {
-		if unicode.IsLetter(r) || unicode.IsDigit(r) || r == '_' {
-			return r
-		}
-
-		return -1
-	}, name); name != "" {
-		return name
-	}
-
-	if original == "" {
-		return "Empty"
-	}
-
-	var b strings.Builder
-	for _, r := range original {
-		fmt.Fprintf(&b, "U%04X", r)
-	}
-
-	return b.String()
-}
-
-// numberTaken makes each of names, in turn, one no other before it has, by numbering a repeat: AB, then AB2.
-func numberTaken(names []*string) {
-	taken := make(map[string]bool, len(names))
-
-	for _, name := range names {
-		base := *name
-		for i := 2; taken[*name]; i++ {
-			*name = base + strconv.Itoa(i)
-		}
-
-		taken[*name] = true
-	}
-}
-
-// replaceLeadingDigits converts every leading digit in the first word to its
-// word equivalent, so the result can be used as a Go identifier.
-// e.g. "4K" → "Four K", "1080p" → "One Zero Eight Zero p".
-func replaceLeadingDigits(s string) string {
-	if s == "" {
-		return s
-	}
-
-	words := strings.Fields(s)
-	if len(words) == 0 {
-		return s
-	}
-
-	first := []rune(words[0])
-	if len(first) == 0 || !unicode.IsDigit(first[0]) {
-		return s
-	}
-
-	var parts []string
-
-	i := 0
-	for i < len(first) && unicode.IsDigit(first[i]) {
-		parts = append(parts, digitWord(first[i]))
-		i++
-	}
-
-	parts = append(parts, string(first[i:]))
-	words[0] = strings.Join(parts, " ")
-
-	return strings.Join(words, " ")
-}
-
-var digitWords = [10]string{
-	"Zero", "One", "Two", "Three", "Four",
-	"Five", "Six", "Seven", "Eight", "Nine",
-}
-
-func digitWord(r rune) string {
-	d := int(r - '0')
-	if d >= 0 && d < len(digitWords) {
-		return digitWords[d]
-	}
-
-	return string(r)
 }
 
 // buildJSONTag computes the json struct tag for a field.
