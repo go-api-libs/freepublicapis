@@ -130,6 +130,11 @@ A library generated in debug mode records what it cannot decode:
 learn from, and `WithRecording` adds every call to `api/interactions.json`.
 New evidence comes from a call recorded that way.
 
+[devtool's guide](https://github.com/MarkRosemaker/devtool/blob/main/docs/new-api-library.md)
+says how a library is started and grown: its specification, from upstream
+or by hand, `make record`, reading a recording, and checking what the
+`openapi-*` tools inferred. Adding an operation follows it too.
+
 ### The fake
 
 Code that calls the API is tested against the fake, through the library's
