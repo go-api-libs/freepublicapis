@@ -30,6 +30,9 @@ func TestFake_Unimplemented(t *testing.T) {
 		{{- if or .APIKey .Auth.APIKey.Name }}
 		WithAPIKey("test"),
 		{{- end }}
+		{{- range .Auth.Others }}{{ if .Required }}
+		{{ .Option }}("test"),
+		{{- end }}{{ end }}
 		{{- with .APIUser }}
 		WithAPIUser("test"),
 		{{- end }}
@@ -53,26 +56,27 @@ func TestFake_Unimplemented(t *testing.T) {
 	})
 	{{- end }}
 }
+{{- with .FakeAnswered }}
 
 // answering is a fake that answers each operation it can with success: a value of what the operation returns.
 type answering struct{ UnimplementedService }
-{{- range .FakeCalls }}{{ if .Answerable }}
+{{- range . }}
 
-func (answering) {{.Name}}(context.Context{{range .PathParams}}, {{.Type}}{{end}}{{if .QueryParams}}, {{ if not .ParamsInStruct.Required }}*{{ end }}{{.ParamStructName}}{{end}}{{if .RequestBody}}, {{if .RequestBody.Required}}{{.RequestBody.TypeName}}{{else}}*{{.RequestBody.TypeName}}{{end}}{{end}}) ({{if .SuccessReturn}}{{.SuccessReturn.Nilable}}, {{end}}error) {
+func (answering) {{.Name}}(context.Context{{range .PathParams}}, {{.Type}}{{end}}{{if .ParamsInStruct}}, {{ if not .ParamsInStruct.Required }}*{{ end }}{{.ParamStructName}}{{end}}{{if .RequestBody}}, {{if .RequestBody.Required}}{{.RequestBody.TypeName}}{{else}}*{{.RequestBody.TypeName}}{{end}}{{end}}) ({{if .SuccessReturn}}{{.SuccessReturn.Nilable}}, {{end}}error) {
 	return {{ if .SuccessReturn }}{{ .AnswerValue }}, {{ end }}nil
 }
-{{- end }}{{ end }}
+{{- end }}
 
 // TestFake_Answered calls each operation a fake answers with success: the server must encode what the fake returns,
 // and the client decode it.
 func TestFake_Answered(t *testing.T) {
 	mux := http.NewServeMux()
-	RegisterService(answering{}, mux, {{ printf "%q" .FakeBasePath }})
+	RegisterService(answering{}, mux, {{ printf "%q" $.FakeBasePath }})
 
 	srv := httptest.NewServer(mux)
 	t.Cleanup(srv.Close)
 
-	base, err := url.Parse(srv.URL + {{ printf "%q" .FakeBasePath }})
+	base, err := url.Parse(srv.URL + {{ printf "%q" $.FakeBasePath }})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -80,37 +84,41 @@ func TestFake_Answered(t *testing.T) {
 	c, err := NewClient(
 		WithBaseURL(base),
 		WithHTTPClient(srv.Client()),
-		{{- with .Auth.Bearer.Name }}
+		{{- with $.Auth.Bearer.Name }}
 		WithBearer("test"),
 		{{- end }}
-		{{- with .Auth.Basic.UsernameEnvName }}
+		{{- with $.Auth.Basic.UsernameEnvName }}
 		WithBasic("test", "test"),
 		{{- end }}
-		{{- if or .APIKey .Auth.APIKey.Name }}
+		{{- if or $.APIKey $.Auth.APIKey.Name }}
 		WithAPIKey("test"),
 		{{- end }}
-		{{- with .APIUser }}
+		{{- range $.Auth.Others }}{{ if .Required }}
+		{{ .Option }}("test"),
+		{{- end }}{{ end }}
+		{{- with $.APIUser }}
 		WithAPIUser("test"),
 		{{- end }}
-		{{- with .Client }}
+		{{- with $.Client }}
 		WithClient("test"),
 		{{- end }}
-		{{- with .UserAgentEnv }}
+		{{- with $.UserAgentEnv }}
 		WithUserAgent("test"),
 		{{- end }}
 	)
 	if err != nil {
 		t.Fatal(err)
 	}
-	{{- range .FakeCalls }}{{ if .Answerable }}
+	{{- range . }}
 
 	t.Run({{ printf "%q" .Name }}, func(t *testing.T) {
 		if {{ if .SuccessReturn }}_, {{ end }}err := c.{{ .Name }}(t.Context(){{ .Args }}); err != nil {
 			t.Fatal(err)
 		}
 	})
-	{{- end }}{{ end }}
+	{{- end }}
 }
+{{- end }}
 {{- with .FakeBadRequests }}
 
 // TestFake_BadRequest sends each parameter the server parses a value it cannot read, every other one valid: the
@@ -122,7 +130,13 @@ func TestFake_BadRequest(t *testing.T) {
 
 	t.Run({{ printf "%q" .Name }}, func(t *testing.T) {
 		rec := httptest.NewRecorder()
+		{{- if .Header }}
+		req := httptest.NewRequest({{ printf "%q" .Method }}, {{ printf "%q" .Target }}, nil)
+		req.Header.Set({{ printf "%q" .Header }}, "x")
+		mux.ServeHTTP(rec, req)
+		{{- else }}
 		mux.ServeHTTP(rec, httptest.NewRequest({{ printf "%q" .Method }}, {{ printf "%q" .Target }}, nil))
+		{{- end }}
 
 		if rec.Code != http.StatusBadRequest {
 			t.Fatalf("got %d, want 400 Bad Request", rec.Code)
@@ -140,7 +154,7 @@ type failing struct {
 	err error
 }
 
-func (f failing) {{ .Name }}(context.Context) ({{ if .SuccessReturn }}{{ .SuccessReturn.Nilable }}, {{ end }}error) {
+func (f failing) {{ .Name }}(context.Context{{range .PathParams}}, {{.Type}}{{end}}{{if .ParamsInStruct}}, {{ if not .ParamsInStruct.Required }}*{{ end }}{{.ParamStructName}}{{end}}) ({{ if .SuccessReturn }}{{ .SuccessReturn.Nilable }}, {{ end }}error) {
 	return {{ if .SuccessReturn }}nil, {{ end }}f.err
 }
 
@@ -160,7 +174,7 @@ func TestFake_Errors(t *testing.T) {
 		RegisterService(failing{err: tc.err}, mux, {{ printf "%q" $.FakeBasePath }})
 
 		rec := httptest.NewRecorder()
-		mux.ServeHTTP(rec, httptest.NewRequest({{ printf "%q" .Method }}, {{ printf "%q" (print $.FakeBasePath .PathTemplate) }}, nil))
+		mux.ServeHTTP(rec, httptest.NewRequest({{ printf "%q" .Method }}, {{ printf "%q" .Target }}, nil))
 
 		if rec.Code != tc.want {
 			t.Errorf("%v: got %d, want %d", tc.err, rec.Code, tc.want)

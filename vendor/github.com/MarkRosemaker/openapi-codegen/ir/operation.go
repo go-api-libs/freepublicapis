@@ -291,17 +291,19 @@ func fromParam(p *openapi.Parameter, apiTitle string) (Param, error) {
 		return param, errors.New("schema is required")
 	}
 
-	// an x-go-name, as on schemas, names the parameter in Go while the request keeps its name
+	// an x-go-name, as on schemas, names the parameter in Go while the request keeps its name; a character no Go name
+	// can hold only separates words, as the brackets in GetResponse's query[email], which is QueryEmail
 	name := cmp.Or(extGoName(p.Extensions), p.Name)
+	words := replaceLeadingDigits(goWords(name))
 
-	param.GoName = strcase.ToGoCamel(name)
+	param.GoName = identOr(strcase.ToGoCamel(words), name)
 	if p.In == openapi.ParameterLocationPath {
-		param.GoName = pathParamName(name)
+		param.GoName = pathParamName(words)
 	}
 
 	param.AllowSlashes = p.In == openapi.ParameterLocationPath && allowsSlashes(p)
 
-	param.FieldName = goPascal(name)
+	param.FieldName = identOr(goPascal(words), name)
 
 	schema := paramSchema(p.Schema)
 	switch d := deref(schema); {

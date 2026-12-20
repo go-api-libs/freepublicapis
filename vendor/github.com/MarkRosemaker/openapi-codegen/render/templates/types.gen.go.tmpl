@@ -83,13 +83,21 @@ var jsonOpts = json.JoinOptions(
 // jsonOptsLenient is jsonOpts accepting members the specification does not know, as debug mode decodes once a strict
 // decoding failed.
 var jsonOptsLenient = json.JoinOptions(jsonOpts, json.RejectUnknownMembers(false))
-{{- if .HasReadOnly }}
+{{- if .EncodesRequests }}
 
-// jsonOptsRequest is jsonOpts for a request body: it leaves out the members only responses carry, which the
-// specification marks readOnly.
+// jsonOptsRequest is jsonOpts for a request body.
+{{- if .HasReadOnly }}
+// It leaves out the members only responses carry, which the specification marks readOnly.
+{{- end }}
+{{- if .RequestEnums }}
+// It fails on a value of an enum the specification does not list, so that the API never sees one.
+{{- end }}
 var jsonOptsRequest = json.JoinOptions(jsonOpts, json.WithMarshalers(json.JoinMarshalers(
 	{{- template "marshalers" . }}
 	{{- range .Schemas }}{{ template "leaveOut" (list . .ReadOnly) }}{{ end }}
+	{{- range .RequestEnums }}
+	json.MarshalToFunc(api.KnownEnum[{{ . }}]),
+	{{- end }}
 )))
 {{- end }}
 {{- if .HasWriteOnly }}

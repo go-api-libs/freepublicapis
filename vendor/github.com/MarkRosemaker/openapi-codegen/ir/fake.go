@@ -80,11 +80,17 @@ func (doc Document) FakeCalls() []FakeCall {
 	return calls
 }
 
+// FakeAnswered are the calls a fake answers with success, see [FakeCall.Answerable].
+func (doc Document) FakeAnswered() []FakeCall {
+	return slices.DeleteFunc(doc.FakeCalls(), func(c FakeCall) bool { return !c.Answerable })
+}
+
 // fakeAnswer is the value a fake answers op with: one of its success, which the server encodes and the client
-// decodes, or "" where it has none. ok is false where the success is not JSON, or no value of it can be built.
+// decodes, or "" where it has none. ok is false where the success is not JSON, or no value of it can be built, or
+// the specification documents none: the server then answers 200 OK, which the client takes for no success.
 func (doc Document) fakeAnswer(op Operation) (string, bool) {
 	if op.Answer() != nil || op.StreamSuccess || op.RawBytesSuccess || op.XMLSuccess || op.JSONLDSuccess() ||
-		len(op.HTMLSuccess()) > 0 {
+		len(op.HTMLSuccess()) > 0 || !slices.ContainsFunc(op.Responses, func(r Response) bool { return r.IsSuccess }) {
 		return "", false
 	}
 
@@ -164,6 +170,7 @@ type BadRequest struct {
 	Name   string // what is wrong: the operation and the parameter
 	Method string
 	Target string
+	Header string // the header parameter sent "x", if it is one
 }
 
 // urlSample is a value of a parameter of goType as it is written in a URL, where the server parses it as valid.
@@ -194,94 +201,124 @@ func parsed(goType string) bool {
 	return ok && goType != "string"
 }
 
-// FakeBadRequests are, for each parameter the server parses, a request with "x" in its place and a valid sample in
+// urlType is the type a value of p is parsed as from a URL.
+func urlType(p Param) string { return cmp.Or(p.BaseType, p.Type) }
+
+// fakeSamples are, by name, a value the server parses as valid of each of op's path parameters and each required query
+// parameter the client does not set itself. ok is false where one can be given none.
+func fakeSamples(op Operation) (map[string]string, bool) {
+	samples := map[string]string{}
+
+	for _, p := range op.PathParams {
+		s, ok := urlSample(urlType(p))
+		if !ok {
+			return nil, false
+		}
+
+		samples[p.JSONName] = s
+	}
+
+	for _, p := range op.QueryParams {
+		if !p.Required || p.Value != "" {
+			continue
+		}
+
+		s, ok := urlSample(urlType(p))
+		if !ok {
+			return nil, false
+		}
+
+		samples[p.JSONName] = s
+	}
+
+	return samples, true
+}
+
+// fakeTarget is the target of a request of op, with the base path: samples in place of its parameters, and "x" in
+// place of the one named bad.
+func (doc Document) fakeTarget(op Operation, samples map[string]string, bad string) string {
+	path := op.PathTemplate
+	for _, p := range op.PathParams {
+		v := samples[p.JSONName]
+		if p.JSONName == bad {
+			v = "x"
+		}
+
+		path = strings.ReplaceAll(path, "{"+p.JSONName+"}", v)
+	}
+
+	var query []string
+
+	for _, p := range op.QueryParams {
+		switch {
+		case p.JSONName == bad:
+			query = append(query, url.QueryEscape(p.JSONName)+"=x")
+		case p.Required && p.Value == "":
+			query = append(query, url.QueryEscape(p.JSONName)+"="+url.QueryEscape(samples[p.JSONName]))
+		}
+	}
+
+	path = doc.FakeBasePath() + path
+	if len(query) > 0 {
+		path += "?" + strings.Join(query, "&")
+	}
+
+	return path
+}
+
+// FakeBadRequests are, for each parameter the server parses, a request with "x" in its place, or in its header and a valid sample in
 // every other: the server must refuse it with 400 Bad Request. An operation with a parameter no sample can be given
 // for is left out.
 func (doc Document) FakeBadRequests() []BadRequest {
 	var out []BadRequest
 
 	for _, op := range doc.Operations {
-		typeOf := func(p Param) string { return cmp.Or(p.BaseType, p.Type) }
-
-		samples := map[string]string{}
-		ok := true
-
-		for _, p := range op.PathParams {
-			s, found := urlSample(typeOf(p))
-			if !found {
-				ok = false
-				break
-			}
-
-			samples[p.JSONName] = s
-		}
-
-		for _, p := range op.QueryParams {
-			if !p.Required || p.Value != "" {
-				continue
-			}
-
-			s, found := urlSample(typeOf(p))
-			if !found {
-				ok = false
-				break
-			}
-
-			samples[p.JSONName] = s
-		}
-
+		samples, ok := fakeSamples(op)
 		if !ok {
 			continue
 		}
 
-		target := func(bad string) string {
-			path := op.PathTemplate
-			for _, p := range op.PathParams {
-				v := samples[p.JSONName]
-				if p.JSONName == bad {
-					v = "x"
-				}
-
-				path = strings.ReplaceAll(path, "{"+p.JSONName+"}", v)
-			}
-
-			var query []string
-
-			for _, p := range op.QueryParams {
-				switch {
-				case p.JSONName == bad:
-					query = append(query, url.QueryEscape(p.JSONName)+"=x")
-				case p.Required && p.Value == "":
-					query = append(query, url.QueryEscape(p.JSONName)+"="+url.QueryEscape(samples[p.JSONName]))
-				}
-			}
-
-			path = doc.FakeBasePath() + path
-			if len(query) > 0 {
-				path += "?" + strings.Join(query, "&")
-			}
-
-			return path
-		}
-
 		for _, p := range append(slices.Clone(op.PathParams), op.QueryParams...) {
-			if p.Value != "" || len(p.Props) > 0 || p.MapValue != nil || !parsed(typeOf(p)) {
+			if p.Value != "" || len(p.Props) > 0 || p.MapValue != nil || !parsed(urlType(p)) {
 				continue
 			}
 
-			out = append(out, BadRequest{Name: op.Name + "/" + p.JSONName, Method: op.Method, Target: target(p.JSONName)})
+			out = append(out, BadRequest{
+				Name: op.Name + "/" + p.JSONName, Method: op.Method, Target: doc.fakeTarget(op, samples, p.JSONName),
+			})
+		}
+
+		for _, p := range op.HeaderParams {
+			if p.Value != "" || !parsed(urlType(p)) {
+				continue
+			}
+
+			out = append(out, BadRequest{
+				Name: op.Name + "/" + p.JSONName, Method: op.Method, Target: doc.fakeTarget(op, samples, ""), Header: p.JSONName,
+			})
 		}
 	}
 
 	return out
 }
 
-// FakeFailing is the operation a fake answers with an error in the test of how the server writes one: the first that
-// takes no argument a request must carry, or nil where there is none.
-func (doc Document) FakeFailing() *FakeCall {
+// FakeFailure is the operation a fake answers with an error in the test of how the server writes one, and the target
+// of a request the server passes on to it.
+type FakeFailure struct {
+	FakeCall
+	Target string
+}
+
+// FakeFailing is the first operation a request reaches the fake with when it carries a sample of each path and
+// required query parameter, and no header or body; nil where there is none.
+func (doc Document) FakeFailing() *FakeFailure {
 	for _, c := range doc.FakeCalls() {
-		if len(c.PathParams) == 0 && len(c.QueryParams) == 0 && len(c.HeaderParams) == 0 && c.RequestBody == nil {
-			return &c
+		if len(c.HeaderParams) > 0 || c.RequestBody != nil {
+			continue
+		}
+
+		if samples, ok := fakeSamples(c.Operation); ok {
+			return &FakeFailure{FakeCall: c, Target: doc.fakeTarget(c.Operation, samples, "")}
 		}
 	}
 

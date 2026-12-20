@@ -125,7 +125,7 @@ func RegisterService(svc Service, mux *http.ServeMux, pathPrefix string) {
 	}
 }
 
-// parseGetAPIArgs reads the path and query parameters of GetAPI from req.
+// parseGetAPIArgs reads the parameters of GetAPI from req.
 func parseGetAPIArgs(req *http.Request) (id int, err error) {
 	{
 		v, err := strconv.Atoi(req.PathValue("id"))
@@ -139,7 +139,7 @@ func parseGetAPIArgs(req *http.Request) (id int, err error) {
 	return id, nil
 }
 
-// parseListAPIsArgs reads the path and query parameters of ListAPIs from req.
+// parseListAPIsArgs reads the parameters of ListAPIs from req.
 func parseListAPIsArgs(req *http.Request) (params ListAPIsParams, err error) {
 	query := req.URL.Query()
 

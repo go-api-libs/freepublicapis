@@ -6,7 +6,7 @@ package {{.PackageName}}
 // Service defines the operations the server must implement.
 type Service interface {
 {{- range .Operations}}
-	{{.Name}}(ctx context.Context{{range .PathParams}}, {{.GoName}} {{.Type}}{{end}}{{if .QueryParams}}, params {{ if not .ParamsInStruct.Required }}*{{ end }}{{.ParamStructName}}{{end}}{{if .RequestBody}}, body {{if .RequestBody.Required}}{{.RequestBody.TypeName}}{{else}}*{{.RequestBody.TypeName}}{{end}}{{end}}) ({{if .SuccessReturn}}{{.SuccessReturn.Nilable}}, {{end}}error)
+	{{.Name}}(ctx context.Context{{range .PathParams}}, {{.GoName}} {{.Type}}{{end}}{{if .ParamsInStruct}}, params {{ if not .ParamsInStruct.Required }}*{{ end }}{{.ParamStructName}}{{end}}{{if .RequestBody}}, body {{if .RequestBody.Required}}{{.RequestBody.TypeName}}{{else}}*{{.RequestBody.TypeName}}{{end}}{{end}}) ({{if .SuccessReturn}}{{.SuccessReturn.Nilable}}, {{end}}error)
 {{- end}}
 }
 
@@ -70,7 +70,7 @@ func RegisterService(svc Service, mux *http.ServeMux, pathPrefix string) {
 {{- end }}{{- end }}
 
 {{ if .SuccessReturn }}res, {{ else }}if {{ end -}}
-		err := svc.{{.Name}}(ctx{{range .PathParams}}, {{.GoName}}{{end}}{{if .QueryParams}}, {{ if not .ParamsInStruct.Required }}&{{ end }}params{{end}}{{if .RequestBody}}, body{{end}})
+		err := svc.{{.Name}}(ctx{{range .PathParams}}, {{.GoName}}{{end}}{{if .ParamsInStruct}}, {{ if not .ParamsInStruct.Required }}&{{ end }}params{{end}}{{if .RequestBody}}, body{{end}})
 {{- if .SuccessReturn }}
 		if err != nil {
 {{- else -}}

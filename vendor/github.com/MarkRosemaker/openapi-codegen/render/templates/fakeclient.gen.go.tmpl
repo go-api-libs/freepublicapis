@@ -36,6 +36,9 @@ func NewClient(tb testing.TB, svc {{.PackageName}}.Service, opts ...{{.PackageNa
 		{{- if or .APIKey .Auth.APIKey.Name }}
 		{{.PackageName}}.WithAPIKey("test"),
 		{{- end }}
+		{{- range .Auth.Others }}{{ if .Required }}
+		{{$.PackageName}}.{{ .Option }}("test"),
+		{{- end }}{{ end }}
 		{{- with .APIUser }}
 		{{$.PackageName}}.WithAPIUser("test"),
 		{{- end }}

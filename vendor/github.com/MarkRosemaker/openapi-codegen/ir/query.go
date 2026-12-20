@@ -245,10 +245,10 @@ func guard(p Param, stmt string) string {
 	return fmt.Sprintf("if %s {\n%s}\n", p.NotZero(), stmt)
 }
 
-// ParseArgsFunc is the name of the server's function that reads the operation's path and query parameters from a
-// request, if any can fail to parse: path parameters that cannot are read in place, by ParsePath.
+// ParseArgsFunc is the name of the server's function that reads the operation's path, query and header parameters
+// from a request, if any can fail to parse: path parameters that cannot are read in place, by ParsePath.
 func (op Operation) ParseArgsFunc() string {
-	if len(op.QueryParams) == 0 && !slices.ContainsFunc(op.PathParams, func(p Param) bool { return !p.ParseErrFree }) {
+	if len(op.ParamsInStruct()) == 0 && !slices.ContainsFunc(op.PathParams, func(p Param) bool { return !p.ParseErrFree }) {
 		return ""
 	}
 
@@ -267,7 +267,7 @@ func (op Operation) ParseArgsResults() string {
 		names = append(names, p.GoName)
 	}
 
-	if len(op.QueryParams) > 0 {
+	if len(op.ParamsInStruct()) > 0 {
 		names = append(names, "params")
 	}
 
@@ -281,14 +281,14 @@ func (op Operation) ParseArgs() string {
 
 	var b strings.Builder
 
-	fmt.Fprintf(&b, "// %s reads the path and query parameters of %s from req.\nfunc %s(req *http.Request) (",
+	fmt.Fprintf(&b, "// %s reads the parameters of %s from req.\nfunc %s(req *http.Request) (",
 		op.ParseArgsFunc(), op.Name, op.ParseArgsFunc())
 
 	for _, p := range op.PathParams {
 		fmt.Fprintf(&b, "%s %s, ", p.GoName, p.Type)
 	}
 
-	if len(op.QueryParams) > 0 {
+	if len(op.ParamsInStruct()) > 0 {
 		fmt.Fprintf(&b, "params %s, ", op.ParamStructName)
 	}
 
@@ -309,6 +309,11 @@ func (op Operation) ParseArgs() string {
 
 	for _, p := range op.QueryParams {
 		b.WriteString("\n" + p.parseQuery(op, fail))
+	}
+
+	for _, p := range op.HeaderParams {
+		// a header parameter is a single value, which a header left out leaves at its zero value
+		fmt.Fprintf(&b, "\nif s := req.Header.Get(%q); s != \"\" {\n%s}\n", p.JSONName, p.parseStmts(p.JSONName, "s", p.set(), fail))
 	}
 
 	fmt.Fprintf(&b, "return %s, nil\n}", results)

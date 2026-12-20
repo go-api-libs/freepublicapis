@@ -15,10 +15,12 @@ type Document struct {
 	// If enabled, debug mode will record responses that failed to unmarshal.
 	Debug bool `json:"debug,omitzero"`
 	// enums tells what each type holds of an enum, see [Document.UnknownEnum].
-	enums       *enums
-	Title       string `json:"title,omitzero"`
-	Production  bool   `json:"production,omitzero"`
-	PackageName string `json:"packageName,omitzero"`
+	enums *enums
+	// RequestEnums are the enum types a request body may hold, each checked before a request is sent.
+	RequestEnums []string `json:"requestEnums,omitempty"`
+	Title        string   `json:"title,omitzero"`
+	Production   bool     `json:"production,omitzero"`
+	PackageName  string   `json:"packageName,omitzero"`
 	// ImportPath is the generated package's import path, which the package <package>test of a fake imports.
 	ImportPath string   `json:"-"`
 	BaseURL    URLParts `json:"baseURL,omitzero"`
@@ -803,8 +805,9 @@ type Auth struct {
 	Bearer Bearer `json:"bearer,omitzero"`
 	Basic  Basic  `json:"basic,omitzero"`
 	APIKey APIKey `json:"apiKey,omitzero"`
-	// Optional are the other apiKey schemes' keys, which a call sends only where they are set, as a session cookie.
-	Optional []APIKey `json:"optional,omitzero"`
+	// Others are the other apiKey schemes' keys, which a call sends only where they are set: as a session cookie,
+	// unless every requirement of the document's security lists it too, which makes it Required.
+	Others []APIKey `json:"others,omitzero"`
 	// Default is the scheme operations use unless they name their own, so the client requires its credential.
 	Default AuthScheme `json:"default,omitzero"`
 }
@@ -843,9 +846,12 @@ type APIKey struct {
 	Default string `json:"default,omitzero"`
 	// Prefix is written before the key in its header, as the scheme's x-prefix says, as GetResponse's "api-key ".
 	Prefix string `json:"prefix,omitzero"`
-	// Field is an optional key's client field, as session, and Option the [ClientOption] that sets it, as WithSession.
+	// Field is another key's client field, as session, and Option the [ClientOption] that sets it, as WithSession.
 	Field  string `json:"field,omitzero"`
 	Option string `json:"option,omitzero"`
+	// Required is set for another key every requirement of the document's security lists beside the API key, as
+	// Geniuslink's secret, so that NewClient fails without it.
+	Required bool `json:"required,omitzero"`
 }
 
 // BaseURLExpr returns the Go expression for the URL an operation builds its
@@ -885,6 +891,11 @@ func (doc Document) HasScoped() bool {
 // HasReadOnly reports whether a type has fields a request leaves out.
 func (doc Document) HasReadOnly() bool {
 	return slices.ContainsFunc(doc.Schemas, func(s Schema) bool { return len(s.ReadOnly) > 0 })
+}
+
+// EncodesRequests reports whether a request body is encoded with options of its own, see jsonOptsRequest.
+func (doc Document) EncodesRequests() bool {
+	return doc.HasReadOnly() || len(doc.RequestEnums) > 0
 }
 
 // HasWriteOnly reports whether a type has fields a response leaves out.

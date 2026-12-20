@@ -9,7 +9,7 @@ type UnimplementedService struct{}
 var _ Service = UnimplementedService{}
 {{range .Operations}}
 // {{.Name}} answers 501 Not Implemented.
-func (UnimplementedService) {{.Name}}(context.Context{{range .PathParams}}, {{.Type}}{{end}}{{if .QueryParams}}, {{ if not .ParamsInStruct.Required }}*{{ end }}{{.ParamStructName}}{{end}}{{if .RequestBody}}, {{if .RequestBody.Required}}{{.RequestBody.TypeName}}{{else}}*{{.RequestBody.TypeName}}{{end}}{{end}}) ({{if .SuccessReturn}}{{.SuccessReturn.Nilable}}, {{end}}error) {
+func (UnimplementedService) {{.Name}}(context.Context{{range .PathParams}}, {{.Type}}{{end}}{{if .ParamsInStruct}}, {{ if not .ParamsInStruct.Required }}*{{ end }}{{.ParamStructName}}{{end}}{{if .RequestBody}}, {{if .RequestBody.Required}}{{.RequestBody.TypeName}}{{else}}*{{.RequestBody.TypeName}}{{end}}{{end}}) ({{if .SuccessReturn}}{{.SuccessReturn.Nilable}}, {{end}}error) {
 	return {{if .SuccessReturn}}nil, {{end}}unimplemented({{ printf "%q" .Name }})
 }
 {{end}}

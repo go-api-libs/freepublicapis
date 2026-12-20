@@ -143,6 +143,7 @@ func FromDocument(doc *openapi.Document, packageName, userAgent string, producti
 		UserAgent:      userAgent,
 		UserAgentParam: userAgentParam,
 		Schemas:        schemas,
+		RequestEnums:   requestEnums(schemas, operations),
 		Operations:     operations,
 		Answers:        answers,
 		GlobalParams:   globalParams,
@@ -245,9 +246,10 @@ func fromPaths(paths openapi.Paths, docSecurity openapi.SecurityRequirements, de
 // the header, so an http scheme usually leaves it empty. Falling back
 // to the title matches how an API key parameter gets its own variable.
 //
-// Of several apiKey schemes, the one every requirement of security lists is
-// the API key; the others are optional keys, as a session cookie that only
-// a logged-in user has.
+// Of several apiKey schemes, the first by name that every requirement of
+// security lists is the API key. The others are keys of their own: required
+// where every requirement lists them too, as a key's secret, and else optional,
+// as a session cookie that only a logged-in user has.
 func fromSecurity(schemes openapi.SecuritySchemes, security openapi.SecurityRequirements, apiTitle string) (Auth, map[openapi.SecuritySchemeName]AuthScheme) {
 	s := Auth{}
 	byName := map[openapi.SecuritySchemeName]AuthScheme{}
@@ -304,26 +306,23 @@ func fromSecurity(schemes openapi.SecuritySchemes, security openapi.SecurityRequ
 		}
 
 		k.Field, k.Option = strcase.ToCamel(string(name)), "With"+strcase.ToPascal(string(name))
+		k.Required = everyRequirementLists(security, name)
 		if k.EnvName == "" && apiTitle != "" {
 			k.EnvName = strcase.ToSNAKE(apiTitle + "_" + string(name))
 		}
 
-		s.Optional = append(s.Optional, k)
+		s.Others = append(s.Others, k)
 	}
 
 	return s, byName
 }
 
-// primaryKey is the apiKey scheme every requirement of security lists, but the empty one, or else the first by name.
+// primaryKey is the first apiKey scheme by name that every requirement of security lists, or else the first by name.
 func primaryKey(keys map[openapi.SecuritySchemeName]APIKey, security openapi.SecurityRequirements) openapi.SecuritySchemeName {
 	names := slices.Sorted(maps.Keys(keys))
 
 	for _, name := range names {
-		if len(security) > 0 && !slices.ContainsFunc(security, func(r openapi.SecurityRequirement) bool {
-			_, ok := r[name]
-
-			return len(r) > 0 && !ok
-		}) {
+		if everyRequirementLists(security, name) {
 			return name
 		}
 	}
@@ -333,6 +332,17 @@ func primaryKey(keys map[openapi.SecuritySchemeName]APIKey, security openapi.Sec
 	}
 
 	return names[0]
+}
+
+// everyRequirementLists reports whether every requirement of security lists the scheme name, but the empty one,
+// which only makes credentials optional: the requirements are alternatives, and a requirement needs every scheme it
+// lists.
+func everyRequirementLists(security openapi.SecurityRequirements, name openapi.SecuritySchemeName) bool {
+	return len(security) > 0 && !slices.ContainsFunc(security, func(r openapi.SecurityRequirement) bool {
+		_, ok := r[name]
+
+		return len(r) > 0 && !ok
+	})
 }
 
 // extString is the string the extension name of ext holds, or "".

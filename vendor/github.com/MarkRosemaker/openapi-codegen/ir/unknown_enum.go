@@ -306,3 +306,25 @@ func (d *Document) UnknownEnum(expr, typ string) string {
 
 	return d.enums.check(expr, typ, false, 0)
 }
+
+// requestEnums are the enum types a request body may hold, in the order of schemas, which a client checks before it
+// sends one, so that an API never sees a value it does not list.
+func requestEnums(schemas []Schema, ops []Operation) []string {
+	e := newEnums(schemas)
+
+	sent := map[string]bool{}
+	for _, op := range ops {
+		if op.RequestBody != nil && op.RequestBody.Form == nil {
+			e.reach(op.RequestBody.TypeName, sent)
+		}
+	}
+
+	var names []string
+	for _, s := range schemas {
+		if sent[s.Name] && s.Kind == SchemaKindEnum {
+			names = append(names, s.Name)
+		}
+	}
+
+	return names
+}
