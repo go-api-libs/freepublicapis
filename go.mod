@@ -10,11 +10,11 @@ require (
 require (
 	cloud.google.com/go v0.123.0 // indirect
 	github.com/MarkRosemaker/cassette v0.0.0-20261220170813-509de478f7fd // indirect
-	github.com/MarkRosemaker/codegen v0.0.0-20261220170648-7460672aa858 // indirect
+	github.com/MarkRosemaker/codegen v0.0.0-20261220230435-59110e703d13 // indirect
 	github.com/MarkRosemaker/errpath v0.0.0-20261220170445-235a69f00447 // indirect
 	github.com/MarkRosemaker/json2yaml v0.0.0-20261220170510-bd81f762740f // indirect
 	github.com/MarkRosemaker/openapi v0.0.0-20261220171421-a584087bba8a // indirect
-	github.com/MarkRosemaker/openapi-codegen v0.0.0-20261220173849-5d4b96c5c02e // indirect
+	github.com/MarkRosemaker/openapi-codegen v0.0.0-20261220231401-4404d7b78b0a // indirect
 	github.com/MarkRosemaker/openapi-compare v0.0.0-20261220180431-5d5112d41c1c // indirect
 	github.com/MarkRosemaker/openapi-compress v0.0.0-20261220180635-f748bfaabebb // indirect
 	github.com/MarkRosemaker/openapi-edit v0.0.0-20261220180427-095128354b55 // indirect

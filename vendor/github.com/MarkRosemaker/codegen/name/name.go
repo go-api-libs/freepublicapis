@@ -2,7 +2,9 @@
 // parameters, or anything else that names what the generated code declares.
 //
 // Every function returns a name a Go program can declare. A character no Go name can hold only separates words
-// (S-3 is S3, $ref is Ref), leading digits are spelled out (4K is FourK), the plural of an initialism is written as Go
+// (S-3 is S3, $ref is Ref), as a dot between letters does in a field or an enum value (bundle.progress is
+// BundleProgress) where one next to a digit is spelled out (1.25 is OneDot25), leading digits are spelled out (4K is
+// FourK), the plural of an initialism is written as Go
 // does (background_job_ids is BackgroundJobIDs), and a name with nothing left is made of its code points (* is U002A).
 package name
 
@@ -166,7 +168,7 @@ func Field(jsonName string) string {
 		jsonName = "Underscore " + suffix
 	}
 
-	sanitized := SpellLeadingDigits(Words(fieldReplacer.Replace(jsonName)))
+	sanitized := SpellLeadingDigits(Words(fieldReplacer.Replace(dots(jsonName))))
 	name := Ident(Pascal(sanitized), jsonName)
 
 	if first, _ := utf8.DecodeRuneInString(name); !unicode.IsUpper(first) {
@@ -183,7 +185,6 @@ func Field(jsonName string) string {
 // fieldReplacer spells out what a member's name says with a character no Go name can hold, before PascalCasing.
 var fieldReplacer = strings.NewReplacer(
 	"+", " Plus ",
-	".", " Dot ",
 	"/", " ",
 	"(", "",
 	")", "",
@@ -191,10 +192,34 @@ var fieldReplacer = strings.NewReplacer(
 	"F#", "CSharp",
 )
 
+// dots is s with each dot between two letters made a space, which only separates words, as in bundle.progress or
+// vb.net, and every other one spelled out as Dot, where it says something, as in 1.25 or ex-10.a.
+func dots(s string) string {
+	if !strings.Contains(s, ".") {
+		return s
+	}
+
+	r := []rune(s)
+
+	var b strings.Builder
+	for i, c := range r {
+		switch {
+		case c != '.':
+			b.WriteRune(c)
+		case i > 0 && i < len(r)-1 && unicode.IsLetter(r[i-1]) && unicode.IsLetter(r[i+1]):
+			b.WriteByte(' ')
+		default:
+			b.WriteString(" Dot ")
+		}
+	}
+
+	return b.String()
+}
+
 // EnumConst is the Go constant of an enum's value, named after its type typeName: MyEnum and "foo_bar" make
 // MyEnumFooBar. A short value in capitals stays as it is, as MyEnum and "PDF" make MyEnumPDF.
 func EnumConst(typeName, value string) string {
-	sanitized := SpellLeadingDigits(Words(enumReplacer.Replace(value)))
+	sanitized := SpellLeadingDigits(Words(enumReplacer.Replace(dots(value))))
 
 	if sanitized != "" && len(sanitized) <= 3 && sanitized == strings.ToUpper(sanitized) && IsIdent(sanitized) {
 		return typeName + sanitized
@@ -208,7 +233,6 @@ var enumReplacer = strings.NewReplacer(
 	"#", " Sharp ",
 	"/", " ",
 	"+", " Plus ",
-	".", " Dot ",
 	"(", "",
 	")", "",
 	":", "",

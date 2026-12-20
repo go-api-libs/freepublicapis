@@ -6,6 +6,7 @@ import (
 	"text/template"
 	"unicode"
 
+	"github.com/MarkRosemaker/codegen/comment"
 	"github.com/ettle/strcase"
 )
 
@@ -38,7 +39,7 @@ func templateFuncs() template.FuncMap {
 			return string(r)
 		},
 		"camelCase":   strcase.ToGoCamel,
-		"toGoComment": toGoComment,
+		"toGoComment": comment.Go,
 	}
 }
 
@@ -64,54 +65,4 @@ func isGoKeyword(s string) bool {
 // deref returns the pointer base type, e.g. "*Foo" → "Foo".
 func deref(s string) string {
 	return strings.TrimPrefix(s, "*")
-}
-
-func toGoComment(in string) string {
-	in = strings.TrimSpace(in)
-	if len(in) == 0 { // ignore empty comment
-		return ""
-	}
-
-	// Normalize newlines from Windows/Mac to Linux
-	in = strings.ReplaceAll(in, "\r\n", "\n")
-	in = strings.ReplaceAll(in, "\r", "\n")
-
-	lines := dedent(strings.Split(in, "\n"))
-
-	// Add comment to each line
-	for i, line := range lines {
-		lines[i] = "// " + line
-	}
-
-	return strings.Join(lines, "\n")
-}
-
-// dedent removes the indentation lines after the first share, as a docstring has it, so that it does not become a
-// code block in the Go doc comment. Lines indented beyond the rest keep the difference.
-func dedent(lines []string) []string {
-	common := -1
-	for _, line := range lines[1:] {
-		trimmed := strings.TrimLeft(line, " \t")
-		if trimmed == "" {
-			continue
-		}
-
-		if indent := len(line) - len(trimmed); common < 0 || indent < common {
-			common = indent
-		}
-	}
-
-	if common <= 0 {
-		return lines
-	}
-
-	for i := 1; i < len(lines); i++ {
-		if len(lines[i]) >= common {
-			lines[i] = lines[i][common:]
-		} else {
-			lines[i] = strings.TrimLeft(lines[i], " \t")
-		}
-	}
-
-	return lines
 }

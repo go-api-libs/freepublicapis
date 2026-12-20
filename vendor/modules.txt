@@ -4,8 +4,9 @@ cloud.google.com/go/civil
 # github.com/MarkRosemaker/cassette v0.0.0-20261220170813-509de478f7fd
 ## explicit; go 1.27
 github.com/MarkRosemaker/cassette
-# github.com/MarkRosemaker/codegen v0.0.0-20261220170648-7460672aa858
+# github.com/MarkRosemaker/codegen v0.0.0-20261220230435-59110e703d13
 ## explicit; go 1.27
+github.com/MarkRosemaker/codegen/comment
 github.com/MarkRosemaker/codegen/name
 github.com/MarkRosemaker/codegen/source
 # github.com/MarkRosemaker/errpath v0.0.0-20261220170445-235a69f00447
@@ -20,7 +21,7 @@ github.com/MarkRosemaker/jsonutil
 # github.com/MarkRosemaker/openapi v0.0.0-20261220171421-a584087bba8a
 ## explicit; go 1.27
 github.com/MarkRosemaker/openapi
-# github.com/MarkRosemaker/openapi-codegen v0.0.0-20261220173849-5d4b96c5c02e
+# github.com/MarkRosemaker/openapi-codegen v0.0.0-20261220231401-4404d7b78b0a
 ## explicit; go 1.27
 github.com/MarkRosemaker/openapi-codegen
 github.com/MarkRosemaker/openapi-codegen/cmd/openapi-codegen
