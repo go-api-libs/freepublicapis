@@ -304,6 +304,11 @@ func (m *matcher) matchHeaders(req *http.Request, got http.Header, rec Request) 
 		wantScheme = gotScheme
 	}
 
+	// a recording that masked the scheme with the credentials, as one made before masking kept every scheme, names none
+	if rec := want.Get("Authorization"); !strings.Contains(rec, " ") && IsMasked(rec) && gotScheme != "" {
+		wantScheme = gotScheme
+	}
+
 	if gotScheme != wantScheme {
 		return fmt.Errorf("got Authorization scheme %q, want %q", gotScheme, wantScheme)
 	}

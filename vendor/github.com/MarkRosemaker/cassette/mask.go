@@ -231,7 +231,11 @@ func maskHeaders(h map[string][]string, keys map[string]bool) {
 
 		masked := make([]string, len(vals))
 		for i, v := range vals {
-			masked[i] = maskString(v)
+			if authorization := strings.HasSuffix(strings.ToLower(k), "authorization"); authorization {
+				masked[i] = maskAuthorization(v)
+			} else {
+				masked[i] = maskString(v)
+			}
 		}
 
 		h[k] = masked
@@ -502,10 +506,22 @@ func IsMasked(s string) bool {
 	}
 
 	// A run of asterisks, optionally still carrying its scheme.
-	s = strings.TrimPrefix(s, "Bearer ")
-	s = strings.TrimPrefix(s, "Basic ")
+	if _, credentials, ok := strings.Cut(s, " "); ok {
+		s = credentials
+	}
 
 	return s != "" && strings.Trim(s, "*") == ""
+}
+
+// maskAuthorization masks the credentials of an Authorization header and keeps its scheme, whichever it is, as
+// DeepL's "DeepL-Auth-Key": a replayed request is matched by it.
+func maskAuthorization(s string) string {
+	scheme, credentials, ok := strings.Cut(s, " ")
+	if !ok || scheme == "" || credentials == "" {
+		return maskString(s)
+	}
+
+	return scheme + " " + strings.Repeat("*", len(credentials))
 }
 
 // maskString replaces s with a value of the same shape, so that a format
