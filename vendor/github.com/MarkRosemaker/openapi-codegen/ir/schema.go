@@ -115,15 +115,17 @@ func SchemaGoType(s *openapi.Schema) (*GoType, error) {
 }
 
 // isDateTimeOrIntegerOneOf reports whether s is a oneOf composition of exactly
-// two schemas: one string with format date-time, and one integer. The order of
-// the two entries does not matter. When true, callers should surface a
-// time.Time typed field with a custom (un)marshaller in the generated code.
+// two schemas that hold one time: a string with format date-time and an
+// integer, or a plain string and an integer with format date-time, unix time
+// either as a number or written as text. The order of the two entries does not
+// matter. When true, callers should surface a time.Time typed field with a
+// custom (un)marshaller in the generated code.
 func isDateTimeOrIntegerOneOf(s *openapi.Schema) bool {
 	if len(s.OneOf) != 2 {
 		return false
 	}
 
-	var hasDateTime, hasInteger bool
+	var hasDateTime, hasText, hasInteger, hasUnixTime bool
 	for _, entry := range s.OneOf {
 		v := deref(entry)
 		if v == nil {
@@ -132,23 +134,28 @@ func isDateTimeOrIntegerOneOf(s *openapi.Schema) bool {
 
 		switch v.Type {
 		case openapi.TypeString:
-			if v.Format == openapi.FormatDateTime {
+			switch {
+			case v.Format == openapi.FormatDateTime:
 				hasDateTime = true
+			case v.Format == "" && len(v.Enum) == 0 && len(v.Const) == 0:
+				hasText = true
 			}
 		case openapi.TypeInteger:
 			hasInteger = true
+			hasUnixTime = v.Format == openapi.FormatDateTime
 		default:
 		}
 	}
 
-	return hasDateTime && hasInteger
+	// a plain string beside unix time is that time written as text, as OpenDrive answers a folder's change time
+	return hasDateTime && hasInteger || hasText && hasUnixTime
 }
 
 // isStringOrNumberOneOf reports whether s is a oneOf of exactly two schemas, a string of no format and a number or an
 // integer: a number an API sends as a string, such as "9.5", and now and then as a number. It is a float64, read from
 // either and written as a string.
 func isStringOrNumberOneOf(s *openapi.Schema) bool {
-	if len(s.OneOf) != 2 {
+	if len(s.OneOf) != 2 || isDateTimeOrIntegerOneOf(s) {
 		return false
 	}
 

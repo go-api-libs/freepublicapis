@@ -5,6 +5,7 @@ import (
 	"encoding/json/v2"
 	"errors"
 	"fmt"
+	"strconv"
 	"time"
 )
 
@@ -123,7 +124,8 @@ const timeAltLayout = "Mon Jan 2 2006 15:04:05 MST-0700"
 
 // TimeUnmarshalStringOrIntUnix unmarshals a time.Time from either an RFC3339 or
 // timeAltLayout string, or an integer representing unix seconds or, from 10^11 on, unix milliseconds (see
-// [unixSecondsOrMilli]). Null and the empty string decode as the zero time.
+// [unixSecondsOrMilli]), as a number or as a string of digits, such as "1797644481". Null and the empty string decode
+// as the zero time.
 func TimeUnmarshalStringOrIntUnix(dec *jsontext.Decoder, d *time.Time) error {
 	return timeUnmarshalStringOrIntUnix([]string{time.RFC3339, timeAltLayout})(dec, d)
 }
@@ -150,6 +152,12 @@ func timeUnmarshalStringOrIntUnix(layouts []string) func(dec *jsontext.Decoder, 
 			s := tkn.String()
 			if s == "" {
 				*d = time.Time{}
+				return nil
+			}
+
+			// unix time written as text, as some APIs send it where others send the number
+			if n, err := strconv.ParseInt(s, 10, 64); err == nil {
+				*d = unixSecondsOrMilli(n)
 				return nil
 			}
 

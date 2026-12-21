@@ -242,7 +242,9 @@ How the specification maps onto Go:
   takes. Such a type cannot encode itself, leave members out of a request or a
   response, or hold within it the same name in yet another form. A oneOf of
   a date-time and an integer reads either and is written as the others are, or
-  as a string where they mix.
+  as a string where they mix. So is a oneOf of a plain string and an integer
+  `date-time`: unix time as a number or written as text, as OpenDrive answers a
+  folder's change time.
 - **Unix times in milliseconds** — an integer of format `date-time-ms`, such as
   `1795464914123`, is a `time.Time` to the millisecond, written and read the same
   way, through jsonutil's `TimeMarshalIntUnixMilli` and the like, by member name
