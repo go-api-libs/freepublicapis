@@ -53,7 +53,7 @@ func encodeToJSON(enc *jsontext.Encoder, n *yaml.Node) error {
 		}
 
 		for i := 0; i < l; i += 2 {
-			if err := encodeToJSON(enc, n.Content[i]); err != nil {
+			if err := encodeKey(enc, n.Content[i]); err != nil {
 				return err
 			}
 
@@ -91,4 +91,14 @@ func encodeToJSON(enc *jsontext.Encoder, n *yaml.Node) error {
 	default:
 		return fmt.Errorf("unsupported node kind: %v", n.Kind)
 	}
+}
+
+// encodeKey writes a mapping's key, which JSON holds only as a string: a key YAML reads as a number or a boolean,
+// such as an unquoted response code, is written as the text it is.
+func encodeKey(enc *jsontext.Encoder, n *yaml.Node) error {
+	if n.Kind == yaml.ScalarNode {
+		return enc.WriteToken(jsontext.String(n.Value))
+	}
+
+	return encodeToJSON(enc, n)
 }

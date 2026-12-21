@@ -30,8 +30,8 @@ github.com/MarkRosemaker/ordmap v0.0.0-20261220170759-6458493e0052 h1:kPq7gI4K53
 github.com/MarkRosemaker/ordmap v0.0.0-20261220170759-6458493e0052/go.mod h1:XuVgivpX5RG7dHhv18eDfssL6qHsz/r00tOBI8ohKRo=
 github.com/MarkRosemaker/yaml v0.0.0-20261220170810-dfa0021c173e h1:Rv02qRUxYy+xU+1mLpswbz8AGnn7oZKb+88NSwHdNRc=
 github.com/MarkRosemaker/yaml v0.0.0-20261220170810-dfa0021c173e/go.mod h1:40vVQmMo4DStcoUqJ+VJUWavRrnhTxxazjC48Qbp00o=
-github.com/MarkRosemaker/yaml2json v0.0.0-20261220170500-74ebefa3822c h1:UII7Wg/1f3Fjlk3ZE/iCdIjT/sZ66akvuK7viOj2/P8=
-github.com/MarkRosemaker/yaml2json v0.0.0-20261220170500-74ebefa3822c/go.mod h1:DxNA9SDFrzw+RHsnxjIxjUzHy0I4+3hZg7R13u3SBvE=
+github.com/MarkRosemaker/yaml2json v0.0.0-20261221111305-6a4ce34f813f h1:+gnHbpium81f7DeP0OclKOj2sTGpx/fwRDso5LZtttw=
+github.com/MarkRosemaker/yaml2json v0.0.0-20261221111305-6a4ce34f813f/go.mod h1:DxNA9SDFrzw+RHsnxjIxjUzHy0I4+3hZg7R13u3SBvE=
 github.com/ettle/strcase v0.2.0 h1:fGNiVF21fHXpX1niBgk0aROov1LagYsOwV/xqKDKR/Q=
 github.com/ettle/strcase v0.2.0/go.mod h1:DajmHElDSaX76ITe3/VHVyMin4LWSJN5Z909Wp+ED1A=
 github.com/go-api-libs/api v0.0.0-20261221051316-9d0b716f0234 h1:mgQGx8eBp6RkF/Hla7Lnnnet14klQ89pJol9sWfpXYc=

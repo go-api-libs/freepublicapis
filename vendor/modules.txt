@@ -55,7 +55,7 @@ github.com/MarkRosemaker/ordmap
 # github.com/MarkRosemaker/yaml v0.0.0-20261220170810-dfa0021c173e
 ## explicit; go 1.27
 github.com/MarkRosemaker/yaml
-# github.com/MarkRosemaker/yaml2json v0.0.0-20261220170500-74ebefa3822c
+# github.com/MarkRosemaker/yaml2json v0.0.0-20261221111305-6a4ce34f813f
 ## explicit; go 1.27
 github.com/MarkRosemaker/yaml2json
 # github.com/ettle/strcase v0.2.0
