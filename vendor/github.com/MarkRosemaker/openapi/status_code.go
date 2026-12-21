@@ -25,6 +25,8 @@ func (sc StatusCode) StatusText() string {
 	default:
 		code, _ := strconv.Atoi(string(sc))
 		switch code {
+		case 456:
+			return "Quota Exceeded" // DeepL's, for a plan's character limit reached
 		case 529:
 			return "The Service Is Overloaded"
 		default:
