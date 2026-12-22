@@ -177,7 +177,7 @@
           },
           "avg_error": {
             "type": "integer",
-            "example": 0
+            "example": 80
           },
           "avg_latency": {
             "type": "integer",

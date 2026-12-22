@@ -97,6 +97,24 @@ func (doc Document) HasFormFiles() bool {
 	return false
 }
 
+// FormFiles is the function send.Form finds the files of op's form body with, to read them again where a request is
+// sent again: nil where the form has no file.
+func (op Operation) FormFiles() string {
+	var refs []string
+
+	for _, m := range op.RequestBody.Form {
+		if m.File {
+			refs = append(refs, "&"+m.VarName)
+		}
+	}
+
+	if len(refs) == 0 {
+		return "nil"
+	}
+
+	return fmt.Sprintf("func(body *%s) []*io.Reader {\nreturn []*io.Reader{%s}\n}", op.RequestBody.TypeName, strings.Join(refs, ", "))
+}
+
 // HasForms reports whether any operation sends a form body.
 func (doc Document) HasForms() bool {
 	for _, op := range doc.Operations {

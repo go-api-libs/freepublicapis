@@ -392,12 +392,6 @@ func (c *Client) {{.Name}}(ctx context.Context{{range .PathParams}}, {{.GoName}}
 		u.RawQuery += {{ printf "%q" (print .Name "=") }} + url.QueryEscape(c.{{ .Field }})
 	}
 {{ end }}{{ end }}{{ end }}
-{{ if and .RequestBody .RequestBody.Required -}}
-	pr, pw := io.Pipe()
-	{{- if .RequestBody.Form }}
-	form := multipart.NewWriter(pw)
-	{{- end }}
-{{ end -}}
 	req := (&http.Request{
 		Header: http.Header{
 			{{ if eq .Auth "bearer" -}}
@@ -415,8 +409,8 @@ func (c *Client) {{.Name}}(ctx context.Context{{range .PathParams}}, {{.GoName}}
 			"{{ .JSONName }}": []string{ {{- .Value -}} },
 			{{ end -}}
 			"User-Agent":     []string{c.userAgent},
-			{{ if and .RequestBody .RequestBody.Required -}}
-			"Content-Type": []string{ {{if .RequestBody.Form}}form.FormDataContentType(){{else}}{{printf "%q" .RequestBody.ContentType}}{{end}} },
+			{{ if and .RequestBody .RequestBody.Required (not .RequestBody.Form) -}}
+			"Content-Type": []string{ {{- printf "%q" .RequestBody.ContentType -}} },
 			{{ end -}}
 		},
 		Host:       u.Host,
@@ -425,10 +419,6 @@ func (c *Client) {{.Name}}(ctx context.Context{{range .PathParams}}, {{.GoName}}
 		ProtoMajor: 1,
 		ProtoMinor: 1,
 		URL:        u,
-		{{ if and .RequestBody .RequestBody.Required -}}
-		Body:          pr,
-		ContentLength: -1,
-		{{ end -}}
 	}).WithContext(ctx)
 {{- if eq .Auth "apiKey" }}{{ if eq $.Auth.APIKey.In "header" }}
 
@@ -455,28 +445,21 @@ func (c *Client) {{.Name}}(ctx context.Context{{range .PathParams}}, {{.GoName}}
 
 {{ if .RequestBody }}{{ if .RequestBody.Required }}
 	{{- if .RequestBody.Form }}
-	go func() { pw.CloseWithError(write{{ .Name }}Form(form, body)) }()
+	send.Form(req, body, {{ .FormFiles }}, write{{ .Name }}Form)
 	{{- else }}
-	go func() { pw.CloseWithError(json.MarshalWrite(pw, body, {{ if $.EncodesRequests }}jsonOptsRequest{{ else }}jsonOpts{{ end }})) }()
+	send.JSON(req, body, {{ if $.EncodesRequests }}jsonOptsRequest{{ else }}jsonOpts{{ end }})
 	{{- end }}
-	defer pr.Close()
+	defer req.Body.Close()
 {{- else }}
 	// an optional body left out is sent as no body at all, {{ if .RequestBody.Form }}not as an empty form{{ else }}not as JSON null{{ end }}
 	if body != nil {
-		pr, pw := io.Pipe()
 		{{- if .RequestBody.Form }}
-		form := multipart.NewWriter(pw)
-		req.Body, req.ContentLength = pr, -1
-		req.Header["Content-Type"] = []string{form.FormDataContentType()}
-
-		go func() { pw.CloseWithError(write{{ .Name }}Form(form, *body)) }()
+		send.Form(req, *body, {{ .FormFiles }}, write{{ .Name }}Form)
 		{{- else }}
-		req.Body, req.ContentLength = pr, -1
+		send.JSON(req, body, {{ if $.EncodesRequests }}jsonOptsRequest{{ else }}jsonOpts{{ end }})
 		req.Header["Content-Type"] = []string{ {{printf "%q" .RequestBody.ContentType}} }
-
-		go func() { pw.CloseWithError(json.MarshalWrite(pw, body, {{ if $.EncodesRequests }}jsonOptsRequest{{ else }}jsonOpts{{ end }})) }()
 		{{- end }}
-		defer pr.Close()
+		defer req.Body.Close()
 	}
 {{- end }}{{- end}}
 

@@ -210,17 +210,43 @@ func reconcileNull(a, b *openapi.Schema, tp openapi.DataType) openapi.DataType {
 	return tp
 }
 
-// improveExample keeps a's example unless it has none, or has only "null"
-// where b's is a real value. A const gets no example, which could only repeat
-// it; a one-value enum still does, since an enum grows from examples.
+// improveExample keeps a's example unless it has none, has only "null" where
+// b's is a real value, or has a zero value ("", 0 or false) where b's is not,
+// which shows more of what the API sends. So a merge, in whatever order, keeps
+// a zero example only where every sample held one. Only a sample of the same
+// type does, since one of another type is reconciled below; where a and b are
+// strings of different formats, a's empty string waits for reconcileFormats, which
+// reads it as every value without the format being empty. A const gets no
+// example, which could only repeat it; a one-value enum still does, since an
+// enum grows from examples.
 func improveExample(a, b *openapi.Schema) {
 	if len(a.Const) > 0 {
 		return
 	}
 
-	if a.Example == nil || (string(a.Example) == null && b.Example != nil) {
+	switch {
+	case a.Example == nil || (string(a.Example) == null && b.Example != nil):
+		a.Example = b.Example
+	case isZeroExample(a.Example) && showsMore(b.Example) && a.Type == b.Type &&
+		(a.Type != openapi.TypeString || a.Format == b.Format):
 		a.Example = b.Example
 	}
+}
+
+// isZeroExample reports whether v is a zero value: "", 0 or false.
+func isZeroExample(v jsontext.Value) bool {
+	var x any
+	if json.Unmarshal(v, &x) != nil {
+		return false
+	}
+
+	return x == "" || x == 0.0 || x == false
+}
+
+// showsMore reports whether v is an example that shows more than a zero value: one that is neither missing, "null"
+// nor a zero value.
+func showsMore(v jsontext.Value) bool {
+	return v != nil && string(v) != null && !isZeroExample(v)
 }
 
 // reconcileTypeMismatch handles a and b disagreeing on type, which a strict
@@ -350,6 +376,17 @@ func fitsDateBasic(v jsontext.Value) bool {
 // isEmptyString reports whether v is the empty string.
 func isEmptyString(v jsontext.Value) bool { return string(v) == `""` }
 
+// emptyAllowed reports whether a string of format f may be empty, as a value left out that a client reads as the zero
+// value: a date, a date-time, or a link, which url.Parse reads as the empty URL.
+func emptyAllowed(f openapi.Format) bool {
+	switch f {
+	case openapi.FormatDate, openapi.FormatDateTime, openapi.FormatURI, openapi.FormatIRI:
+		return true
+	default:
+		return false
+	}
+}
+
 // widenURIToIRI makes both an iri if one is an iri and the other a uri: every URI is an IRI, and a value of
 // characters beyond ASCII, as https://freepublicapis.com/dólar-y-monedas-api, is an IRI alone.
 func widenURIToIRI(a, b *openapi.Schema) {
@@ -394,8 +431,8 @@ func reconcileFormats(a, b *openapi.Schema) error {
 			switch f := cmp.Or(a.Format, b.Format); {
 			case f == openapi.FormatDateBasic && fitsDateBasic(a.Example) && fitsDateBasic(b.Example):
 				a.Format, b.Format = f, f
-			case (f == openapi.FormatDate || f == openapi.FormatDateTime) && isEmptyString(withoutFormat(a, b).Example):
-				// an empty string is a date or date-time left out, which a client reads as the zero value
+			case emptyAllowed(f) && isEmptyString(withoutFormat(a, b).Example):
+				// an empty string is a date, a date-time or a link left out, which a client reads as the zero value
 				if isEmptyString(a.Example) {
 					a.Example = b.Example
 				}
@@ -407,6 +444,10 @@ func reconcileFormats(a, b *openapi.Schema) error {
 				// tells the two apart. Taking the other side's format would claim of every value what one showed, and
 				// a generated client would then reject the values it does not fit. Keep it bare.
 				a.Format, b.Format = "", ""
+
+				if isEmptyString(a.Example) && showsMore(b.Example) {
+					a.Example = b.Example // left to here by improveExample
+				}
 			}
 		default:
 			a.Format = ""

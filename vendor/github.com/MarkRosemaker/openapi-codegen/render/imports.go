@@ -39,6 +39,7 @@ var importPaths = map[string]string{
 	"jsonld":     "github.com/go-api-libs/api/jsonld",
 	"nextflight": "github.com/go-api-libs/api/nextflight",
 	"paging":     "github.com/go-api-libs/api/paging",
+	"send":       "github.com/go-api-libs/api/send",
 	"server":     "github.com/go-api-libs/api/server",
 	"types":      "github.com/go-api-libs/types",
 	"union":      "github.com/go-api-libs/api/union",

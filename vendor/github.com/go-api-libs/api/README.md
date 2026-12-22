@@ -19,6 +19,11 @@ It is utilized by all API libraries within the [go-api-libs](https://github.com/
 
 For the code openapi-codegen generates, it also holds:
 
+- **`send`**: `send.JSON` and `send.Form` set a request's body, written through a pipe as the request is sent, never
+  held whole in memory, and give it a `GetBody` that writes it afresh, so that Go's transport can send the request
+  again on a new connection where the server never acted on it, as after a server's GOAWAY. A form gets one only where
+  every file can be read again from where it is, as a `*bytes.Reader` or an `*os.File` can; each send then reads its
+  own sections of the files and leaves them where they were.
 - **`union`**: decoding and encoding unions and tagged structs.
 - **`apitest`**: replaying recorded interactions in generated tests.
 - **`jsonld`**: `jsonld.DecodeAll` decodes the JSON-LD a web page carries in its `<script type="application/ld+json">`

@@ -322,13 +322,23 @@ How the specification maps onto Go:
   not JSON is returned as `[]byte`. The server copies a returned reader into
   the response, and the JavaScript client returns such a body as a `Blob`, or
   text as a string.
+- **Request bodies** — written through a pipe as the request is sent, never
+  held whole in memory, with `go-api-libs/api/send`, which gives the request a
+  `GetBody` that writes the body afresh, so that Go's transport can send it
+  again on a new connection where the server never acted on it, as after a
+  server's GOAWAY. A JSON body is encoded again for each send.
 - **Form bodies** — a `multipart/form-data` request body is an object whose
   members are each sent as a part of its own: a single value as text, written
   as a query parameter's is, and a `string` of format `binary` as a file, an
   `io.Reader` read as the body is sent, never held whole in memory, and left
   out of the type's JSON. An optional member not set is not sent, and a
   required file left nil is sent empty. The boundary is the writer's own,
-  random for every request. The server reads such a body with
+  random for every request. Where every file can be read again from where it
+  is, as a `*bytes.Reader` or an `*os.File` can (an `io.ReaderAt` and
+  `io.Seeker`), the request gets a `GetBody`; each send reads the files from
+  where they were, and leaves them there. A file that can be read
+  only once is sent as before, and such a request cannot be sent again. The
+  server reads such a body with
   `ParseMultipartForm`, a file beyond 32 MB into a temporary file, and closes
   each file once the request is answered. The JavaScript client sends a
   `FormData`, a `Blob` member as a file.

@@ -1,8 +1,11 @@
 package apitest
 
 import (
+	"encoding/json/jsontext"
 	"encoding/json/v2"
 	"maps"
+	"math"
+	"math/big"
 	"slices"
 	"strconv"
 	"strings"
@@ -11,10 +14,10 @@ import (
 )
 
 // DecodedAsSent fails unless out, what a call decoded from body, encodes as opts say to what body holds. A member one side lacks is
-// fine where the other holds nothing there (null, false, 0, "", [], an object of nothing but such members, or the zero
-// text of a date, a time or a UUID), as an optional value left out is, and so is a tag one side leaves out (see
-// jsonInferredTag); members may come in another order. A value may be written another way, as long as it
-// is the same: a time as the same instant, a UUID with or without dashes, a number as a string of it.
+// fine where the other holds nothing there (null, false, 0 or a string of it, "", [], an object of nothing but such
+// members, or the zero text of a date, a time or a UUID), as an optional value left out is, and so is a tag one side
+// leaves out (see jsonInferredTag); members may come in another order. A value may be written another way, as long as
+// it is the same: a time as the same instant, a UUID with or without dashes, a number as a string of it in any form.
 func DecodedAsSent(tb testing.TB, op string, out any, body []byte, opts json.Options) {
 	tb.Helper()
 
@@ -40,8 +43,7 @@ func DecodedAsSent(tb testing.TB, op string, out any, body []byte, opts json.Opt
 // jsonSame reports whether the JSON values a and b, decoded into any, hold the same, as DecodedAsSent compares them,
 // and where they first differ if not.
 func jsonSame(a, b any, at string) (string, bool) {
-	if jsonEmpty(a) && jsonEmpty(b) || jsonSameInstant(a, b) || jsonSameInstant(b, a) ||
-		jsonSameNumber(a, b) || jsonSameNumber(b, a) {
+	if jsonEmpty(a) && jsonEmpty(b) || jsonSameInstant(a, b) || jsonSameInstant(b, a) || jsonSameNumber(a, b) {
 		return "", true
 	}
 
@@ -126,21 +128,50 @@ func jsonSameInstant(a, b any) bool {
 	return err == nil && (float64(ts.Unix()) == n || float64(ts.UnixMilli()) == n)
 }
 
-// jsonSameNumber reports whether a is a number and b a string of the same number, as a string type writes one.
+// jsonSameNumber reports whether a and b hold the same number, either of them written as a string of it, as a string
+// type writes one, in whatever form: "9.50" is 9.5. Two strings are compared exactly, so that a number a type cannot
+// hold, as the digits a float64 drops of "12345678901234567890", is no match. A string and a number are compared as
+// float64, since decoding the body into any made the number one already: 19.99 sent is "19.99" written back.
 func jsonSameNumber(a, b any) bool {
-	n, ok := a.(float64)
-	if !ok {
+	m, ok := jsonNumber(a)
+	n, ok2 := jsonNumber(b)
+
+	if !ok || !ok2 {
 		return false
 	}
 
-	s, ok := b.(string)
-	if !ok {
-		return false
+	_, aText := a.(string)
+	_, bText := b.(string)
+
+	if aText && bText {
+		return m.Cmp(n) == 0
 	}
 
-	f, err := strconv.ParseFloat(s, 64)
+	fm, _ := m.Float64()
+	fn, _ := n.Float64()
 
-	return err == nil && f == n
+	return fm == fn
+}
+
+// jsonNumber is the number v holds, exactly: a number, or a string of one as JSON writes a number, so that a text such
+// as "12/25", "0x10" or "1_0", which big.Rat would read too, is none.
+func jsonNumber(v any) (*big.Rat, bool) {
+	switch v := v.(type) {
+	case float64:
+		if math.IsInf(v, 0) || math.IsNaN(v) {
+			return nil, false
+		}
+
+		return new(big.Rat).SetFloat64(v), true
+	case string:
+		if t := jsontext.Value(v); !t.IsValid() || t.Kind() != '0' {
+			return nil, false
+		}
+
+		return new(big.Rat).SetString(v)
+	default:
+		return nil, false
+	}
 }
 
 // jsonUUID is s, a UUID with or without dashes, as its 32 hex digits in lower case.
@@ -165,6 +196,10 @@ func jsonEmpty(v any) bool {
 	case float64:
 		return v == 0
 	case string:
+		if n, ok := jsonNumber(v); ok {
+			return n.Sign() == 0
+		}
+
 		return v == "" || v == "0000-00-00" || v == "0001-01-01T00:00:00Z" || v == "00000000-0000-0000-0000-000000000000"
 	case []any:
 		return len(v) == 0
