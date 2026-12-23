@@ -1,7 +1,9 @@
 package enrich
 
 import (
+	"maps"
 	"net/http"
+	"net/url"
 	"slices"
 	"strings"
 	"unicode"
@@ -31,7 +33,12 @@ import (
 //	POST /users                        → PostUsers
 //	PUT  /users/{id}                   → PutUserByID
 //	GET  /@{user}                      → GetUser
+//	GET  /query?function=TIME_SERIES_DAILY → GetTimeSeriesDaily
 func inferOperationID(method string, path openapi.Path) string {
+	if _, fixed := splitPath(path); len(fixed) > 0 {
+		return fixedQueryOperationID(method, fixed)
+	}
+
 	segments := strings.Split(strings.Trim(string(path), "/"), "/")
 
 	lastParamIdx := -1
@@ -161,4 +168,26 @@ func segmentTokenToPascal(s string) string {
 	}
 
 	return strcase.ToGoPascal(s)
+}
+
+// fixedQueryOperationID names the operation of a path key that fixes query parameters after their values, the
+// path left out, as each names one of the operations the path holds: GET /query?function=OVERVIEW → GetOverview.
+func fixedQueryOperationID(method string, fixed url.Values) string {
+	verb := "Get"
+	if !strings.EqualFold(method, http.MethodGet) {
+		verb = strcase.ToGoPascal(strings.ToLower(method))
+	}
+
+	parts := []string{verb}
+	for _, name := range slices.Sorted(maps.Keys(fixed)) {
+		for _, v := range fixed[name] {
+			if v == strings.ToUpper(v) { // TIME_SERIES_DAILY is three words, not an initialism
+				v = strings.ToLower(v)
+			}
+
+			parts = append(parts, strcase.ToGoPascal(v))
+		}
+	}
+
+	return strings.Join(parts, "")
 }

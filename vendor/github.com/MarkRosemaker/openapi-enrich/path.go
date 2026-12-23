@@ -139,18 +139,30 @@ func (pp parsedPath) literalCount() int {
 type pathCandidate struct {
 	path    openapi.Path
 	pi      *openapi.PathItem
+	fixed   int  // query parameters the key fixes, all of them carried by the request
+	same    bool // the key's path is the request's path, character for character
 	exact   bool // same segment count as the request; no greedy absorption needed
 	literal int
 }
 
 // better reports whether c should replace the current best candidate other.
-// An exact-length match always beats one reached only by a trailing greedy
+// A key that fixes more of the request's query wins, as /query?function=OVERVIEW
+// does over /query, then a key whose path is the request's own. An
+// exact-length match always beats one reached only by a trailing greedy
 // param absorbing extra segments (see parsedPath.fits): that greedy
 // absorption exists for genuine multi-segment values like a package import
 // path, not to stand in for a same-length template that fits the request
 // precisely. Within the same tier, more literal segments wins, and ties are
 // broken by the path string for a deterministic result.
 func (c pathCandidate) better(other pathCandidate) bool {
+	if c.fixed != other.fixed {
+		return c.fixed > other.fixed
+	}
+
+	if c.same != other.same {
+		return c.same
+	}
+
 	if c.exact != other.exact {
 		return c.exact
 	}
@@ -164,30 +176,49 @@ func (c pathCandidate) better(other pathCandidate) bool {
 
 // findPathItem finds an existing PathItem in doc.Paths that matches reqURL,
 // after stripping the server base URL. It returns the matched path key and PathItem.
-// If no match is found, it returns the relative path and nil.
+// If no match is found, it returns the key to add and nil: the relative path, or,
+// where a key at that path fixes query parameters the request carries with
+// other values, the path with the request's values of them, as
+// /query?function=OVERVIEW beside /query?function=GLOBAL_QUOTE.
 func findPathItem(doc *openapi.Document, reqURL *url.URL) (openapi.Path, *openapi.PathItem) {
 	if len(doc.Servers) == 0 {
 		return "", nil
 	}
 
 	relPath := relativePath(reqURL, doc.Servers[0].URL)
-
-	// 1. Exact match
-	if pi, ok := doc.Paths[openapi.Path(relPath)]; ok {
-		return openapi.Path(relPath), pi
-	}
-
-	// 2. Parametric match: score every fitting template and keep the best.
 	reqSegments := pathSegments(relPath)
+	query := reqURL.Query()
 
-	var best *pathCandidate
+	var (
+		best    *pathCandidate
+		sibling openapi.Path // a key at the request's path whose fixed query the request carries other values of
+	)
+
 	for path, pi := range doc.Paths {
-		pp := parsePath(string(path))
-		if !pp.fits(reqSegments) {
+		base, fixed := splitPath(path)
+
+		pp := parsePath(base)
+		if base != relPath && !pp.fits(reqSegments) {
 			continue
 		}
 
-		c := pathCandidate{path: path, pi: pi, exact: len(pp) == len(reqSegments), literal: pp.literalCount()}
+		switch carriesQuery(query, fixed) {
+		case queryOther:
+			if sibling == "" || path < sibling {
+				sibling = path
+			}
+
+			continue
+		case queryLacks:
+			continue
+		case queryCarries:
+		}
+
+		c := pathCandidate{
+			path: path, pi: pi,
+			fixed: len(fixed), same: base == relPath,
+			exact: len(pp) == len(reqSegments), literal: pp.literalCount(),
+		}
 		if best == nil || c.better(*best) {
 			best = &c
 		}
@@ -197,7 +228,16 @@ func findPathItem(doc *openapi.Document, reqURL *url.URL) (openapi.Path, *openap
 		return best.path, best.pi
 	}
 
-	// 3. No match
+	if sibling != "" {
+		base, fixed := splitPath(sibling)
+		values := url.Values{}
+		for name := range fixed {
+			values[name] = query[name]
+		}
+
+		return openapi.Path(base + "?" + values.Encode()), nil
+	}
+
 	return openapi.Path(relPath), nil
 }
 

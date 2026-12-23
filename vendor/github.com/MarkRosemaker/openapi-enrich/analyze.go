@@ -50,9 +50,10 @@ func analyzeInteraction(doc *openapi.Document, ia *cassette.Interaction) error {
 	// 3. Find or create the path item.
 	matchedPath, pi := findPathItem(doc, reqURL)
 	if pi == nil {
-		// Detect ID-like segments and replace with {param} placeholders.
-		paramPath := newParametricPath(string(matchedPath))
-		matchedPath = paramPath
+		// Detect ID-like segments and replace with {param} placeholders, unless the key copies a template's.
+		if _, fixed := splitPath(matchedPath); len(fixed) == 0 {
+			matchedPath = newParametricPath(string(matchedPath))
+		}
 
 		// Delete "/" placeholder if it exists and we're adding a real path.
 		if matchedPath != "/" {
@@ -84,7 +85,7 @@ func analyzeInteraction(doc *openapi.Document, ia *cassette.Interaction) error {
 	op, created := getOrCreateOperation(pi, ia.Request.Method)
 
 	// 5. Process query parameters.
-	apiKeys, err := processQueryParams(doc, pi, op, reqURL)
+	apiKeys, err := processQueryParams(doc, pi, op, reqURL, matchedPath)
 	if err != nil {
 		return fmt.Errorf("query params: %w", err)
 	}
@@ -133,11 +134,18 @@ func getOrCreateOperation(pi *openapi.PathItem, method string) (op *openapi.Oper
 	return op, true
 }
 
-func processQueryParams(doc *openapi.Document, pi *openapi.PathItem, op *openapi.Operation, reqURL *url.URL) ([]openapi.SecuritySchemeName, error) {
+// processQueryParams adds the query parameters of reqURL to op, but for the ones path fixes and the API keys, which it returns.
+func processQueryParams(doc *openapi.Document, pi *openapi.PathItem, op *openapi.Operation, reqURL *url.URL, path openapi.Path) ([]openapi.SecuritySchemeName, error) {
 	var apiKeys []openapi.SecuritySchemeName
+
+	_, fixed := splitPath(path)
 
 	query := reqURL.Query()
 	for _, name := range slices.Sorted(maps.Keys(query)) {
+		if fixed.Has(name) {
+			continue
+		}
+
 		if scheme, ok := apiKeyScheme(doc, openapi.SecuritySchemeInQuery, name); ok {
 			apiKeys = append(apiKeys, scheme)
 			continue
@@ -502,7 +510,9 @@ var standardRequestHeaders = map[string]struct{}{
 // addPathParams adds Required path Parameter definitions to pi for each
 // detected parameter name. The schema is inferred from the concrete segment value.
 func addPathParams(pi *openapi.PathItem, p openapi.Path, reqSegments []string) {
-	pp := parsePath(string(p))
+	base, _ := splitPath(p)
+
+	pp := parsePath(base)
 	for i, el := range pp {
 		if !el.isParam || declaresPathParam(pi, el.name) {
 			continue

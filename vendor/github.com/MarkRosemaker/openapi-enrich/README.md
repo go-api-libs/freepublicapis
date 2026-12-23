@@ -85,6 +85,13 @@ What it infers:
   its media type says, as LeetCode's problem lists call themselves text/html,
   gets the schema of that JSON, the media type marked `x-json`, so a client
   decodes it as JSON.
+- **Operations told apart by a query parameter** — a path key with a query,
+  as `/query?function=GLOBAL_QUOTE`, written by hand, fixes those parameters:
+  a call matches it only with those values, and the operation declares none
+  of them. A call at its path with other values, as `function=OVERVIEW`, gets
+  a key of its own, `/query?function=OVERVIEW`, named after the values
+  (`GetOverview`), so an API such as Alpha Vantage, all of whose functions
+  answer at `/query`, gets an operation for each.
 - **Trailing slashes** — a path made from a URL that ends in a slash, as
   `/api/home/`, keeps it, since a server may tell the two apart.
 - **XML responses** — a text/xml, application/xml or +xml body is an object
