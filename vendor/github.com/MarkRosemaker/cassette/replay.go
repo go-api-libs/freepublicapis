@@ -2,6 +2,7 @@ package cassette
 
 import (
 	"bytes"
+	"encoding/json/v2"
 	"errors"
 	"fmt"
 	"io"
@@ -9,6 +10,7 @@ import (
 	"mime"
 	"net/http"
 	"net/url"
+	"reflect"
 	"slices"
 	"strings"
 	"sync"
@@ -217,8 +219,8 @@ type matcher struct {
 // MatchRequest returns the [Matcher] a [Recorder] uses unless told otherwise: a request matches a recording with the
 // same method, the same URL, its query parameters in any order, a masked value on either side matching any value of
 // the parameter or the path's segment, and the same body, compared as
-// JSON where both are, so that the order of members does not matter. Headers are not compared, unless
-// [CompareHeaders] says so.
+// JSON where both are, so that the order of members does not matter, a string masked on either side matching any
+// string in its place. Headers are not compared, unless [CompareHeaders] says so.
 func MatchRequest(opts ...MatchOption) Matcher {
 	m := &matcher{}
 	for _, opt := range opts {
@@ -265,7 +267,7 @@ func (m *matcher) match(req *http.Request, rec Request) error {
 		return fmt.Errorf("got URL %s, want %s", &got.URL, &want)
 	}
 
-	if !bytes.Equal(canonical(got.Body), canonical(rec.Body)) {
+	if !bodiesAlike(got.Body, rec.Body) {
 		return fmt.Errorf("got body %s, want %s", got.Body, rec.Body)
 	}
 
@@ -373,6 +375,63 @@ func maskedAlike(got, want url.URL) url.URL {
 	got.RawQuery = strings.Join(gotParams, "&")
 
 	return got
+}
+
+// bodiesAlike reports whether the bodies got and want are the same, as canonical JSON, but for the strings either has
+// masked: a credential a recording masks in a body matches whatever a request sends in its place, as one in a URL
+// does. Bodies that are not both JSON are the same only as they are.
+func bodiesAlike(got, want Body) bool {
+	g, w := canonical(got), canonical(want)
+	if bytes.Equal(g, w) {
+		return true
+	}
+
+	var gv, wv any
+	if json.Unmarshal(g, &gv) != nil || json.Unmarshal(w, &wv) != nil {
+		return false
+	}
+
+	return valuesAlike(gv, wv)
+}
+
+// valuesAlike reports whether two JSON values are the same but for the strings either has masked. A masked string
+// matches a string alone, and nothing else: the members and elements around it must be the same.
+func valuesAlike(got, want any) bool {
+	switch g := got.(type) {
+	case map[string]any:
+		w, ok := want.(map[string]any)
+		if !ok || len(g) != len(w) {
+			return false
+		}
+
+		for name, v := range g {
+			other, ok := w[name]
+			if !ok || !valuesAlike(v, other) {
+				return false
+			}
+		}
+
+		return true
+	case []any:
+		w, ok := want.([]any)
+		if !ok || len(g) != len(w) {
+			return false
+		}
+
+		for i, v := range g {
+			if !valuesAlike(v, w[i]) {
+				return false
+			}
+		}
+
+		return true
+	case string:
+		w, ok := want.(string)
+
+		return ok && (g == w || IsMasked(g) || IsMasked(w))
+	default:
+		return reflect.DeepEqual(got, want)
+	}
 }
 
 // maskedPathAlike is got with each segment of its path taken from want's where either is masked.

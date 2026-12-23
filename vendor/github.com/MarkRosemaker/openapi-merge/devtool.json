@@ -13,7 +13,7 @@
 		"swagger"
 	],
 	"coverage": 84.9,
-	"devtoolVersion": "v0.0.0-20261222185344-17759171209c",
+	"devtoolVersion": "v0.0.0-20261222225759-88e70ff79184",
 	"kind": "library",
 	"tools": {
 		"golangci-lint": "v2.16.0",

@@ -98,6 +98,10 @@ generated. Your own rules go below that block, where they win — in a
   above. A fragment that repeats the generated text costs every reader twice
   and drifts from it the first time the template changes. Say so rather than
   leaving one in place.
+- Asked to review this repository, or the next repository the portfolio
+  holds, do as
+  [devtool's guide](https://github.com/MarkRosemaker/devtool/blob/main/docs/review.md)
+  says.
 
 ## Code
 

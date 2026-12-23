@@ -12,7 +12,7 @@
 		"url"
 	],
 	"coverage": 88.8,
-	"devtoolVersion": "v0.0.0-20261221001317-30c2d60cd75f",
+	"devtoolVersion": "v0.0.0-20261222225759-88e70ff79184",
 	"kind": "library",
 	"tools": {
 		"golangci-lint": "v2.16.0",
