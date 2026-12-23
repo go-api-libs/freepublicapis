@@ -21,6 +21,11 @@ import (
 // cfg provides the package name and optional user-agent override. In debug mode, nothing the specification leaves
 // open decodes into any: see narrowUnspecified.
 func FromDocument(doc *openapi.Document, packageName, userAgent string, production, debug bool) (*Document, error) {
+	refusal, err := refusalSchema(doc)
+	if err != nil {
+		return nil, err
+	}
+
 	if err := flatten.Document(doc, flatten.Config{MarkOrigin: true}); err != nil {
 		return nil, fmt.Errorf("flatten: %w", err)
 	}
@@ -31,6 +36,11 @@ func FromDocument(doc *openapi.Document, packageName, userAgent string, producti
 
 	if err := exportComponentNames(doc); err != nil {
 		return nil, fmt.Errorf("export names: %w", err)
+	}
+
+	refusalName, err := refusalGoName(doc, refusal)
+	if err != nil {
+		return nil, err
 	}
 
 	if debug {
@@ -137,6 +147,7 @@ func FromDocument(doc *openapi.Document, packageName, userAgent string, producti
 	return &Document{
 		Title:          title,
 		Debug:          debug,
+		Refusal:        refusalName,
 		Production:     production,
 		PackageName:    packageName,
 		BaseURL:        baseURL,

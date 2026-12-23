@@ -5,7 +5,7 @@
 
 # openapi-codegen
 
-[![Go Reference](https://pkg.go.dev/badge/github.com/MarkRosemaker/openapi-codegen.svg)](https://pkg.go.dev/github.com/MarkRosemaker/openapi-codegen) ![Code Coverage](https://img.shields.io/badge/coverage-92%25-brightgreen) [![License](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](LICENSE)
+[![Go Reference](https://pkg.go.dev/badge/github.com/MarkRosemaker/openapi-codegen.svg)](https://pkg.go.dev/github.com/MarkRosemaker/openapi-codegen) ![Code Coverage](https://img.shields.io/badge/coverage-91%25-brightgreen) [![License](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](LICENSE)
 
 <h3 align="center">From API spec to Go code you'd have written yourself.</h3>
 
@@ -371,6 +371,14 @@ How the specification maps onto Go:
   `xml` objects say: `,attr` for an attribute, `wrapper>item` for a wrapped
   list, and `omitempty` where the member is optional. The server writes such a
   body with `encoding/xml`.
+- **Refusals with a success status** — a document whose root names, with
+  `x-refusal`, the schema of a refusal the API sends with a success status in
+  place of the data, as Alpha Vantage's `{"Information": "…"}` past the day's
+  limit (`"x-refusal": {"$ref": "#/components/schemas/Notice"}`), gets a client
+  that returns one as an error: a JSON success body that is an object of the
+  refusal's members alone, at least one, comes back as an `*api.Error` holding
+  it, as an error response's body does, so the package gives the type an
+  `Error` method. A recorded refusal's test expects it.
 - **JSON-LD in HTML** — a `text/html` response whose schema is marked
   `x-json-ld`, as openapi-enrich marks a page that carries JSON-LD, is decoded
   from that data: the client decodes each item its

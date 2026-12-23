@@ -322,6 +322,30 @@ func TestClient_Error(t *testing.T) {
 			}
 		})
 		{{- end }}
+		{{- with $.RefusedSuccess . }}
+
+		t.Run("refusal", func(t *testing.T) {
+			body, err := json.Marshal({{$.RefusalLiteral}}, jsonOpts)
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			c, err := NewClient(WithBaseURL(apitest.BodyServer(t, {{.GoConstant}}, {{printf "%q" .ContentType}}, body)))
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			if {{if $op.SuccessReturn}}_, {{end}}err := c.{{$op.Name}}(t.Context(){{range $op.PathParams}}, {{ .ZeroVal }}{{end}}
+			{{- with $op.NilParamsExpr}}, {{ . }}{{ end -}}
+			{{if $op.RequestBody}}, {{if $op.RequestBody.Required}}{{$.MinimalLiteral $op.RequestBody.TypeName}}{{else}}nil{{end}}{{end}}); err == nil {
+				t.Fatal("expected the refusal")
+			} else if apiErr, ok := errors.AsType[*api.Error](err); !ok || !apiErr.IsCustom {
+				t.Fatalf("got: %v, want: a custom *api.Error", err)
+			} else if _, ok := errors.AsType[*{{$.Refusal}}](err); !ok {
+				t.Fatalf("got: %v, want it to be a *{{$.Refusal}}", err)
+			}
+		})
+		{{- end }}
 		{{- with $.LenientSuccess . }}
 
 		t.Run("debug mode keeps an unknown member", func(t *testing.T) {

@@ -2,6 +2,7 @@ package codegen
 
 import (
 	"cmp"
+	"encoding/json/jsontext"
 	"encoding/json/v2"
 	"fmt"
 	"maps"
@@ -77,7 +78,33 @@ func interactionCall(doc *ir.Document, ia *cassette.Interaction) (ir.Interaction
 
 	setOutcome(&call, op, ia.Response.StatusCode)
 
+	if call.IsSuccess && isRefusal(doc, &ia.Response) {
+		call.IsSuccess, call.ErrorType = false, doc.Refusal
+	}
+
 	return call, nil
+}
+
+// isRefusal reports whether resp is the document's refusal in place of the data: a JSON object of its members alone,
+// at least one, as the client takes it.
+func isRefusal(doc *ir.Document, resp *cassette.Response) bool {
+	s := findSchema(doc, doc.Refusal)
+	if s == nil {
+		return false
+	}
+
+	var members map[string]jsontext.Value
+	if json.Unmarshal(resp.Body, &members) != nil || len(members) == 0 {
+		return false
+	}
+
+	for name := range members {
+		if !slices.ContainsFunc(s.Fields, func(f ir.Field) bool { return f.JSONName == name }) {
+			return false
+		}
+	}
+
+	return true
 }
 
 // relativePath is path without the base URL's path, which is where the operations' paths start.

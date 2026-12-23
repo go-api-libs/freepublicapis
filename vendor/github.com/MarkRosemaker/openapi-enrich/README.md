@@ -93,6 +93,12 @@ What it infers:
   a key of its own, `/query?function=OVERVIEW`, named after the values
   (`GetOverview`), so an API such as Alpha Vantage, all of whose functions
   answer at `/query`, gets an operation for each.
+- **Refusals with a success status** — a document whose root names, written
+  by hand, the schema of a refusal the API sends with a success status, as
+  `"x-refusal": {"$ref": "#/components/schemas/Notice"}` for Alpha Vantage's
+  `{"Information": "…"}` past the day's limit, learns nothing of the response
+  from a call that got one: a JSON object whose every member is a property of
+  that schema. The call's path and parameters are still learned.
 - **Trailing slashes** — a path made from a URL that ends in a slash, as
   `/api/home/`, keeps it, since a server may tell the two apart.
 - **XML responses** — a text/xml, application/xml or +xml body is an object

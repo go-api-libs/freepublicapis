@@ -541,7 +541,21 @@ func (c *Client) {{.Name}}(ctx context.Context{{range .PathParams}}, {{.GoName}}
 			{{- $out := .GoType }}{{ if and .IsSuccess $op.SuccessReturn }}{{ $out = $op.SuccessReturn }}{{ end }}
 			{{- /* decoded here, so that a client not in debug mode does nothing more */}}
 			var out {{ $out }}
+			{{- if and .IsSuccess $.Refusal }}
+			body, err := io.ReadAll(rsp.Body)
+			if err != nil {
+				return {{if $op.SuccessReturn}}nil, {{end}}api.WrapDecodingError(rsp, err)
+			}
+
+			// the API refuses the call with a success status, in place of the data
+			if refusal, ok := refused(body); ok {
+				return {{if $op.SuccessReturn}}nil, {{end}}api.NewErrCustom(rsp, refusal)
+			}
+
+			if err := json.Unmarshal(body, &out, jsonOpts); err != nil {
+			{{- else }}
 			if err := json.UnmarshalRead(rsp.Body, &out, jsonOpts); err != nil {
+			{{- end }}
 				{{ if $.Debug -}}
 				if err := api.DecodeLenient(rsp, err, ia, cmp.Or(c.debugFile, defaultDebugFile), &out, jsonOpts); err != nil {
 					return {{if $op.SuccessReturn}}nil, {{end}}err
@@ -851,5 +865,23 @@ func (c *Client) failed(ia *cassette.Interaction, err error) error {
 	}
 
 	return err
+}
+{{- end }}
+{{- with .Refusal }}
+
+// refused is the refusal body holds in place of the data, the {{ . }} the API answers a call with a success status when
+// it refuses it, if it is one: a JSON object of its members alone, at least one.
+func refused(body []byte) (*{{ . }}, bool) {
+	var members map[string]jsontext.Value
+	if json.Unmarshal(body, &members) != nil || len(members) == 0 {
+		return nil, false
+	}
+
+	var out {{ . }}
+	if json.Unmarshal(body, &out, jsonOpts) != nil {
+		return nil, false
+	}
+
+	return &out, true
 }
 {{- end }}

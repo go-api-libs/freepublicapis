@@ -28,12 +28,8 @@ multi: |-
     This text
     has multiple
     lines.
-block1: |4
-    This block
-    has new line before and after
-block2: |4-
-    This block
-    only has a new line before
+block1: "\nThis block\nhas new line before and after\n"
+block2: "\nThis block\nonly has a new line before"
 block3: |-
     This block
     only has a new line after

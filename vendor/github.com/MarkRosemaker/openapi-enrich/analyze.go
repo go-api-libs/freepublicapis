@@ -111,7 +111,11 @@ func analyzeInteraction(doc *openapi.Document, ia *cassette.Interaction) error {
 		op.OperationID = inferOperationID(ia.Request.Method, matchedPath)
 	}
 
-	// 9. Process response.
+	// 9. Process response, unless it is a refusal in place of the data, which says nothing of the data.
+	if isRefusal(refusalSchema(doc), &ia.Response) {
+		return nil
+	}
+
 	if err := processResponse(op, &ia.Response); err != nil {
 		return &errpath.ErrField{Field: "response", Err: err}
 	}

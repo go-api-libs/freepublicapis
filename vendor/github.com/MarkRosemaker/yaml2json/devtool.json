@@ -1,6 +1,8 @@
 {
-	"coverage": 97.6,
-	"devtoolVersion": "v0.0.0-20261223183130-bc9a0c816a11",
+	"description": "Converts YAML to JSON text in Go, keeping the order of the keys, so that code written for JSON can read YAML too.",
+	"coverage": 99.1,
+	"devtoolVersion": "v0.0.0-20261223195821-c398b4e294cc",
+	"reviewed": "2026-12-23T19:46:33Z",
 	"kind": "library",
 	"tools": {
 		"golangci-lint": "v2.16.0",

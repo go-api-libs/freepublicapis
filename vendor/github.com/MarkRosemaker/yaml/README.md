@@ -3,7 +3,11 @@
 
 [![Go Reference](https://pkg.go.dev/badge/github.com/MarkRosemaker/yaml.svg)](https://pkg.go.dev/github.com/MarkRosemaker/yaml) ![Code Coverage](https://img.shields.io/badge/coverage-96%25-brightgreen) [![License](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](LICENSE)
 
-This repository provides functionality for YAML marshalling and unmarshalling similar to [JSON v2](https://pkg.go.dev/encoding/json/v2). It allows users to use the same JSON options they would use for JSON v2 to encode and decode YAML.
+`yaml` is a Go package that reads and writes YAML the way [JSON v2](https://pkg.go.dev/encoding/json/v2) reads and writes JSON.
+
+It is for Go programs whose data comes as JSON and as YAML, such as API descriptions and configuration files. The types
+you have for JSON work for YAML as they are: the same `json` struct tags, the same methods for marshalling and
+unmarshalling, and the same options. There is no second set of tags to keep in step.
 
 ## Features
 
@@ -11,6 +15,8 @@ This repository provides functionality for YAML marshalling and unmarshalling si
 - Unmarshal YAML to Go structs
 - Support for JSON v2 options
 - Strings that would read back as another type, such as `"true"` or `"42"`, are quoted, so a round trip keeps them strings
+- Text of several lines is written as a block, which stays readable; where YAML could not read the block back, it is quoted
+- Reads JSON too, as JSON is YAML
 
 ## Usage
 
@@ -28,6 +34,7 @@ package main
 
 import (
 	"fmt"
+
 	"github.com/MarkRosemaker/yaml"
 )
 
@@ -41,16 +48,16 @@ func main() {
 
 	// Marshal to YAML
 	yamlData, err := yaml.Marshal(ex)
-	if (err != nil) {
+	if err != nil {
 		fmt.Println("Error marshalling to YAML:", err)
 		return
 	}
-	fmt.Println("YAML Data:", string(yamlData))
+	fmt.Print(string(yamlData))
 
 	// Unmarshal from YAML
 	var ex2 Example
 	err = yaml.Unmarshal(yamlData, &ex2)
-	if (err != nil) {
+	if err != nil {
 		fmt.Println("Error unmarshalling from YAML:", err)
 		return
 	}
@@ -58,13 +65,35 @@ func main() {
 }
 ```
 
+This prints:
+
+```
+name: John Doe
+age: 30
+Unmarshalled Struct: {John Doe 30}
+```
+
+To read from a file or another `io.Reader`, use `yaml.UnmarshalRead`.
+
 ## JSON v2 Options
 
 This package supports the same options available in JSON v2 for encoding and decoding. You can use json struct tags to customize the YAML output just as you would with JSON.
 
+```go
+err := yaml.Unmarshal(data, &cfg, json.RejectUnknownMembers(true)) // reports a misspelled key
+```
+
+Options for the layout of JSON, such as `jsontext.WithIndent`, have no effect: the YAML is always indented by four spaces.
+
+## What It Leaves Out
+
+- Comments are not kept when YAML is read and written again.
+- Of several documents in one input, separated by `---`, only the first is read.
+
 ## Additional Information
 
 - [**Go Reference**](https://pkg.go.dev/github.com/MarkRosemaker/yaml): API documentation.
+- [**Roadmap**](docs/roadmap.md): what is planned and not yet done.
 
 ## Contributing
 
