@@ -1,67 +1,67 @@
 # cloud.google.com/go v0.123.0
 ## explicit; go 1.24.0
 cloud.google.com/go/civil
-# github.com/MarkRosemaker/cassette v0.0.0-20261223153739-259a04e4dc1d
+# github.com/MarkRosemaker/cassette v0.0.0-20261223185044-c966361d5f9b
 ## explicit; go 1.27
 github.com/MarkRosemaker/cassette
-# github.com/MarkRosemaker/codegen v0.0.0-20261222230512-7a34ed4629b0
+# github.com/MarkRosemaker/codegen v0.0.0-20261223185035-1db89bb6c643
 ## explicit; go 1.27
 github.com/MarkRosemaker/codegen/comment
 github.com/MarkRosemaker/codegen/name
 github.com/MarkRosemaker/codegen/source
-# github.com/MarkRosemaker/errpath v0.0.0-20261222230438-b19682b21934
+# github.com/MarkRosemaker/errpath v0.0.0-20261223185035-bd19d3d942bb
 ## explicit; go 1.26
 github.com/MarkRosemaker/errpath
-# github.com/MarkRosemaker/json2yaml v0.0.0-20261222230451-5a37174607c4
+# github.com/MarkRosemaker/json2yaml v0.0.0-20261223185035-b70de8d93a09
 ## explicit; go 1.27
 github.com/MarkRosemaker/json2yaml
-# github.com/MarkRosemaker/jsonutil v0.0.0-20261223153613-1e9f1d69529c
+# github.com/MarkRosemaker/jsonutil v0.0.0-20261223185035-1d6e21960f44
 ## explicit; go 1.27
 github.com/MarkRosemaker/jsonutil
-# github.com/MarkRosemaker/openapi v0.0.0-20261223153836-fe0a72673ea9
+# github.com/MarkRosemaker/openapi v0.0.0-20261223185055-95abb3d0bced
 ## explicit; go 1.27
 github.com/MarkRosemaker/openapi
-# github.com/MarkRosemaker/openapi-codegen v0.0.0-20261223182042-99d7e3ffe86c
+# github.com/MarkRosemaker/openapi-codegen v0.0.0-20261223185217-b5d70922c9f4
 ## explicit; go 1.27
 github.com/MarkRosemaker/openapi-codegen
 github.com/MarkRosemaker/openapi-codegen/cmd/openapi-codegen
 github.com/MarkRosemaker/openapi-codegen/config
 github.com/MarkRosemaker/openapi-codegen/ir
 github.com/MarkRosemaker/openapi-codegen/render
-# github.com/MarkRosemaker/openapi-compare v0.0.0-20261223154102-a0dc041280a8
+# github.com/MarkRosemaker/openapi-compare v0.0.0-20261223185104-ebb6bc824a57
 ## explicit; go 1.27
 github.com/MarkRosemaker/openapi-compare/schema
-# github.com/MarkRosemaker/openapi-compress v0.0.0-20261223181908-91f39201e0f4
+# github.com/MarkRosemaker/openapi-compress v0.0.0-20261223185120-0112f599fa7b
 ## explicit; go 1.27
 github.com/MarkRosemaker/openapi-compress
 github.com/MarkRosemaker/openapi-compress/cmd/openapi-compress
-# github.com/MarkRosemaker/openapi-edit v0.0.0-20261223154238-6ae3a8517111
+# github.com/MarkRosemaker/openapi-edit v0.0.0-20261223185105-5bc5c5eb2095
 ## explicit; go 1.27
 github.com/MarkRosemaker/openapi-edit
-# github.com/MarkRosemaker/openapi-enrich v0.0.0-20261223181841-48322e318c71
+# github.com/MarkRosemaker/openapi-enrich v0.0.0-20261223185113-5daa25298d75
 ## explicit; go 1.27
 github.com/MarkRosemaker/openapi-enrich
 github.com/MarkRosemaker/openapi-enrich/cmd/openapi-enrich
-# github.com/MarkRosemaker/openapi-flatten v0.0.0-20261223154055-391e69f2bad8
+# github.com/MarkRosemaker/openapi-flatten v0.0.0-20261223185105-4c87c12e1c02
 ## explicit; go 1.27
 github.com/MarkRosemaker/openapi-flatten
 github.com/MarkRosemaker/openapi-flatten/cmd/openapi-flatten
-# github.com/MarkRosemaker/openapi-merge v0.0.0-20261223154049-b500f0993d21
+# github.com/MarkRosemaker/openapi-merge v0.0.0-20261223185104-d321344ba198
 ## explicit; go 1.27
 github.com/MarkRosemaker/openapi-merge
-# github.com/MarkRosemaker/ordmap v0.0.0-20261222230633-b151a96bfe5e
+# github.com/MarkRosemaker/ordmap v0.0.0-20261223185044-53c7eea95a7d
 ## explicit; go 1.27
 github.com/MarkRosemaker/ordmap
-# github.com/MarkRosemaker/yaml v0.0.0-20261222230824-b216758d6f81
+# github.com/MarkRosemaker/yaml v0.0.0-20261223185045-0247d876a627
 ## explicit; go 1.27
 github.com/MarkRosemaker/yaml
-# github.com/MarkRosemaker/yaml2json v0.0.0-20261222230451-657e8ffa21c8
+# github.com/MarkRosemaker/yaml2json v0.0.0-20261223185035-fd9dd4be2411
 ## explicit; go 1.27
 github.com/MarkRosemaker/yaml2json
 # github.com/ettle/strcase v0.2.0
 ## explicit; go 1.12
 github.com/ettle/strcase
-# github.com/go-api-libs/api v0.0.0-20261223154038-76a9d046af06
+# github.com/go-api-libs/api v0.0.0-20261223185053-f44e7f5111de
 ## explicit; go 1.27
 github.com/go-api-libs/api
 github.com/go-api-libs/api/apitest

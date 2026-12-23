@@ -137,12 +137,15 @@ type Operation struct {
 	// Auth is the scheme whose credential the operation sends, if any.
 	Auth AuthScheme `json:"auth,omitzero"`
 	// AuthOptional is set if the operation may also be called without credentials, which it sends all the same.
-	AuthOptional bool     `json:"authOptional,omitzero"`
-	Name         string   `json:"name,omitzero"`
-	Description  string   `json:"description,omitzero"`
-	Summary      string   `json:"summary,omitzero"`
-	Method       string   `json:"method,omitzero"`
-	PathTemplate string   `json:"pathTemplate,omitzero"`
+	AuthOptional bool   `json:"authOptional,omitzero"`
+	Name         string `json:"name,omitzero"`
+	Description  string `json:"description,omitzero"`
+	Summary      string `json:"summary,omitzero"`
+	Method       string `json:"method,omitzero"`
+	PathTemplate string `json:"pathTemplate,omitzero"`
+	// PathQuery is the query the path key fixes, as function=OVERVIEW in /query?function=OVERVIEW, which tells the
+	// operation apart from others at its path; its parameters are among FixedParams.
+	PathQuery    string   `json:"pathQuery,omitzero"`
 	JoinPathArgs []string `json:"joinPathArgs,omitempty"`
 	PathParams   Params   `json:"pathParams,omitempty"`
 	QueryParams  Params   `json:"queryParams,omitempty"`

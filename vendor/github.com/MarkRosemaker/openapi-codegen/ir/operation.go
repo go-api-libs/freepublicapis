@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"go/token"
 	"go/types"
+	"maps"
 	"net/http"
 	"net/url"
 	"slices"
@@ -39,7 +40,13 @@ func FromOperation(
 	// Merge path-item parameters with operation parameters (operation overrides on conflict).
 	merged := mergeParams(pathItemParams, op.Parameters)
 
-	parsedPath := rawPath.Parse()
+	// a key with a query, as /query?function=OVERVIEW, is one of the operations at its path, told apart by that query
+	pathKey, fixedQuery, err := splitPathKey(rawPath)
+	if err != nil {
+		return nil, err
+	}
+
+	parsedPath := pathKey.Parse()
 
 	// Resolve each parameter and index by name for path arg computation.
 	var pathParams, queryParams, headerParams, fixedParams []Param
@@ -85,6 +92,12 @@ func FromOperation(
 		}
 	}
 
+	for _, name := range slices.Sorted(maps.Keys(fixedQuery)) {
+		if !slices.ContainsFunc(fixedParams, func(p Param) bool { return p.In == "query" && p.JSONName == name }) {
+			fixedParams = append(fixedParams, Param{JSONName: name, Type: "string", Required: true, Value: strconv.Quote(fixedQuery.Get(name)), In: "query"})
+		}
+	}
+
 	joinArgs := buildJoinPathArgs(parsedPath, paramByName)
 
 	hasParams := len(pathParams)+len(queryParams)+len(headerParams) > 0
@@ -119,7 +132,7 @@ func FromOperation(
 		return nil, err
 	}
 
-	if err := checkSegments(string(rawPath)); err != nil {
+	if err := checkSegments(string(pathKey)); err != nil {
 		return nil, err
 	}
 
@@ -128,7 +141,8 @@ func FromOperation(
 		Description:     op.Description,
 		Summary:         op.Summary,
 		Method:          strings.ToUpper(method),
-		PathTemplate:    string(rawPath),
+		PathTemplate:    string(pathKey),
+		PathQuery:       fixedQuery.Encode(),
 		JoinPathArgs:    joinArgs,
 		PathParams:      pathParams,
 		QueryParams:     queryParams,
@@ -1102,4 +1116,26 @@ func isJSONLD(mt *openapi.MediaType) bool {
 // isXMLMediaType reports whether mediaType is XML: text/xml, application/xml or one ending in +xml.
 func isXMLMediaType(mediaType string) bool {
 	return mediaType == "text/xml" || mediaType == "application/xml" || strings.HasSuffix(mediaType, "+xml")
+}
+
+// splitPathKey splits a path key into its path and the query it fixes: /query?function=OVERVIEW is the path /query,
+// with function always OVERVIEW, for an API that tells its operations at one path apart by a query parameter.
+func splitPathKey(key openapi.Path) (openapi.Path, url.Values, error) {
+	path, rawQuery, ok := strings.Cut(string(key), "?")
+	if !ok {
+		return key, nil, nil
+	}
+
+	fixed, err := url.ParseQuery(rawQuery)
+	if err != nil {
+		return "", nil, fmt.Errorf("path %s: query: %w", key, err)
+	}
+
+	for name, values := range fixed {
+		if len(values) != 1 {
+			return "", nil, fmt.Errorf("path %s: query parameter %q is fixed to %d values, not one", key, name, len(values))
+		}
+	}
+
+	return openapi.Path(path), fixed, nil
 }

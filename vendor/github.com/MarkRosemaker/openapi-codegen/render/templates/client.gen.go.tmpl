@@ -320,7 +320,7 @@ func NewClient(opts ...ClientOption) (*Client, error) {
 {{ toGoComment (printf "Returns: %s" .) }}
 //
 {{- end }}
-//	{{ .Method }} {{ .PathTemplate }}
+//	{{ .Method }} {{ .PathTemplate }}{{ with .PathQuery }}?{{ . }}{{ end }}
 {{- if .Deprecated}}
 //
 // Deprecated.

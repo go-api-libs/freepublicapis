@@ -182,7 +182,7 @@ func RegisterService(svc Service, mux *http.ServeMux, pathPrefix string) {
 
 	mux.HandleFunc(fmt.Sprintf("{{ .Method }} %s/{route_rest...}", pathPrefix), dispatch(pathPrefix, []route{
 		{{- range .Routes }}
-		{segments: {{ .SegmentsLiteral }}, handle: grouped[{{ printf "%q" .Operation }}]},
+		{segments: {{ .SegmentsLiteral }}{{ if .Query }}, query: {{ .QueryLiteral }}{{ end }}, handle: grouped[{{ printf "%q" .Operation }}]},
 		{{- end }}
 	}))
 {{- end }}
@@ -193,7 +193,11 @@ func RegisterService(svc Service, mux *http.ServeMux, pathPrefix string) {
 // literal, a wildcard in braces, or one that takes the rest of the path, as {path...}.
 type route struct {
 	segments []string
-	handle   http.HandlerFunc
+{{- if .RouteQueries }}
+	// query is the query parameters the route's operation fixes, which a request must carry with these values.
+	query map[string]string
+{{- end }}
+	handle http.HandlerFunc
 }
 
 // dispatch serves a request with the first of routes its path matches, the most specific first, with the route's
@@ -206,6 +210,12 @@ func dispatch(prefix string, routes []route) http.HandlerFunc {
 			if !matches(rt.segments, parts) {
 				continue
 			}
+{{- if .RouteQueries }}
+
+			if !carries(r.URL.Query(), rt.query) {
+				continue
+			}
+{{- end }}
 
 			for i, s := range rt.segments {
 				name, ok := strings.CutPrefix(s, "{")
@@ -245,6 +255,19 @@ func matches(segments, parts []string) bool {
 
 	return len(segments) == len(parts)
 }
+{{- if .RouteQueries }}
+
+// carries reports whether query holds each parameter of fixed with its value.
+func carries(query url.Values, fixed map[string]string) bool {
+	for name, v := range fixed {
+		if !query.Has(name) || query.Get(name) != v {
+			return false
+		}
+	}
+
+	return true
+}
+{{- end }}
 {{- end }}
 {{- range .Operations }}{{ if .ParseArgsFunc }}
 

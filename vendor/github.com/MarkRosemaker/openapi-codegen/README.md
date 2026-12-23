@@ -212,6 +212,12 @@ How the specification maps onto Go:
   `const` or the only value of its `enum`, is sent by the client itself: in the
   path, the query or the headers, such as Notion's `Notion-Version`. The caller
   never passes it. An `example` alone does not fix a value.
+- **Operations told apart by a query parameter** — a path key with a query,
+  as `/query?function=OVERVIEW`, fixes its parameters: the operation is at
+  `/query`, and the client sends `function=OVERVIEW` itself, as for a fixed
+  parameter. Alpha Vantage answers all of its functions at `/query` so; each
+  gets a method of its own. The server registers the path once and routes a
+  request to the operation whose fixed query it carries.
 - **Path parameters** — a value is escaped whole, a slash included, as OpenAPI
   says a path parameter holds none, so `x/y` or `../admin` stays one segment of
   the path. A parameter that is a path of its own, as pkg.go.dev's

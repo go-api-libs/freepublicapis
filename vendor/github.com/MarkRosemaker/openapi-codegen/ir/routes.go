@@ -1,6 +1,7 @@
 package ir
 
 import (
+	"maps"
 	"slices"
 	"strconv"
 	"strings"
@@ -25,6 +26,19 @@ const RouteRest = "route_rest"
 type Route struct {
 	Operation string
 	Segments  []string
+	// Query is the query parameters the operation fixes, as /query?function=OVERVIEW does, which a request must carry
+	// with these values: what tells operations at one path apart. It is set only where another operation shares the path.
+	Query map[string]string
+}
+
+// QueryLiteral is the query as a Go literal.
+func (r Route) QueryLiteral() string {
+	parts := make([]string, 0, len(r.Query))
+	for _, name := range slices.Sorted(maps.Keys(r.Query)) {
+		parts = append(parts, strconv.Quote(name)+": "+strconv.Quote(r.Query[name]))
+	}
+
+	return "map[string]string{" + strings.Join(parts, ", ") + "}"
 }
 
 // SegmentsLiteral is the segments as a Go literal.
@@ -108,7 +122,12 @@ func specificity(a, b Route) int {
 		}
 	}
 
-	return len(b.Segments) - len(a.Segments)
+	if d := len(b.Segments) - len(a.Segments); d != 0 {
+		return d
+	}
+
+	// at the same path, the operation that fixes more of the query first, so one that fixes none is the fallback
+	return len(b.Query) - len(a.Query)
 }
 
 // RouteGroups are the operations the server routes itself, a group for each method, see [RouteGroup].
@@ -117,21 +136,32 @@ func (doc Document) RouteGroups() []RouteGroup {
 		op       string
 		method   string
 		segments []string
+		query    map[string]string
 	}
 
 	var nodes []node
 
 	for _, op := range doc.Operations {
 		if segs := routeSegments(op); segs != nil {
-			nodes = append(nodes, node{op.Name, op.Method, segs})
+			nodes = append(nodes, node{op.Name, op.Method, segs, op.fixedQuery()})
 		}
 	}
 
-	grouped := make([]bool, len(nodes))
+	grouped, byQuery := make([]bool, len(nodes)), make([]bool, len(nodes))
 
 	for i := range nodes {
 		for j := i + 1; j < len(nodes); j++ {
-			if nodes[i].method == nodes[j].method && conflict(nodes[i].segments, nodes[j].segments) {
+			// the same pattern twice is refused as well: the operations are told apart by the query they fix
+			if nodes[i].method != nodes[j].method {
+				continue
+			}
+
+			switch {
+			case slices.Equal(nodes[i].segments, nodes[j].segments):
+				// the mux refuses the same pattern twice: the operations are told apart by the query they fix
+				grouped[i], grouped[j] = true, true
+				byQuery[i], byQuery[j] = true, true
+			case conflict(nodes[i].segments, nodes[j].segments):
 				grouped[i], grouped[j] = true, true
 			}
 		}
@@ -168,7 +198,12 @@ func (doc Document) RouteGroups() []RouteGroup {
 			at = len(groups) - 1
 		}
 
-		groups[at].Routes = append(groups[at].Routes, Route{Operation: n.op, Segments: n.segments})
+		route := Route{Operation: n.op, Segments: n.segments}
+		if byQuery[i] {
+			route.Query = n.query
+		}
+
+		groups[at].Routes = append(groups[at].Routes, route)
 	}
 
 	for i := range groups {
@@ -176,6 +211,30 @@ func (doc Document) RouteGroups() []RouteGroup {
 	}
 
 	return groups
+}
+
+// RouteQueries reports whether a route of a [RouteGroup] fixes a query, which dispatch must then match.
+func (doc Document) RouteQueries() bool {
+	return slices.ContainsFunc(doc.RouteGroups(), func(g RouteGroup) bool {
+		return slices.ContainsFunc(g.Routes, func(r Route) bool { return len(r.Query) > 0 })
+	})
+}
+
+// fixedQuery is the query parameters op fixes, by name.
+func (op Operation) fixedQuery() map[string]string {
+	var q map[string]string
+
+	for _, p := range op.FixedParams {
+		if v, err := strconv.Unquote(p.Value); err == nil && p.In == "query" {
+			if q == nil {
+				q = map[string]string{}
+			}
+
+			q[p.JSONName] = v
+		}
+	}
+
+	return q
 }
 
 // InRouteGroup reports whether op is registered through a [RouteGroup] rather than on its own.

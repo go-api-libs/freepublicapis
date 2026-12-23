@@ -133,6 +133,10 @@ generated. Your own rules go below that block, where they win — in a
 - Never hand-roll a call. Where the framework cannot do what is needed,
   improve it, in the library or in the `openapi-*` tools, rather than
   working around it here.
+- Google's APIs are the one exception: call them through Google's own Go
+  clients, under `google.golang.org/api` and `cloud.google.com/go`, which
+  Google keeps well. Their tests answer as Google does from a server of
+  their own. The rest of this section is about a go-api-libs library.
 - A library generated in debug mode has `WithDebugFile`: always create its
   client with `NewClient(WithDebugFile("debug/<library>.json"))`, so a
   response it cannot decode is recorded there, for the library to learn

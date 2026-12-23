@@ -225,7 +225,7 @@ const formData = (body) => {
 
 window.API = {
 {{- range .Operations}}
-    // {{.Method}} {{.PathTemplate}}{{with .Summary}}
+    // {{.Method}} {{.PathTemplate}}{{with .PathQuery}}?{{.}}{{end}}{{with .Summary}}
     {{ toGoComment . }}{{end}}
     {{.Name | camelCase}}: ({{- range $i, $p := .PathParams}}{{if $i}}, {{end}}{{$p.GoName}}{{end}}{{if .QueryParams}}{{if .PathParams}}, {{end}}params = {}{{end}}{{if .RequestBody}}{{if or .PathParams .QueryParams}}, {{end}}body{{end -}}) =>{{if .QueryParams}} {
         const q = new URLSearchParams({{- with .FixedQuery}}{{printf "%q" .}}{{end -}});
