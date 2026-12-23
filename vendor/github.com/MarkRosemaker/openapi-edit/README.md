@@ -5,7 +5,7 @@
 
 # openapi-edit
 
-[![Go Reference](https://pkg.go.dev/badge/github.com/MarkRosemaker/openapi-edit.svg)](https://pkg.go.dev/github.com/MarkRosemaker/openapi-edit) ![Code Coverage](https://img.shields.io/badge/coverage-90%25-brightgreen) [![License](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](LICENSE)
+[![Go Reference](https://pkg.go.dev/badge/github.com/MarkRosemaker/openapi-edit.svg)](https://pkg.go.dev/github.com/MarkRosemaker/openapi-edit) ![Code Coverage](https://img.shields.io/badge/coverage-91%25-brightgreen) [![License](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](LICENSE)
 
 <h3 align="center">Change an API spec without breaking it.</h3>
 

@@ -644,8 +644,8 @@ func bodyLiteral(doc *ir.Document, goType string, v any) string {
 						continue // absent optional field: leave it at its zero value
 					}
 
-					if f.IsUnixMilli {
-						val = milliAsTime(val)
+					if f.IsUnixMilli || f.IsUnixText {
+						val = unixAsTime(val, f.IsUnixMilli)
 					}
 
 					fields = append(fields, fmt.Sprintf("%s: %s", f.Name, bodyLiteral(doc, f.Type, val)))
@@ -843,16 +843,32 @@ func fallbackJSON(v any) string {
 	return fmt.Sprintf("%q", string(data))
 }
 
-// milliAsTime is v, an integer of unix milliseconds or an array of them, as the time it holds in RFC 3339, which
-// scalarLiteral takes as it is, where it would take an integer as unix seconds; see ir.Field.IsUnixMilli.
-func milliAsTime(v any) any {
+// unixAsTime is v, unix time in milliseconds if milli, else in seconds, as an integer or a string of one, or an array
+// of them, as the time it holds in RFC 3339, which scalarLiteral takes as it is, where it would take an integer as unix
+// seconds and a string of one as no time; see ir.Field.IsUnixMilli and ir.Field.IsUnixText.
+func unixAsTime(v any, milli bool) any {
 	switch v := v.(type) {
 	case float64:
+		if !milli {
+			return v
+		}
+
 		return time.UnixMilli(int64(v)).UTC().Format(time.RFC3339Nano)
+	case string:
+		n, err := strconv.ParseInt(v, 10, 64)
+		if err != nil {
+			return v
+		}
+
+		if milli {
+			return time.UnixMilli(n).UTC().Format(time.RFC3339Nano)
+		}
+
+		return time.Unix(n, 0).UTC().Format(time.RFC3339Nano)
 	case []any:
 		out := make([]any, len(v))
 		for i, e := range v {
-			out[i] = milliAsTime(e)
+			out[i] = unixAsTime(e, milli)
 		}
 
 		return out

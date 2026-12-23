@@ -117,7 +117,7 @@ function reportApiError(operationId, status, message) {
 
 async function apiFetch(path, options = {}) {
     const {
-        method = "GET", operationId = "Request"
+        method = "GET", operationId = "Request", timeout = TIMEOUT
     } = options;
 {{- if not .Production }}
 
@@ -158,7 +158,7 @@ async function apiFetch(path, options = {}) {
     // ====================== REAL API CALL ======================
 {{- end }}
     const ctrl = new AbortController();
-    const timeoutId = setTimeout(() => ctrl.abort(), TIMEOUT);
+    const timeoutId = setTimeout(() => ctrl.abort(), timeout);
 
     try {
         const res = await fetch(API_BASE + path, {
@@ -191,7 +191,7 @@ async function apiFetch(path, options = {}) {
         clearTimeout(timeoutId);
         if (err.name === "AbortError") {
             console.error(`Request timeout: ${path}`);
-            reportApiError(operationId, "timeout", `${path} did not respond in time`);
+            reportApiError(operationId, "timeout", `${path} did not respond within ${timeout / 1000} seconds`);
         } else {
             console.error(`Request failed: ${path}`, err);
             reportApiError(operationId, "network", err.message || "Network error");
@@ -241,6 +241,9 @@ window.API = {
             body: {{if .RequestBody.Form}}formData(body){{else}}JSON.stringify(body){{end}},
             {{- end}}
             operationId: {{printf "%q" .Name}},
+            {{- if .TimeoutMS}}
+            timeout: {{.TimeoutMS}},
+            {{- end}}
         });
     },{{else}} apiFetch({{if .PathParams}}`{{.JSPath}}`{{else}}{{printf "%q" .JSPath}}{{end}}, {
         {{- if ne .Method "GET"}}
@@ -250,6 +253,9 @@ window.API = {
         body: {{if .RequestBody.Form}}formData(body){{else}}JSON.stringify(body){{end}},
         {{- end}}
         operationId: {{printf "%q" .Name}},
+        {{- if .TimeoutMS}}
+        timeout: {{.TimeoutMS}},
+        {{- end}}
     }),{{end}}
 {{- end}}
 };

@@ -285,7 +285,7 @@ func stringGoType(f openapi.Format) *GoType {
 		return &GoType{Name: "url.URL"}
 	case openapi.FormatEmail:
 		return &GoType{Name: "types.Email"}
-	case openapi.FormatDateTime:
+	case openapi.FormatDateTime, openapi.FormatDateTimeS, openapi.FormatDateTimeMs:
 		return &GoType{Name: "time.Time"}
 	case openapi.FormatDate, openapi.FormatDateBasic:
 		return &GoType{Name: "civil.Date"}
@@ -603,6 +603,7 @@ func getField(jsonName string, propRef *openapi.Schema, requiredSet map[string]b
 		IsStringOrNumber: isStringOrNumberOneOf(v),
 		IsUnix:           isUnix(goType.Name, v),
 		IsUnixMilli:      isUnixMilli(goType.Name, v),
+		IsUnixText:       isUnixText(goType.Name, v),
 		IsDateBasic:      isDateBasic(goType.Name, v),
 		Fixed:            fixedJSON(v),
 	}, nil
@@ -631,30 +632,51 @@ func fixedJSON(s *openapi.Schema) string {
 	return c
 }
 
-// isUnix reports whether a value of the Go type named, from schema s, is an integer of unix time: a date-time or a date
-// that is an integer, or an array of them.
+// isUnix reports whether a value of the Go type named, from schema s, is unix time: a date-time or a date that is an
+// integer, a date-time-s, which is a string of unix seconds, or an array of them.
 func isUnix(goType string, s *openapi.Schema) bool {
 	for s != nil && s.Type == openapi.TypeArray { // the items of an array
 		s = deref(s.Items)
 	}
 
-	return (goType == "time.Time" || goType == "civil.Date") && s != nil && s.Type == openapi.TypeInteger &&
-		s.Format != openapi.FormatDateTimeMs
+	switch {
+	case s == nil:
+		return false
+	case s.Type == openapi.TypeString:
+		return goType == "time.Time" && s.Format == openapi.FormatDateTimeS
+	default:
+		return (goType == "time.Time" || goType == "civil.Date") && s.Type == openapi.TypeInteger &&
+			s.Format != openapi.FormatDateTimeMs
+	}
 }
 
-// isUnixMilli reports whether a value of the Go type named, from schema s, is an integer of milliseconds: a
-// date-time-ms, of unix milliseconds, or a duration-ms, or an array of them.
+// isUnixMilli reports whether a value of the Go type named, from schema s, is a count of milliseconds: a date-time-ms,
+// of unix milliseconds, as an integer or a string of one, or a duration-ms, or an array of them.
 func isUnixMilli(goType string, s *openapi.Schema) bool {
 	for s != nil && s.Type == openapi.TypeArray { // the items of an array
 		s = deref(s.Items)
 	}
 
-	if s == nil || s.Type != openapi.TypeInteger {
+	switch {
+	case s == nil:
 		return false
+	case s.Type == openapi.TypeString:
+		return goType == "time.Time" && s.Format == openapi.FormatDateTimeMs
+	default:
+		return s.Type == openapi.TypeInteger && (goType == "time.Time" && s.Format == openapi.FormatDateTimeMs ||
+			goType == "time.Duration" && s.Format == openapi.FormatDurationMs)
+	}
+}
+
+// isUnixText reports whether a value of the Go type named, from schema s, is unix time written as a string of digits:
+// a date-time-s or date-time-ms that is a string, or an array of them.
+func isUnixText(goType string, s *openapi.Schema) bool {
+	for s != nil && s.Type == openapi.TypeArray { // the items of an array
+		s = deref(s.Items)
 	}
 
-	return goType == "time.Time" && s.Format == openapi.FormatDateTimeMs ||
-		goType == "time.Duration" && s.Format == openapi.FormatDurationMs
+	return goType == "time.Time" && s != nil && s.Type == openapi.TypeString &&
+		(s.Format == openapi.FormatDateTimeS || s.Format == openapi.FormatDateTimeMs)
 }
 
 // isDateBasic reports whether a value of the Go type named, from schema s, is a date in ISO 8601's basic form, such as
@@ -842,6 +864,7 @@ func fromTupleSchema(name string, s *openapi.Schema) (*Schema, error) {
 			Description: cmp.Or(p.Description, deref(p).Description),
 			IsUnix:      isUnix(tp.Name, deref(p)),
 			IsUnixMilli: isUnixMilli(tp.Name, deref(p)),
+			IsUnixText:  isUnixText(tp.Name, deref(p)),
 			IsDateBasic: isDateBasic(tp.Name, deref(p)),
 		}
 	}

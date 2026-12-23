@@ -119,6 +119,118 @@ func TimeUnmarshalIntUnixMilliFor(names ...string) func(*jsontext.Decoder, *time
 	}
 }
 
+// TimeMarshalStringUnix is a custom marshaler for time.Time, writing it as a string of unix seconds, such as
+// "1795464914", and the zero time as "0".
+func TimeMarshalStringUnix(enc *jsontext.Encoder, t time.Time) error {
+	return marshalStringUnix(enc, t, time.Time.Unix)
+}
+
+// TimeUnmarshalStringUnix is a custom unmarshaler for time.Time, reading it from a string of unix seconds, such as
+// "1795464914". "0" and the empty string are the zero time.
+func TimeUnmarshalStringUnix(dec *jsontext.Decoder, t *time.Time) error {
+	return unmarshalStringUnix(dec, t, func(n int64) time.Time { return time.Unix(n, 0) })
+}
+
+// TimeMarshalStringUnixFor returns a marshaler for time.Time that writes, as [TimeMarshalStringUnix] does, the times
+// held by an object member of one of the names given, or by an array such a member holds; see
+// [DateMarshalIntUnixFor].
+func TimeMarshalStringUnixFor(names ...string) func(*jsontext.Encoder, time.Time) error {
+	return marshalFor(names, TimeMarshalStringUnix)
+}
+
+// TimeUnmarshalStringUnixFor returns an unmarshaler for time.Time that reads, as [TimeUnmarshalStringUnix] does, the
+// times held by an object member of one of the names given, or by an array such a member holds; see
+// [DateMarshalIntUnixFor].
+func TimeUnmarshalStringUnixFor(names ...string) func(*jsontext.Decoder, *time.Time) error {
+	return unmarshalFor(names, TimeUnmarshalStringUnix)
+}
+
+// TimeMarshalStringUnixMilli is a custom marshaler for time.Time, writing it as a string of unix milliseconds, such as
+// "1795464914123", and the zero time as "0".
+func TimeMarshalStringUnixMilli(enc *jsontext.Encoder, t time.Time) error {
+	return marshalStringUnix(enc, t, time.Time.UnixMilli)
+}
+
+// TimeUnmarshalStringUnixMilli is a custom unmarshaler for time.Time, reading it from a string of unix milliseconds,
+// such as "1795464914123". "0" and the empty string are the zero time.
+func TimeUnmarshalStringUnixMilli(dec *jsontext.Decoder, t *time.Time) error {
+	return unmarshalStringUnix(dec, t, time.UnixMilli)
+}
+
+// TimeMarshalStringUnixMilliFor returns a marshaler for time.Time that writes, as [TimeMarshalStringUnixMilli] does,
+// the times held by an object member of one of the names given, or by an array such a member holds; see
+// [DateMarshalIntUnixFor].
+func TimeMarshalStringUnixMilliFor(names ...string) func(*jsontext.Encoder, time.Time) error {
+	return marshalFor(names, TimeMarshalStringUnixMilli)
+}
+
+// TimeUnmarshalStringUnixMilliFor returns an unmarshaler for time.Time that reads, as [TimeUnmarshalStringUnixMilli]
+// does, the times held by an object member of one of the names given, or by an array such a member holds; see
+// [DateMarshalIntUnixFor].
+func TimeUnmarshalStringUnixMilliFor(names ...string) func(*jsontext.Decoder, *time.Time) error {
+	return unmarshalFor(names, TimeUnmarshalStringUnixMilli)
+}
+
+// marshalStringUnix writes t as a string of the integer unit gives of it, and the zero time as "0".
+func marshalStringUnix(enc *jsontext.Encoder, t time.Time, unit func(time.Time) int64) error {
+	if t.IsZero() {
+		return enc.WriteToken(jsontext.String("0"))
+	}
+
+	return enc.WriteToken(jsontext.String(strconv.FormatInt(unit(t), 10)))
+}
+
+// unmarshalStringUnix reads t from a string of an integer, the time from gives of it; "0" and the empty string are the
+// zero time.
+func unmarshalStringUnix(dec *jsontext.Decoder, t *time.Time, from func(int64) time.Time) error {
+	var s string
+	if err := json.UnmarshalDecode(dec, &s); err != nil {
+		return err
+	}
+
+	if s == "" || s == "0" {
+		*t = time.Time{}
+		return nil
+	}
+
+	n, err := strconv.ParseInt(s, 10, 64)
+	if err != nil {
+		return fmt.Errorf("unix time %q: %w", s, err)
+	}
+
+	*t = from(n)
+
+	return nil
+}
+
+// marshalFor is marshal for the values held by an object member of one of names, or by an array such a member holds,
+// and no other.
+func marshalFor[T any](names []string, marshal func(*jsontext.Encoder, T) error) func(*jsontext.Encoder, T) error {
+	set := nameSet(names)
+
+	return func(enc *jsontext.Encoder, v T) error {
+		if !set[memberName(enc.StackPointer())] {
+			return errors.ErrUnsupported
+		}
+
+		return marshal(enc, v)
+	}
+}
+
+// unmarshalFor is unmarshal for the values held by an object member of one of names, or by an array such a member
+// holds, and no other.
+func unmarshalFor[T any](names []string, unmarshal func(*jsontext.Decoder, *T) error) func(*jsontext.Decoder, *T) error {
+	set := nameSet(names)
+
+	return func(dec *jsontext.Decoder, v *T) error {
+		if !set[memberName(dec.StackPointer())] {
+			return errors.ErrUnsupported
+		}
+
+		return unmarshal(dec, v)
+	}
+}
+
 // timeAltLayout is a fallback layout for time strings that don't conform to RFC3339.
 const timeAltLayout = "Mon Jan 2 2006 15:04:05 MST-0700"
 

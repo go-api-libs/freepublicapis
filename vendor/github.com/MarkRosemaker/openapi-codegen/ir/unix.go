@@ -9,12 +9,18 @@ import (
 )
 
 // encodings are how a time.Time or civil.Date may be written other than as its type does it: as an integer of unix
-// time, for a time as one of unix milliseconds, or, for a date, in ISO 8601's basic form, such as "20260320".
+// time, for a time as one of unix milliseconds or as a string of either, or, for a date, in ISO 8601's basic form, such
+// as "20260320".
 const (
-	encodingUnix  = "integer"
-	encodingBasic = "basic-form"
-	encodingMilli = "integer-ms"
+	encodingUnix      = "integer"
+	encodingBasic     = "basic-form"
+	encodingMilli     = "integer-ms"
+	encodingUnixText  = "string of unix seconds"
+	encodingMilliText = "string of unix milliseconds"
 )
+
+// otherEncodings are the encodings other than a type's own, in the order the document's options take them.
+var otherEncodings = []string{encodingUnix, encodingMilli, encodingBasic, encodingUnixText, encodingMilliText}
 
 // encodingMode is how a document's values of one Go type in one encoding are written and read.
 type encodingMode struct {
@@ -27,6 +33,10 @@ type encodingMode struct {
 // fieldEncoding is the encoding of f's time.Time or civil.Date, or "" for the type's own.
 func fieldEncoding(f Field) string {
 	switch {
+	case f.IsUnixText && f.IsUnixMilli:
+		return encodingMilliText
+	case f.IsUnixText:
+		return encodingUnixText
 	case f.IsUnixMilli:
 		return encodingMilli
 	case f.IsUnix:
@@ -85,7 +95,7 @@ func markEncodings(schemas []Schema) (map[string]map[string]encodingMode, error)
 
 		var encs []string
 
-		for _, enc := range []string{encodingUnix, encodingMilli, encodingBasic} {
+		for _, enc := range otherEncodings {
 			if len(names[enc]) > 0 || position[enc] != "" {
 				encs = append(encs, enc)
 			}
@@ -134,8 +144,10 @@ func markEncodings(schemas []Schema) (map[string]map[string]encodingMode, error)
 // an object member of the names given.
 var scopedFuncs = map[string]map[string][2]string{
 	"time.Time": {
-		encodingUnix:  {"TimeMarshalIntUnixFor", "TimeUnmarshalIntUnixFor"},
-		encodingMilli: {"TimeMarshalIntUnixMilliFor", "TimeUnmarshalIntUnixMilliFor"},
+		encodingUnix:      {"TimeMarshalIntUnixFor", "TimeUnmarshalIntUnixFor"},
+		encodingMilli:     {"TimeMarshalIntUnixMilliFor", "TimeUnmarshalIntUnixMilliFor"},
+		encodingUnixText:  {"TimeMarshalStringUnixFor", "TimeUnmarshalStringUnixFor"},
+		encodingMilliText: {"TimeMarshalStringUnixMilliFor", "TimeUnmarshalStringUnixMilliFor"},
 	},
 	"civil.Date": {
 		encodingUnix:  {"DateMarshalIntUnixFor", "DateUnmarshalIntUnixFor"},
@@ -152,7 +164,7 @@ var scopedFuncs = map[string]map[string][2]string{
 // writes and reads it so itself instead: see [Schema.Scoped]. The type's own form stays in names, so that no marshaler
 // of every value claims it.
 func scopeAmbiguous(schemas []Schema, goType string, names map[string]map[string]bool) error {
-	for _, enc := range []string{encodingUnix, encodingMilli, encodingBasic} {
+	for _, enc := range otherEncodings {
 		for _, name := range slices.Sorted(maps.Keys(names[enc])) {
 			ambiguous := false
 

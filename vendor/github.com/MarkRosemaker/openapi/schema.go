@@ -238,7 +238,7 @@ func (s *Schema) validateFormat() error {
 	var types string
 
 	switch s.Format {
-	case FormatInt32, FormatInt64, FormatUint, FormatUint32, FormatUint64, FormatDateTimeMs, FormatDurationMs:
+	case FormatInt32, FormatInt64, FormatUint, FormatUint32, FormatUint64, FormatDurationMs:
 		if !s.allows(TypeInteger) {
 			types = "integer"
 		}
@@ -247,11 +247,11 @@ func (s *Schema) validateFormat() error {
 			types = "number"
 		}
 	case FormatEmail, FormatPassword, FormatUUID, FormatURI, FormatURIRef, FormatIRI, FormatZipCode, FormatIPv4, FormatIPv6,
-		FormatByte, FormatBinary, FormatDateBasic:
+		FormatByte, FormatBinary, FormatDateBasic, FormatDateTimeS:
 		if !s.allows(TypeString) {
 			types = "string"
 		}
-	case FormatDuration, FormatDate, FormatDateTime:
+	case FormatDuration, FormatDate, FormatDateTime, FormatDateTimeMs:
 		if !s.allows(TypeInteger) && !s.allows(TypeString) {
 			types = "integer or string"
 		}

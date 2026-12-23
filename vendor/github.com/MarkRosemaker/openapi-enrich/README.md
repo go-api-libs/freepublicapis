@@ -112,7 +112,10 @@ What it infers:
   alone, as `postedAt`, `timestamp` or `date`, takes `date-time-ms` for a
   value from 2000 to 2100 in milliseconds and `date-time` for one in seconds,
   or `date` where it ends in `Date` and the value is the midnight a day starts
-  at, as Yahoo Finance's `dividendDate`.
+  at, as Yahoo Finance's `dividendDate`. A string of such digits, as
+  `"1795035600"`, is unix time as text and takes the same rules: `date-time-s`
+  for seconds and `date-time-ms` for milliseconds. A day or a duration as text
+  gets no format.
 - **Nulls and empty arrays** — a value only ever seen as `null` has the type
   `null`, and becomes nullable once it is seen with a real type
   (`["string", "null"]`). An array only ever seen empty is

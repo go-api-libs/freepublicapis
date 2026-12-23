@@ -114,6 +114,11 @@ func FromOperation(
 		return nil, err
 	}
 
+	timeout, err := readTimeoutExt(op.Extensions)
+	if err != nil {
+		return nil, err
+	}
+
 	if err := checkSegments(string(rawPath)); err != nil {
 		return nil, err
 	}
@@ -133,6 +138,7 @@ func FromOperation(
 		ParamStructName: paramStructName,
 		RequestBody:     reqBody,
 		Responses:       responses,
+		TimeoutMS:       timeout.Milliseconds(),
 		SuccessReturn:   successReturn,
 		Deprecated:      op.Deprecated,
 		RawBytesSuccess: rawBytesSuccess,

@@ -54,6 +54,12 @@ type Document struct {
 	// HasUnixMilliTimeFields and UnixMilliTimeMembers are the same for date-times that are integers of unix milliseconds.
 	HasUnixMilliTimeFields bool     `json:"hasUnixMilliTimeFields,omitzero"`
 	UnixMilliTimeMembers   []string `json:"unixMilliTimeMembers,omitempty"`
+	// HasUnixTextTimeFields and UnixTextTimeMembers are the same for date-times that are strings of unix seconds, such as
+	// "1795464914", and HasUnixMilliTextTimeFields and UnixMilliTextTimeMembers for strings of unix milliseconds.
+	HasUnixTextTimeFields      bool     `json:"hasUnixTextTimeFields,omitzero"`
+	UnixTextTimeMembers        []string `json:"unixTextTimeMembers,omitempty"`
+	HasUnixMilliTextTimeFields bool     `json:"hasUnixMilliTextTimeFields,omitzero"`
+	UnixMilliTextTimeMembers   []string `json:"unixMilliTextTimeMembers,omitempty"`
 	// HasDurationMilliFields and DurationMilliMembers are the same for durations that are integers of milliseconds,
 	// beside those of seconds, which HasDurationFields writes and reads.
 	HasDurationMilliFields bool     `json:"hasDurationMilliFields,omitzero"`
@@ -153,6 +159,9 @@ type Operation struct {
 	// Pagination is how the operation's list is paged through by cursor, if it is: the client then has an iterator
 	// of its pages and one of their items.
 	Pagination *Pagination `json:"pagination,omitempty"`
+	// TimeoutMS is how long, in milliseconds, api.js waits for the operation's answer, from its x-timeout; 0 for the
+	// client's default.
+	TimeoutMS int64 `json:"timeoutMS,omitzero"`
 
 	pagination paginationExt // what the operation's x-pagination says
 }
@@ -436,7 +445,8 @@ type Field struct {
 
 	// IsUnix is true when Type is time.Time or civil.Date but the property's schema itself is an integer (format:
 	// date-time or date), see [integerGoType]: it is written and read as unix time, not as a string, see
-	// [Document.HasUnixTimeFields] and [Document.UnixTimeMembers].
+	// [Document.HasUnixTimeFields] and [Document.UnixTimeMembers]. It is true too for a string of unix seconds
+	// (format: date-time-s), which IsUnixText marks.
 	IsUnix bool `json:"isUnix,omitzero"`
 
 	// IsDateBasic is true when Type is civil.Date but the property's schema is a string of format date-basic, such as
@@ -445,7 +455,12 @@ type Field struct {
 
 	// IsUnixMilli is true when Type is time.Time but the property's schema is an integer of format date-time-ms: it is
 	// written and read as unix milliseconds, see [Document.HasUnixMilliTimeFields] and [Document.UnixMilliTimeMembers].
+	// It is true too for a string of unix milliseconds (format: date-time-ms), which IsUnixText marks.
 	IsUnixMilli bool `json:"isUnixMilli,omitzero"`
+
+	// IsUnixText is true, beside IsUnix or IsUnixMilli, when the unix time is written as a string of digits, such as
+	// "1795464914": see [Document.HasUnixTextTimeFields] and [Document.HasUnixMilliTextTimeFields].
+	IsUnixText bool `json:"isUnixText,omitzero"`
 }
 
 // EnumValue is one member of an enum type.
@@ -508,14 +523,14 @@ type Param struct {
 	// FormatExpr switch on this instead, when set.
 	BaseType string `json:"baseType,omitzero"`
 	// IsUnix is true when Type is "time.Time" or "civil.Date" but the OpenAPI schema itself is an integer (format:
-	// date-time or date), see [integerGoType]. FormatExpr needs this to know whether to encode the param back into an
-	// integer instead of a string.
+	// date-time or date), see [integerGoType], or a string of unix seconds (format: date-time-s), which a parameter
+	// writes alike. FormatExpr needs this to know whether to encode the param back into an integer instead of a string.
 	IsUnix bool `json:"isUnix,omitzero"`
 	// IsDateBasic is true when Type is "civil.Date" but the schema is a string of format date-basic, such as
 	// "20260320", which FormatExpr writes and ParseExpr reads.
 	IsDateBasic bool `json:"isDateBasic,omitzero"`
-	// IsUnixMilli is true when Type is "time.Time" but the schema is an integer of format date-time-ms, which FormatExpr
-	// writes and ParseExpr reads as unix milliseconds.
+	// IsUnixMilli is true when Type is "time.Time" but the schema is an integer of format date-time-ms, or a string of
+	// one, which FormatExpr writes and ParseExpr reads as unix milliseconds.
 	IsUnixMilli bool `json:"isUnixMilli,omitzero"`
 	// AllowSlashes is set for a path parameter marked x-allow-slashes, a path of its own, as pkg.go.dev's
 	// /package/{path} takes golang.org/x/time/rate: its slashes stay slashes, where any other path parameter's are

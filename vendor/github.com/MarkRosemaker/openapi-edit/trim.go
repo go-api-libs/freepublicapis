@@ -21,11 +21,11 @@ const DefaultMaxArrayExamples = 3
 //
 // Elements are chosen to be representative rather than just the first few:
 // an array keeps one element per distinct shape it observes first — an
-// object's own set of keys, or a scalar's JSON type — in the order they
-// appear, before repeating one to fill the rest of the budget. A field only
-// some elements carry, or a value that is sometimes a number and sometimes
-// a string, therefore survives trimming instead of being cut away by
-// chance.
+// object's own set of keys and which of them are null, or a scalar's JSON
+// type — in the order they appear, before repeating one to fill the rest of
+// the budget. A field only some elements carry or set, or a value that is
+// sometimes a number and sometimes a string, therefore survives trimming
+// instead of being cut away by chance.
 //
 // v must be well-formed JSON; TrimExample returns an error otherwise.
 func TrimExample(v jsontext.Value, maxItems int) (jsontext.Value, error) {
@@ -224,8 +224,8 @@ func representative(elems []jsontext.Value, maxItems int) ([]jsontext.Value, err
 }
 
 // shapeSignature identifies v's JSON shape for the purpose of picking
-// representative array elements: an object's own set of keys (sorted, not
-// its values), or a scalar's JSON type. Two elements with the same
+// representative array elements: an object's own set of keys (sorted), and
+// which of them are null, or a scalar's JSON type. Two elements with the same
 // signature are similar enough that keeping just one of them loses nothing
 // [TrimExample] cares about.
 func shapeSignature(v jsontext.Value) (string, error) {
@@ -239,15 +239,22 @@ func shapeSignature(v jsontext.Value) (string, error) {
 
 		var keys []string
 		for dec.PeekKind() != '}' {
-			key, err := dec.ReadToken()
+			tok, err := dec.ReadToken()
 			if err != nil {
 				return "", err
 			}
 
-			keys = append(keys, key.String())
+			key := tok.String()
 
-			if _, err := dec.ReadValue(); err != nil { // skip the value
+			val, err := dec.ReadValue()
+			if err != nil {
 				return "", err
+			}
+
+			if val.Kind() == 'n' {
+				keys = append(keys, key+"=null")
+			} else {
+				keys = append(keys, key)
 			}
 		}
 

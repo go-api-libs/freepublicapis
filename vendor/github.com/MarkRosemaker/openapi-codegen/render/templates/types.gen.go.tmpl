@@ -7,12 +7,12 @@ package {{.PackageName}}
 
 var jsonOpts = json.JoinOptions(
 		json.RejectUnknownMembers(true),
-		{{- if or .HasScoped .HasURLFields .HasDurationFields .HasUnixTimeFields .HasUnixDateFields .UnixTimeMembers .UnixDateMembers .HasUnixMilliTimeFields .UnixMilliTimeMembers .HasDurationMilliFields .DurationMilliMembers .HasBasicDateFields .BasicDateMembers .HasStringDateFields }}
+		{{- if or .HasScoped .HasURLFields .HasDurationFields .HasUnixTimeFields .HasUnixDateFields .UnixTimeMembers .UnixDateMembers .HasUnixMilliTimeFields .UnixMilliTimeMembers .HasUnixTextTimeFields .UnixTextTimeMembers .HasUnixMilliTextTimeFields .UnixMilliTextTimeMembers .HasDurationMilliFields .DurationMilliMembers .HasBasicDateFields .BasicDateMembers .HasStringDateFields }}
 		json.WithMarshalers(json.JoinMarshalers(
 			{{- template "marshalers" . }}
 		)),
 		{{- end }}
-		{{- if or .HasScoped .HasURLFields .HasDateTimeOrIntFields .HasStringOrNumberFields .HasDurationFields .HasUnixTimeFields .HasUnixDateFields .UnixTimeMembers .UnixDateMembers .HasUnixMilliTimeFields .UnixMilliTimeMembers .HasDurationMilliFields .DurationMilliMembers .HasBasicDateFields .BasicDateMembers .HasStringDateFields .HasStringTimeFields }}
+		{{- if or .HasScoped .HasURLFields .HasDateTimeOrIntFields .HasStringOrNumberFields .HasDurationFields .HasUnixTimeFields .HasUnixDateFields .UnixTimeMembers .UnixDateMembers .HasUnixMilliTimeFields .UnixMilliTimeMembers .HasUnixTextTimeFields .UnixTextTimeMembers .HasUnixMilliTextTimeFields .UnixMilliTextTimeMembers .HasDurationMilliFields .DurationMilliMembers .HasBasicDateFields .BasicDateMembers .HasStringDateFields .HasStringTimeFields }}
 		json.WithUnmarshalers(json.JoinUnmarshalers(
 			{{- range $s := .Schemas }}{{ with $s.Scoped }}
 			{{- /* a member whose name holds another form elsewhere: read in this type's form while reading it */}}
@@ -35,6 +35,12 @@ var jsonOpts = json.JoinOptions(
 			{{- end }}
 			{{- with .UnixMilliTimeMembers }}
 			json.UnmarshalFromFunc(jsonutil.TimeUnmarshalIntUnixMilliFor({{ range $i, $m := . }}{{ if $i }}, {{ end }}{{ printf "%q" $m }}{{ end }})),
+			{{- end }}
+			{{- with .UnixTextTimeMembers }}
+			json.UnmarshalFromFunc(jsonutil.TimeUnmarshalStringUnixFor({{ range $i, $m := . }}{{ if $i }}, {{ end }}{{ printf "%q" $m }}{{ end }})),
+			{{- end }}
+			{{- with .UnixMilliTextTimeMembers }}
+			json.UnmarshalFromFunc(jsonutil.TimeUnmarshalStringUnixMilliFor({{ range $i, $m := . }}{{ if $i }}, {{ end }}{{ printf "%q" $m }}{{ end }})),
 			{{- end }}
 			{{- with .BasicDateMembers }}
 			json.UnmarshalFromFunc(jsonutil.DateUnmarshalBasicFor({{ range $i, $m := . }}{{ if $i }}, {{ end }}{{ printf "%q" $m }}{{ end }})),
@@ -65,6 +71,12 @@ var jsonOpts = json.JoinOptions(
 			{{- end }}
 			{{- if .HasUnixMilliTimeFields }}
 			json.UnmarshalFromFunc(jsonutil.TimeUnmarshalIntUnixMilli),
+			{{- end }}
+			{{- if .HasUnixTextTimeFields }}
+			json.UnmarshalFromFunc(jsonutil.TimeUnmarshalStringUnix),
+			{{- end }}
+			{{- if .HasUnixMilliTextTimeFields }}
+			json.UnmarshalFromFunc(jsonutil.TimeUnmarshalStringUnixMilli),
 			{{- end }}
 			{{- if .HasBasicDateFields }}
 			json.UnmarshalFromFunc(jsonutil.DateUnmarshalBasic),
@@ -838,6 +850,12 @@ func (v *{{.Name}}) unmarshalJSONMember(dec *jsontext.Decoder, name string) (boo
 	{{- if .HasUnixMilliTimeFields }}
 	json.MarshalToFunc(jsonutil.TimeMarshalIntUnixMilli),
 	{{- end }}
+	{{- if .HasUnixTextTimeFields }}
+	json.MarshalToFunc(jsonutil.TimeMarshalStringUnix),
+	{{- end }}
+	{{- if .HasUnixMilliTextTimeFields }}
+	json.MarshalToFunc(jsonutil.TimeMarshalStringUnixMilli),
+	{{- end }}
 	{{- if .HasBasicDateFields }}
 	json.MarshalToFunc(jsonutil.DateMarshalBasic),
 	{{- end }}
@@ -849,6 +867,12 @@ func (v *{{.Name}}) unmarshalJSONMember(dec *jsontext.Decoder, name string) (boo
 	{{- end }}
 	{{- with .UnixMilliTimeMembers }}
 	json.MarshalToFunc(jsonutil.TimeMarshalIntUnixMilliFor({{ range $i, $m := . }}{{ if $i }}, {{ end }}{{ printf "%q" $m }}{{ end }})),
+	{{- end }}
+	{{- with .UnixTextTimeMembers }}
+	json.MarshalToFunc(jsonutil.TimeMarshalStringUnixFor({{ range $i, $m := . }}{{ if $i }}, {{ end }}{{ printf "%q" $m }}{{ end }})),
+	{{- end }}
+	{{- with .UnixMilliTextTimeMembers }}
+	json.MarshalToFunc(jsonutil.TimeMarshalStringUnixMilliFor({{ range $i, $m := . }}{{ if $i }}, {{ end }}{{ printf "%q" $m }}{{ end }})),
 	{{- end }}
 	{{- with .BasicDateMembers }}
 	json.MarshalToFunc(jsonutil.DateMarshalBasicFor({{ range $i, $m := . }}{{ if $i }}, {{ end }}{{ printf "%q" $m }}{{ end }})),

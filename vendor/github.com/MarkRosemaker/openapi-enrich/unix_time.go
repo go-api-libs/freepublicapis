@@ -1,6 +1,8 @@
 package enrich
 
 import (
+	"encoding/json/jsontext"
+	"encoding/json/v2"
 	"slices"
 	"strconv"
 	"strings"
@@ -66,6 +68,30 @@ func unixTimeFormat(key, v string) openapi.Format {
 		return openapi.FormatDate // a day, as Yahoo Finance's dividendDate, at its midnight
 	case secFrom <= n && n < secTo:
 		return openapi.FormatDateTime
+	default:
+		return ""
+	}
+}
+
+// unixTextFormat is the format of a string of digits, example, the value of the property key, by the rules
+// [unixTimeFormat] has for the integer: date-time-s where it is a point in time in seconds, date-time-ms where it is
+// one in milliseconds, or else "", since a duration or a day as text has no format. Anything but an integer as text,
+// such as an empty string, is no time, whatever the name says.
+func unixTextFormat(key string, example jsontext.Value) openapi.Format {
+	var s string
+	if err := json.Unmarshal(example, &s); err != nil {
+		return ""
+	}
+
+	if _, err := strconv.ParseInt(s, 10, 64); err != nil {
+		return ""
+	}
+
+	switch unixTimeFormat(key, s) {
+	case openapi.FormatDateTime:
+		return openapi.FormatDateTimeS
+	case openapi.FormatDateTimeMs:
+		return openapi.FormatDateTimeMs
 	default:
 		return ""
 	}

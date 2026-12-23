@@ -96,8 +96,12 @@ func decodeObjectSchema(dec *jsontext.Decoder) (*openapi.Schema, error) {
 			return nil, fmt.Errorf("property %q: %w", key, err)
 		}
 
-		if propSchema.Type == openapi.TypeInteger && propSchema.Format == "" {
+		switch {
+		case propSchema.Format != "":
+		case propSchema.Type == openapi.TypeInteger:
 			propSchema.Format = unixTimeFormat(key, string(propSchema.Example))
+		case propSchema.Type == openapi.TypeString:
+			propSchema.Format = unixTextFormat(key, propSchema.Example)
 		}
 
 		// A redacted number is indistinguishable from a real one by value, so

@@ -5,7 +5,7 @@
 
 # jsonutil
 
-[![Go Reference](https://pkg.go.dev/badge/github.com/MarkRosemaker/jsonutil.svg)](https://pkg.go.dev/github.com/MarkRosemaker/jsonutil) ![Code Coverage](https://img.shields.io/badge/coverage-88%25-green) [![License](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](LICENSE)
+[![Go Reference](https://pkg.go.dev/badge/github.com/MarkRosemaker/jsonutil.svg)](https://pkg.go.dev/github.com/MarkRosemaker/jsonutil) ![Code Coverage](https://img.shields.io/badge/coverage-89%25-green) [![License](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](LICENSE)
 
 ![Code Coverage](https://img.shields.io/badge/coverage-100%25-brightgreen)
 
@@ -37,6 +37,10 @@ This package is particularly useful when you need to handle JSON encoding and de
     that do as `TimeMarshalIntUnix` and `TimeUnmarshalIntUnix` do, but only for the times held by an object member of
     one of the names given, or by an array such a member holds. Any other time is left to the next (un)marshaler, or to
     the default string: for an API that writes some times as unix time and others as strings.
+  * `TimeMarshalStringUnix` and `TimeUnmarshalStringUnix` write and read `time.Time` as a string of unix seconds, such
+    as `"1795464914"`, and `TimeMarshalStringUnixMilli` and `TimeUnmarshalStringUnixMilli` as one of milliseconds:
+    unix time an API writes as text. The zero time is `"0"`, and the empty string reads as it too. Each has a `For`
+    form that does so only for the names given, as `TimeMarshalIntUnixFor` does.
   * `TimeUnmarshalEmptyAsZero` unmarshals `time.Time` from an empty string as the zero time, and from anything else
     as `time.Time` itself does.
 * Custom marshalers and unmarshalers for `civil.Date`:
