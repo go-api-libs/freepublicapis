@@ -22,5 +22,23 @@ func components(d *openapi.Document, c openapi.Components) error {
 		return &errpath.ErrField{Field: "requestBodies", Err: err}
 	}
 
+	if err := headers(d, c.Headers, ""); err != nil {
+		return &errpath.ErrField{Field: "headers", Err: err}
+	}
+
+	if err := callbacks(d, c.Callbacks, ""); err != nil {
+		return &errpath.ErrField{Field: "callbacks", Err: err}
+	}
+
+	for name, pi := range c.PathItems.ByIndex() {
+		if pi.Ref != nil {
+			continue
+		}
+
+		if err := pathItem(d, pi.Value, goName(name)); err != nil {
+			return &errpath.ErrField{Field: "pathItems", Err: &errpath.ErrKey{Key: name, Err: err}}
+		}
+	}
+
 	return nil
 }

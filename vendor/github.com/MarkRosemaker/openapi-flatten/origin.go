@@ -37,6 +37,8 @@ func markOrigins(d *openapi.Document, created map[string]bool) {
 		m.parameter(p, "#/components/parameters/"+escape.Replace(name))
 	}
 
+	m.headers(d.Components.Headers, "#/components/headers")
+
 	for path, pi := range d.Paths.ByIndex() {
 		at := "#/paths/" + escape.Replace(string(path))
 
@@ -77,6 +79,16 @@ func (m *originMarker) parameter(p *openapi.ParameterRef, at string) {
 func (m *originMarker) response(r *openapi.ResponseRef, at string) {
 	if r != nil && r.Ref == nil && r.Value != nil {
 		m.content(r.Value.Content, at)
+		m.headers(r.Value.Headers, at+"/headers")
+	}
+}
+
+func (m *originMarker) headers(hs openapi.Headers, at string) {
+	for name, h := range hs.ByIndex() {
+		if h.Ref == nil && h.Value != nil {
+			m.schema(h.Value.Schema, at+"/"+escape.Replace(name)+"/schema")
+			m.content(h.Value.Content, at+"/"+escape.Replace(name))
+		}
 	}
 }
 
@@ -88,8 +100,15 @@ func (m *originMarker) requestBody(rb *openapi.RequestBodyRef, at string) {
 
 func (m *originMarker) content(c openapi.Content, at string) {
 	for mr, mt := range c.ByIndex() {
-		if mt != nil {
-			m.schema(mt.Schema, at+"/content/"+escape.Replace(string(mr))+"/schema")
+		if mt == nil {
+			continue
+		}
+
+		mat := at + "/content/" + escape.Replace(string(mr))
+		m.schema(mt.Schema, mat+"/schema")
+
+		for prop, e := range mt.Encoding.ByIndex() {
+			m.headers(e.Headers, mat+"/encoding/"+escape.Replace(prop)+"/headers")
 		}
 	}
 }

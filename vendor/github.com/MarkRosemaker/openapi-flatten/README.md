@@ -5,7 +5,7 @@
 
 # openapi-flatten
 
-[![Go Reference](https://pkg.go.dev/badge/github.com/MarkRosemaker/openapi-flatten.svg)](https://pkg.go.dev/github.com/MarkRosemaker/openapi-flatten) ![Code Coverage](https://img.shields.io/badge/coverage-95%25-brightgreen) [![License](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](LICENSE)
+[![Go Reference](https://pkg.go.dev/badge/github.com/MarkRosemaker/openapi-flatten.svg)](https://pkg.go.dev/github.com/MarkRosemaker/openapi-flatten) ![Code Coverage](https://img.shields.io/badge/coverage-93%25-brightgreen) [![License](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](LICENSE)
 
 <h3 align="center">Give every type in your API spec a name and a home.</h3>
 
@@ -30,6 +30,8 @@ invent one.
 
 - **Promotes inline schemas** to `components/schemas`, leaving simple scalars in place
 - **Promotes responses, request bodies, and parameters** to their respective `components` sections
+- **Flattens webhooks, callbacks and headers** as it does paths: their operations' bodies, responses and
+  parameters, and the schemas of response, component and encoding headers
 - **Generates readable PascalCase names** with automatic collision avoidance, and,
   if asked, marks each with where it came from (`x-flattened-from`)
 - **Hoists shared parameters** common to every operation on a path up to the path item
@@ -208,6 +210,21 @@ Inline parameters are moved to `components/parameters` using the parameter's own
 
 Once flattened, parameters that appear on *every* operation of a path are hoisted up
 to that path item's shared `parameters` list, and the per-operation copies removed.
+
+### Webhooks and callbacks
+
+The operations of a webhook, of a callback and of a component path item are
+flattened as a path's are. One without an `operationId` takes the webhook's name,
+the component's name, or its operation's ID and the callback's name, so a
+callback `onEvent` of `subscribe` gives `SubscribeOnEvent` and
+`SubscribeOnEventNoContent`.
+
+### Headers
+
+The schema or content of a response's header is named after the response and
+the header, as `SubscribeCreatedXPlan`; a component header's after itself, as
+`XRegion`; and a header of a form's part after the form and the part, as
+`UploadFileXKind`. As anywhere, a scalar stays where it is.
 
 ### Common path prefix
 

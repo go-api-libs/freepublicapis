@@ -48,5 +48,14 @@ func mediaType(d *openapi.Document, mt *openapi.MediaType, mtName, noun string, 
 		}
 	}
 
+	// the headers of a part of a form
+	for prop, e := range mt.Encoding.ByIndex() {
+		if err := headers(d, e.Headers, joinName(mtName, prop)); err != nil {
+			return &errpath.ErrField{Field: "encoding", Err: &errpath.ErrKey{
+				Key: prop, Err: &errpath.ErrField{Field: "headers", Err: err},
+			}}
+		}
+	}
+
 	return nil
 }

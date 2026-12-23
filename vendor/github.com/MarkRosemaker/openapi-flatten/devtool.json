@@ -12,8 +12,8 @@
 		"schema",
 		"swagger"
 	],
-	"coverage": 95.5,
-	"devtoolVersion": "v0.0.0-20261222225759-88e70ff79184",
+	"coverage": 93,
+	"devtoolVersion": "v0.0.0-20261223090929-696d4987081a",
 	"kind": "cli",
 	"tools": {
 		"golangci-lint": "v2.16.0",

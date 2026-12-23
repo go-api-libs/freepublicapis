@@ -20,6 +20,10 @@ func response(d *openapi.Document, r *openapi.Response, rspName, noun string, al
 		return &errpath.ErrField{Field: "content", Err: err}
 	}
 
+	if err := headers(d, r.Headers, rspName); err != nil {
+		return &errpath.ErrField{Field: "headers", Err: err}
+	}
+
 	return nil
 }
 
