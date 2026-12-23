@@ -33,6 +33,7 @@ func matchInteractions(doc *ir.Document, interactions cassette.Interactions) err
 			return err
 		}
 
+		call.Client = interactionClient(doc, optionalKeys(doc.Auth.Others, ia.Request))
 		doc.InteractionCalls = append(doc.InteractionCalls, call)
 	}
 
@@ -875,4 +876,50 @@ func unixAsTime(v any, milli bool) any {
 	default:
 		return v
 	}
+}
+
+// optionalKeys are the options of the keys among others a call sends only where they are set, which req carried. A
+// recording masks the whole Cookie header, so any Cookie header carries a cookie key, unless it names others.
+func optionalKeys(others []ir.APIKey, req cassette.Request) []string {
+	var opts []string
+
+	for _, k := range others {
+		if k.Required {
+			continue
+		}
+
+		var carried bool
+
+		switch k.In {
+		case "header":
+			carried = req.Headers.Get(k.Name) != ""
+		case "query":
+			carried = req.URL.Query().Has(k.Name)
+		case "cookie":
+			cookie := req.Headers.Get("Cookie")
+			carried = cookie != "" && (strings.Trim(cookie, "*") == "" || strings.Contains(cookie, k.Name+"="))
+		}
+
+		if carried {
+			opts = append(opts, k.Option)
+		}
+	}
+
+	return opts
+}
+
+// interactionClient is the variable of the client that sends the optional keys opts set, adding it to doc.
+func interactionClient(doc *ir.Document, opts []string) string {
+	if len(opts) == 0 {
+		return "c"
+	}
+
+	name := "with" + strings.TrimPrefix(strings.Join(opts, ""), "With")
+	name = strings.ToLower(name[:1]) + name[1:]
+
+	if !slices.ContainsFunc(doc.InteractionClients, func(c ir.InteractionClient) bool { return c.Name == name }) {
+		doc.InteractionClients = append(doc.InteractionClients, ir.InteractionClient{Name: name, Options: opts})
+	}
+
+	return name
 }

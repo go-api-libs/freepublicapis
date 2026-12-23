@@ -303,8 +303,9 @@ How the specification maps onto Go:
   The requirements are alternatives, and each needs every scheme it lists, so a
   key every requirement lists too is required, as Geniuslink's secret beside
   its key: `NewClient` fails without it. Any other is optional, as LeetCode's
-  session cookie, and sent beside the API key only where it is set; its replay
-  tests clear its variable, so they send it as the recordings did: not at all.
+  session cookie, and sent beside the API key only where it is set. Its replay
+  tests clear its variable, and make a call recorded with it, its header, query
+  parameter or any Cookie header, on a client that sends it, as the recording did.
   A required `X-Api-User` header parameter, the user a key belongs to, as for
   Habitica, is read from `{TITLE}_USER_ID`, or the variable its `x-env-name`
   names, or given with `WithAPIUser`, and `NewClient` fails without one.

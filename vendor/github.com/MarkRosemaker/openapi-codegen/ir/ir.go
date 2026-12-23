@@ -77,6 +77,15 @@ type Document struct {
 	// InteractionCalls holds one entry per matched interaction.
 	// Populated at code-gen time; not serialized to ir.json (too noisy).
 	InteractionCalls InteractionCalls `json:"-"`
+	// InteractionClients are the clients beside the plain one that interaction calls are made on, one per set of
+	// optional keys a recording carried.
+	InteractionClients []InteractionClient `json:"-"`
+}
+
+// InteractionClient is a client of the interactions test that also sends optional keys, each set by its Option.
+type InteractionClient struct {
+	Name    string
+	Options []string
 }
 
 // InteractionCalls are the operation calls extracted from the recorded interactions, one per matched interaction.
@@ -102,6 +111,9 @@ type InteractionCall struct {
 	// carries the same body the interaction was recorded with, instead of
 	// a zero value.
 	BodyLiteral string
+	// Client is the variable of the client the call is made on: c, or an [InteractionClient] that sends the optional
+	// keys the recording carried.
+	Client string
 }
 
 // InteractionParam is one query param with its Go literal value.
