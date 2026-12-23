@@ -6,7 +6,7 @@ import (
 	"os"
 )
 
-// ReadFile reads a json file and unmarshals it.
+// ReadFile reads the JSON file name and unmarshals it into a T.
 func ReadFile[T any](name string, opts ...json.Options) (T, error) {
 	var v T
 

@@ -10,7 +10,7 @@ var (
 	_ json.MarshalerTo     = (*Value[any])(nil)
 )
 
-// Value is a value with an index.
+// Value is a value with an index. It is what an [OrderedMap] holds: om[key].V is the value itself.
 type Value[V any] struct {
 	V   V
 	idx int

@@ -30,8 +30,8 @@ func (e *ErrInvalid[_]) Error() string {
 
 // writePath appends information to the path so that the user knows why the value is invalid.
 func (e *ErrInvalid[T]) writePath(b *strings.Builder) {
-	if s := stringify(e.Value); s != "" {
-		fmt.Fprintf(b, " (%s)", s)
+	if !isEmpty(e.Value) {
+		fmt.Fprintf(b, " (%s)", stringify(e.Value))
 	}
 
 	b.WriteString(" is invalid")
@@ -55,22 +55,20 @@ func (e *ErrInvalid[T]) writePath(b *strings.Builder) {
 	b.WriteString(strings.Join(enums, ", "))
 }
 
-func stringify(val any) string {
+// isEmpty reports whether val is nil or a zero value that says nothing, unlike false and 0.
+func isEmpty(val any) bool {
 	v := reflect.ValueOf(val)
-	switch v.Kind() {
-	case reflect.Bool,
-		reflect.Int, reflect.Int8, reflect.Int16, reflect.Int32, reflect.Int64,
-		reflect.Uint, reflect.Uint8, reflect.Uint16, reflect.Uint32, reflect.Uint64, reflect.Uintptr,
-		reflect.Float32, reflect.Float64,
-		reflect.Complex64, reflect.Complex128:
-		// write "false" and 0 even though it is the zero value
-		return fmt.Sprint(v.Interface())
-	default:
-		// do not stringify zero values
-		if v.IsZero() {
-			return ""
-		}
+	return !v.IsValid() || !isBoolOrNumber(v.Kind()) && v.IsZero()
+}
 
-		return fmt.Sprintf("%#v", v.Interface())
+func stringify(val any) string {
+	if isBoolOrNumber(reflect.ValueOf(val).Kind()) {
+		return fmt.Sprint(val)
 	}
+
+	return fmt.Sprintf("%#v", val)
+}
+
+func isBoolOrNumber(k reflect.Kind) bool {
+	return k >= reflect.Bool && k <= reflect.Complex128
 }

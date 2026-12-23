@@ -7,19 +7,19 @@
 
 [![Go Reference](https://pkg.go.dev/badge/github.com/MarkRosemaker/ordmap.svg)](https://pkg.go.dev/github.com/MarkRosemaker/ordmap) ![Code Coverage](https://img.shields.io/badge/coverage-97%25-brightgreen) [![License](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](LICENSE)
 
-![Code Coverage](https://img.shields.io/badge/coverage-98.5%25-brightgreen)
+`ordmap` is a Go package with a map that keeps its keys in the order they were added. It is primarily designed for
+[JSON v2](https://pkg.go.dev/encoding/json/v2) marshalling and unmarshalling.
 
-
-`ordmap` is a Go package that provides a generic ordered map implementation, primarily designed for [JSON v2](https://pkg.go.dev/encoding/json/v2) marshalling and unmarshalling.
-
-An ordered map maintains the order of keys based on insertion, allowing you to iterate over the map in the order in which entries were added. This can be particularly useful for applications where the order of elements is important, such as in JSON serialization or when maintaining the sequence of operations.
+It is for Go programs that read a JSON file, change it and write it back: with a plain map, the members come out in
+another order than the one they had, and the diff shows changes nobody made. With an ordered map they stay where they
+were. It also helps wherever else order matters, such as when maintaining a sequence of operations.
 
 ## Features
 
 - **Seamless JSON v2 Integration:** Directly integrates with the [JSON v2](https://pkg.go.dev/encoding/json/v2) library for efficient and order-preserving marshalling and unmarshalling.
 - **Custom Ordered Maps:** Provides robust helper functions to easily define your own custom ordered maps with minimal boilerplate code.
 - **Pre-Defined Ordered Map Alias:** Simplifies usage by offering a pre-defined ordered map type that can be conveniently aliased for specific key and value types.
-- **Efficient Ordered Operations:** Ensures efficient insertion, retrieval, and iteration while maintaining the order of elements, making it ideal for use cases where order matters.
+- **Still a Go Map:** Retrieval, deletion and `len` are those of any Go map, and just as fast. Reading a map from JSON takes one step per entry; `Set` looks at every entry to find the end, so it suits additions to a map rather than building one of tens of thousands.
 - **Ordered Iteration:** Leverages the `ByIndex` method to iterate over the map in an ordered manner based on the insertion sequence.
 
 ## Usage
@@ -31,15 +31,64 @@ go get github.com/MarkRosemaker/ordmap
 ```
 
 
-### Custom Ordered Map
+### Using The Pre-Defined Ordered Map
 
-To create your own custom ordered map, you can utilize helper functions to define its methods:
+An ordered map type is already defined for you. You only need to specify the key and value types:
 
 ```go
 package main
 
 import (
 	"encoding/json/v2"
+	"fmt"
+
+	"github.com/MarkRosemaker/ordmap"
+)
+
+func main() {
+	var prices ordmap.OrderedMap[string, int]
+	if err := json.Unmarshal([]byte(`{"tea":3,"coffee":4}`), &prices); err != nil {
+		panic(err)
+	}
+
+	prices.Set("cake", 5)
+	fmt.Println(len(prices), prices["coffee"].V) // 3 4
+
+	for name, price := range prices.ByIndex() {
+		fmt.Println(name, price) // tea 3, then coffee 4, then cake 5
+	}
+
+	res, err := json.Marshal(prices)
+	if err != nil {
+		panic(err)
+	}
+
+	fmt.Println(string(res)) // {"tea":3,"coffee":4,"cake":5}
+}
+```
+
+`Set` with a key the map already has moves it to the end. `Sort` orders the map by key.
+
+To give the type a name of its own, use an alias:
+
+```go
+type MyOrderedMap = ordmap.OrderedMap[string, *MyValue]
+
+type MyValue struct {
+	Foo string `json:"foo"`
+	Bar int    `json:"bar"`
+}
+```
+
+### Custom Ordered Map
+
+With an ordered map of your own, the values keep their index themselves, so that `om[key]` is the value and not a
+wrapper around it, and the map can have methods of its own. Helper functions define what makes it ordered:
+
+```go
+package main
+
+import (
 	"encoding/json/jsontext"
 	"iter"
 
@@ -74,15 +123,17 @@ func (om *MyOrderedMap) Set(key string, v *ValueWithIndex) {
 }
 
 // MarshalJSONTo marshals the key-value pairs in order.
-func (om *MyOrderedMap) MarshalJSONTo(enc *jsontext.Encoder, opts json.Options) error {
-	return ordmap.MarshalJSONTo(om, enc, opts)
+func (om *MyOrderedMap) MarshalJSONTo(enc *jsontext.Encoder) error {
+	return ordmap.MarshalJSONTo(om, enc)
 }
 
 // UnmarshalJSONFrom unmarshals the key-value pairs in order and sets the indices.
-func (om *MyOrderedMap) UnmarshalJSONFrom(dec *jsontext.Decoder, opts json.Options) error {
-	return ordmap.UnmarshalJSONFrom(om, dec, opts, setIndex)
+func (om *MyOrderedMap) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
+	return ordmap.UnmarshalJSONFrom(om, dec, setIndex)
 }
 ```
+
+A nil pointer has nowhere to keep an index, so unmarshalling reports a null among the values as an error.
 
 If you prefer the map values to be non-pointer types, you can adjust the implementation as follows:
 
@@ -101,28 +152,10 @@ func (om *MyOrderedMap) Set(key string, v ValueWithIndex) {
 }
 ```
 
-### Using The Pre-Defined Ordered Map
-
-For simplicity, an ordered map type is already defined for you. You only need to specify the key and value types:
-
-```go
-package main
-
-import (
-	"github.com/MarkRosemaker/ordmap"
-)
-
-type MyOrderedMap = ordmap.OrderedMap[string, *MyValue]
-
-type MyValue struct {
-	Foo string `json:"foo"`
-	Bar int    `json:"bar"`
-}
-```
-
 ## Additional Information
 
 - [**Go Reference**](https://pkg.go.dev/github.com/MarkRosemaker/ordmap): API documentation.
+- [**Roadmap**](docs/roadmap.md): what is planned and not yet done.
 
 ## Contributing
 

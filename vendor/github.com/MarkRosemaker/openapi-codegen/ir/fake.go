@@ -234,8 +234,8 @@ func fakeSamples(op Operation) (map[string]string, bool) {
 	return samples, true
 }
 
-// fakeTarget is the target of a request of op, with the base path: samples in place of its parameters, and "x" in
-// place of the one named bad.
+// fakeTarget is the target of a request of op, with the base path: samples in place of its parameters, "x" in place
+// of the one named bad, and the query op fixes.
 func (doc Document) fakeTarget(op Operation, samples map[string]string, bad string) string {
 	path := op.PathTemplate
 	for _, p := range op.PathParams {
@@ -256,6 +256,11 @@ func (doc Document) fakeTarget(op Operation, samples map[string]string, bad stri
 		case p.Required && p.Value == "":
 			query = append(query, url.QueryEscape(p.JSONName)+"="+url.QueryEscape(samples[p.JSONName]))
 		}
+	}
+
+	// as the client does, the fixed query is sent too: it tells apart operations at one path
+	if q := op.FixedQuery(); q != "" {
+		query = append(query, q)
 	}
 
 	path = doc.FakeBasePath() + path

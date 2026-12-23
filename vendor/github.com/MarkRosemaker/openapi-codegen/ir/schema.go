@@ -306,6 +306,11 @@ func arrayGoType(s *openapi.Schema) (*GoType, error) {
 		return nil, fmt.Errorf("items: %w", err)
 	}
 
+	// items that are a slice or an array of their own, as a matrix's rows, are the element's type whole
+	if tp.IsSlice || tp.IsArrayOfSize > 0 {
+		tp = &GoType{Name: tp.String(), IsNilable: true}
+	}
+
 	if s.MinItems > 0 && s.MaxItems != nil && s.MinItems == *s.MaxItems {
 		tp.IsArrayOfSize = int(s.MinItems)
 	} else {
@@ -704,6 +709,8 @@ func fromObjectSchema(name string, s *openapi.Schema) (*Schema, error) {
 
 		fields = append(fields, field)
 	}
+
+	dropUnits(fields)
 
 	goNames := make([]*string, len(fields))
 	for i := range fields {

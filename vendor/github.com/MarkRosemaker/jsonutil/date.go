@@ -10,7 +10,8 @@ import (
 	"cloud.google.com/go/civil"
 )
 
-// DateMarshalIntUnix is a custom marshaler for civil.Date, marshaling them as integers representing unix time.
+// DateMarshalIntUnix is a custom marshaler for civil.Date, marshaling them as integers representing the unix time of
+// their midnight in UTC, and the zero date as 0.
 func DateMarshalIntUnix(enc *jsontext.Encoder, d civil.Date) error {
 	if d.IsZero() {
 		return enc.WriteToken(jsontext.Int(0))
@@ -21,7 +22,8 @@ func DateMarshalIntUnix(enc *jsontext.Encoder, d civil.Date) error {
 	))
 }
 
-// DateUnmarshalIntUnix is a custom unmarshaler for civil.Date, unmarshaling them from integers and assuming they represent unix time.
+// DateUnmarshalIntUnix is a custom unmarshaler for civil.Date, unmarshaling them from integers and assuming they
+// represent unix time, of which it takes the day in UTC. 0 is the zero date.
 func DateUnmarshalIntUnix(dec *jsontext.Decoder, d *civil.Date) error {
 	var seconds int64
 	if err := json.UnmarshalDecode(dec, &seconds); err != nil {
@@ -42,29 +44,13 @@ func DateUnmarshalIntUnix(dec *jsontext.Decoder, d *civil.Date) error {
 // marshaler after it, or to the default, which writes a string: for an API that writes some dates as unix time and
 // others as strings.
 func DateMarshalIntUnixFor(names ...string) func(*jsontext.Encoder, civil.Date) error {
-	set := nameSet(names)
-
-	return func(enc *jsontext.Encoder, d civil.Date) error {
-		if !set[memberName(enc.StackPointer())] {
-			return errors.ErrUnsupported
-		}
-
-		return DateMarshalIntUnix(enc, d)
-	}
+	return marshalFor(names, DateMarshalIntUnix)
 }
 
 // DateUnmarshalIntUnixFor returns an unmarshaler for civil.Date that reads, as [DateUnmarshalIntUnix] does, the dates
 // held by an object member of one of the names given, or by an array such a member holds; see [DateMarshalIntUnixFor].
 func DateUnmarshalIntUnixFor(names ...string) func(*jsontext.Decoder, *civil.Date) error {
-	set := nameSet(names)
-
-	return func(dec *jsontext.Decoder, d *civil.Date) error {
-		if !set[memberName(dec.StackPointer())] {
-			return errors.ErrUnsupported
-		}
-
-		return DateUnmarshalIntUnix(dec, d)
-	}
+	return unmarshalFor(names, DateUnmarshalIntUnix)
 }
 
 // DateMarshalBasic is a custom marshaler for civil.Date, marshaling them as strings in ISO 8601's basic form, without
@@ -129,29 +115,13 @@ func DateUnmarshalBasic(dec *jsontext.Decoder, d *civil.Date) error {
 // DateMarshalBasicFor returns a marshaler for civil.Date that writes, as [DateMarshalBasic] does, the dates held by an
 // object member of one of the names given, or by an array such a member holds; see [DateMarshalIntUnixFor].
 func DateMarshalBasicFor(names ...string) func(*jsontext.Encoder, civil.Date) error {
-	set := nameSet(names)
-
-	return func(enc *jsontext.Encoder, d civil.Date) error {
-		if !set[memberName(enc.StackPointer())] {
-			return errors.ErrUnsupported
-		}
-
-		return DateMarshalBasic(enc, d)
-	}
+	return marshalFor(names, DateMarshalBasic)
 }
 
 // DateUnmarshalBasicFor returns an unmarshaler for civil.Date that reads, as [DateUnmarshalBasic] does, the dates held
 // by an object member of one of the names given, or by an array such a member holds; see [DateMarshalIntUnixFor].
 func DateUnmarshalBasicFor(names ...string) func(*jsontext.Decoder, *civil.Date) error {
-	set := nameSet(names)
-
-	return func(dec *jsontext.Decoder, d *civil.Date) error {
-		if !set[memberName(dec.StackPointer())] {
-			return errors.ErrUnsupported
-		}
-
-		return DateUnmarshalBasic(dec, d)
-	}
+	return unmarshalFor(names, DateUnmarshalBasic)
 }
 
 // DateUnmarshalEmptyAsZero is a custom unmarshaler for civil.Date that reads an empty string as the zero date, as an

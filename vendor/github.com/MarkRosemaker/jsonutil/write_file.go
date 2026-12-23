@@ -2,28 +2,16 @@ package jsonutil
 
 import (
 	"encoding/json/v2"
-	"errors"
 	"os"
 )
 
-// WriteFile writes a json file by marshalling it.
+// WriteFile marshals data and writes it to the JSON file name, creating the file or replacing what it holds. If data
+// cannot be marshaled, the file stays as it was.
 func WriteFile[T any](name string, data T, opts ...json.Options) error {
-	f, err := os.Create(name)
+	b, err := json.Marshal(data, opts...)
 	if err != nil {
 		return err
 	}
 
-	if err := json.MarshalWrite(f, data, opts...); err != nil {
-		if closeErr := f.Close(); closeErr != nil {
-			return errors.Join(err, closeErr)
-		}
-
-		if rmErr := os.Remove(name); rmErr != nil {
-			return errors.Join(err, rmErr)
-		}
-
-		return err
-	}
-
-	return f.Close()
+	return os.WriteFile(name, b, 0o666)
 }

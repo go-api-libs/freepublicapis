@@ -13,7 +13,8 @@ type ByIndexer[K comparable, V any] interface {
 	ByIndex() iter.Seq2[K, V]
 }
 
-// ByIndex is a helper function for an ordered map to implement an iterator.
+// ByIndex is a helper function for an ordered map to implement an iterator. Entries without an index, which were
+// assigned to the map directly, come last, in any order. An entry deleted before its turn is left out.
 func ByIndex[M ~map[K]V, K comparable, V any](m M, getIndex func(V) int) iter.Seq2[K, V] {
 	// get the keys and sort them by index
 	keys := slices.AppendSeq(make([]K, 0, len(m)), maps.Keys(m))
@@ -28,37 +29,23 @@ func ByIndex[M ~map[K]V, K comparable, V any](m M, getIndex func(V) int) iter.Se
 
 	return func(yield func(K, V) bool) {
 		for _, k := range keys {
-			if !yield(k, m[k]) {
+			if v, ok := m[k]; ok && !yield(k, v) {
 				return
 			}
 		}
 	}
 }
 
-// ByIndex returns a sequence of key-value pairs sorted by index.
+// ByIndex returns a sequence of key-value pairs sorted by index. Entries assigned to the map directly come last, in
+// any order. An entry deleted before its turn is left out.
 func (om OrderedMap[K, V]) ByIndex() iter.Seq2[K, V] {
-	// get the keys and sort them by index
-	keys := slices.AppendSeq(make([]K, 0, len(om)), maps.Keys(om))
-	sort.Slice(keys, func(i, j int) bool {
-		return om[keys[i]].idx != 0 && // if i is not initialized, it should be at the end
-			(om[keys[j]].idx == 0 || // if j is not initialized, it should be at the end
-				om[keys[i]].idx < om[keys[j]].idx) // otherwise, sort by index
-	})
+	entries := ByIndex(om, getIndex[V])
 
 	return func(yield func(K, V) bool) {
-		for _, k := range keys {
-			if !yield(k, om[k].V) {
+		for k, v := range entries {
+			if !yield(k, v.V) {
 				return
 			}
 		}
 	}
-
-	// NOTE: The above is equivalent to the following:
-	// return func(yield func(K, V) bool) {
-	// 	for k, v := range ByIndex(om, getIndex) {
-	// 		if !yield(k, v.V) {
-	// 			return
-	// 		}
-	// 	}
-	// }
 }

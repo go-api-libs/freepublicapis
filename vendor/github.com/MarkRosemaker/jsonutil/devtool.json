@@ -1,5 +1,5 @@
 {
-	"description": "Provides custom JSON v2 marshaling and unmarshaling functions for specific data types, e.g. JSON encoding and decoding for types like time.Duration and url.URL.",
+	"description": "Lets Go programs read and write JSON in the form an API uses, such as dates as unix time, durations as seconds and URLs as strings. A set of functions for Go's encoding/json/v2, with no types of your own to write.",
 	"topics": [
 		"golang",
 		"json",
@@ -11,8 +11,9 @@
 		"unmarshaller",
 		"url"
 	],
-	"coverage": 89.9,
-	"devtoolVersion": "v0.0.0-20261223183130-bc9a0c816a11",
+	"coverage": 93.7,
+	"devtoolVersion": "v0.0.0-20261223193403-ebaa1d8b735e",
+	"reviewed": "2026-12-23T19:22:48Z",
 	"kind": "library",
 	"tools": {
 		"golangci-lint": "v2.16.0",

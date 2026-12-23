@@ -3,16 +3,17 @@ package jsonutil
 import (
 	"encoding/json/jsontext"
 	"encoding/json/v2"
-	"errors"
 	"time"
 )
 
 // DurationMarshalIntSeconds is a custom marshaler for time.Duration, marshaling them as integers representing seconds.
+// It drops any fraction of a second.
 func DurationMarshalIntSeconds(enc *jsontext.Encoder, d time.Duration) error {
 	return enc.WriteToken(jsontext.Int(int64(d / time.Second)))
 }
 
-// DurationUnmarshalIntSeconds is a custom unmarshaler for time.Duration, unmarshaling them from integers and assuming they represent seconds.
+// DurationUnmarshalIntSeconds is a custom unmarshaler for time.Duration, unmarshaling them from integers and assuming
+// they represent seconds.
 func DurationUnmarshalIntSeconds(dec *jsontext.Decoder, d *time.Duration) error {
 	var seconds int64
 	if err := json.UnmarshalDecode(dec, &seconds); err != nil {
@@ -25,7 +26,7 @@ func DurationUnmarshalIntSeconds(dec *jsontext.Decoder, d *time.Duration) error 
 }
 
 // DurationMarshalIntMilli is a custom marshaler for time.Duration, marshaling them as integers representing
-// milliseconds.
+// milliseconds. It drops any fraction of a millisecond.
 func DurationMarshalIntMilli(enc *jsontext.Encoder, d time.Duration) error {
 	return enc.WriteToken(jsontext.Int(d.Milliseconds()))
 }
@@ -47,30 +48,14 @@ func DurationUnmarshalIntMilli(dec *jsontext.Decoder, d *time.Duration) error {
 // durations held by an object member of one of the names given, or by an array such a member holds; see
 // [DateMarshalIntUnixFor].
 func DurationMarshalIntMilliFor(names ...string) func(*jsontext.Encoder, time.Duration) error {
-	set := nameSet(names)
-
-	return func(enc *jsontext.Encoder, d time.Duration) error {
-		if !set[memberName(enc.StackPointer())] {
-			return errors.ErrUnsupported
-		}
-
-		return DurationMarshalIntMilli(enc, d)
-	}
+	return marshalFor(names, DurationMarshalIntMilli)
 }
 
 // DurationUnmarshalIntMilliFor returns an unmarshaler for time.Duration that reads, as [DurationUnmarshalIntMilli]
 // does, the durations held by an object member of one of the names given, or by an array such a member holds; see
 // [DateMarshalIntUnixFor].
 func DurationUnmarshalIntMilliFor(names ...string) func(*jsontext.Decoder, *time.Duration) error {
-	set := nameSet(names)
-
-	return func(dec *jsontext.Decoder, d *time.Duration) error {
-		if !set[memberName(dec.StackPointer())] {
-			return errors.ErrUnsupported
-		}
-
-		return DurationUnmarshalIntMilli(dec, d)
-	}
+	return unmarshalFor(names, DurationUnmarshalIntMilli)
 }
 
 // DurationMarshalString encodes a time.Duration as a JSON string

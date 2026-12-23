@@ -160,7 +160,7 @@ func processQueryParams(doc *openapi.Document, pi *openapi.PathItem, op *openapi
 		)
 
 		if strings.Contains(value, ",") {
-			// Comma-separated → non-exploded array
+			// Comma-separated → non-exploded array; given more than once, as RANGE=a&RANGE=b → exploded array
 			items, err := commaListSchema(value)
 			if err != nil {
 				return nil, fmt.Errorf("param %q: %w", name, err)
@@ -170,7 +170,7 @@ func processQueryParams(doc *openapi.Document, pi *openapi.PathItem, op *openapi
 				Type:  openapi.TypeArray,
 				Items: items,
 			}
-			explodeFalse = true
+			explodeFalse = len(values) == 1
 		} else {
 			switch value {
 			case "true", "false":

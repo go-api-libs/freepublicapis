@@ -9,9 +9,9 @@ import (
 	"slices"
 )
 
-// HTTPHeaderMarshal is a custom marshaler for http.Header, marshaling values as a single strings.
-// It also marshals the keys in their canonical form.
-// Note that we omit keys that don't have a value.
+// HTTPHeaderMarshal is a custom marshaler for http.Header, marshaling the first value of each key as a string and
+// dropping any further ones, such as those of a second Set-Cookie. It writes the keys sorted, in their canonical form,
+// and omits those without a value.
 func HTTPHeaderMarshal(enc *jsontext.Encoder, m http.Header) error {
 	if m == nil {
 		return enc.WriteToken(jsontext.Null)

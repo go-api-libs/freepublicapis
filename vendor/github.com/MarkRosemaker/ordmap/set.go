@@ -1,11 +1,12 @@
 package ordmap
 
-// Set sets a value in the map, adding it at the end of the order.
+// Set sets a value in the map, adding it at the end of the order. A key the map already has moves to the end.
 func (om *OrderedMap[K, V]) Set(key K, v V) {
 	Set(om, key, Value[V]{V: v}, getIndex[V], setIndex[V])
 }
 
-// Set is a helper function to set a value in the map, adding it at the end of the order.
+// Set is a helper function to set a value in the map, adding it at the end of the order. A key the map already has
+// moves to the end. Each call looks at every entry to find the end.
 func Set[M ~map[K]V, K comparable, V any](
 	m *M, key K, v V,
 	getIndex func(V) int,

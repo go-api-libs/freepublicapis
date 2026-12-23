@@ -44,7 +44,7 @@ func matchInteractions(doc *ir.Document, interactions cassette.Interactions) err
 func interactionCall(doc *ir.Document, ia *cassette.Interaction) (ir.InteractionCall, error) {
 	u := &ia.Request.URL
 
-	op, pathVals := pickOperation(doc.Operations, ia.Request.Method, relativePath(u.Path, doc.BaseURL.Path))
+	op, pathVals := pickOperation(doc.Operations, ia.Request.Method, relativePath(u.Path, doc.BaseURL.Path), u.Query())
 	if op == nil {
 		return ir.InteractionCall{}, fmt.Errorf("interaction %s %s: no matching operation found", ia.Request.Method, u)
 	}
@@ -357,17 +357,24 @@ func findResponse(op *ir.Operation, statusCode int) *ir.Response {
 // so /tasks/{taskId}/score/up wins over /tasks/{taskId} for
 // /tasks/abc/score/up; among matches of the same kind, more literal segments
 // win, as with net/http's ServeMux, so /things/running beats /things/{thingID}
-// for /things/running. The path template breaks any remaining tie.
-func pickOperation(ops []ir.Operation, method, relPath string) (*ir.Operation, map[string]string) {
+// for /things/running. The path template breaks any remaining tie. An operation whose path key fixes a query, as
+// /query?function=OVERVIEW, matches only a request that carries it, and beats one that fixes less of it.
+func pickOperation(ops []ir.Operation, method, relPath string, query url.Values) (*ir.Operation, map[string]string) {
 	var (
 		bestOp      *ir.Operation
 		bestVals    map[string]string
 		bestExact   bool
 		bestLiteral int
+		bestFixed   int
 	)
 	for i := range ops {
 		op := &ops[i]
 		if op.Method != method {
+			continue
+		}
+
+		fixed, _ := url.ParseQuery(op.PathQuery)
+		if !carries(query, fixed) {
 			continue
 		}
 
@@ -381,6 +388,8 @@ func pickOperation(ops []ir.Operation, method, relPath string) (*ir.Operation, m
 		better := bestOp == nil
 		switch {
 		case better:
+		case len(fixed) != bestFixed:
+			better = len(fixed) > bestFixed
 		case exact != bestExact:
 			better = exact
 		case literal != bestLiteral:
@@ -390,11 +399,22 @@ func pickOperation(ops []ir.Operation, method, relPath string) (*ir.Operation, m
 		}
 
 		if better {
-			bestOp, bestVals, bestExact, bestLiteral = op, vals, exact, literal
+			bestOp, bestVals, bestExact, bestLiteral, bestFixed = op, vals, exact, literal, len(fixed)
 		}
 	}
 
 	return bestOp, bestVals
+}
+
+// carries reports whether query holds each parameter of fixed with its values.
+func carries(query, fixed url.Values) bool {
+	for name, values := range fixed {
+		if !slices.Equal(query[name], values) {
+			return false
+		}
+	}
+
+	return true
 }
 
 // literalSegments counts the segments of a path template with no parameter in

@@ -265,6 +265,12 @@ How the specification maps onto Go:
   `TimeMarshalStringUnix`, `TimeMarshalStringUnixMilli` and the like, by member
   name where other forms are about. A query parameter of either is sent and read
   as its integer is.
+- **Go names without the unit** — a field holding a time or a duration written
+  as a count of a unit, whose member name ends in that unit, is named without
+  it, since its Go type says it: `postedAtMs` is `PostedAt`, `timeoutSeconds`
+  `Timeout`. A name keeps its unit where `x-go-name` names it, where it says
+  another unit than the format, and where another field of the struct already
+  has the name without it.
 - **Durations in milliseconds** — an integer of format `duration-ms`, such as a
   snap's `dwellMs` of `10000`, is a `time.Duration`, written and read as
   milliseconds through jsonutil's `DurationMarshalIntMilli` and the like, by

@@ -14,12 +14,12 @@ func NewClient(tb testing.TB, svc {{.PackageName}}.Service, opts ...{{.PackageNa
 	tb.Helper()
 
 	mux := http.NewServeMux()
-	{{.PackageName}}.RegisterService(svc, mux, basePath)
+	{{.PackageName}}.RegisterService(svc, mux, {{ if .FakeBasePath }}basePath{{ else }}""{{ end }})
 
 	srv := httptest.NewServer(mux)
 	tb.Cleanup(srv.Close)
 
-	base, err := url.Parse(srv.URL + basePath)
+	base, err := url.Parse(srv.URL{{ if .FakeBasePath }} + basePath{{ end }})
 	if err != nil {
 		tb.Fatal(err)
 	}
@@ -55,6 +55,8 @@ func NewClient(tb testing.TB, svc {{.PackageName}}.Service, opts ...{{.PackageNa
 
 	return c
 }
+{{- with .FakeBasePath }}
 
 // basePath is the path of the API's base URL, under which the server answers.
-const basePath = {{ printf "%q" .FakeBasePath }}
+const basePath = {{ printf "%q" . }}
+{{- end }}

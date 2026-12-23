@@ -123,18 +123,17 @@ func decodeObjectSchema(dec *jsontext.Decoder) (*openapi.Schema, error) {
 	}
 
 	// If every key is a stringified non-negative integer the object is a
-	// numeric-keyed map (e.g. {"0":{...},"1":{...}}). Model it with
-	// additionalProperties so the key pattern is explicit and the schema stays
-	// compact regardless of how many entries are present.
-	allNumeric := true
+	// numeric-keyed map (e.g. {"0":{...},"1":{...}}), and if every key is a day
+	// or a time, a series keyed by it (e.g. Alpha Vantage's {"2026-12-22":{...}}).
+	// Model it with additionalProperties so the key pattern is explicit and the
+	// schema stays compact regardless of how many entries are present.
+	allNumeric, allTimes := true, true
 	for _, p := range pairs {
-		if !isNumericKey(p.key) {
-			allNumeric = false
-			break
-		}
+		allNumeric = allNumeric && isNumericKey(p.key)
+		allTimes = allTimes && isTimeKey(p.key)
 	}
 
-	if allNumeric {
+	if allNumeric || allTimes {
 		var valueSchema *openapi.Schema
 		for _, p := range pairs {
 			if valueSchema == nil {
@@ -167,6 +166,17 @@ func decodeObjectSchema(dec *jsontext.Decoder) (*openapi.Schema, error) {
 }
 
 // isNumericKey reports whether s consists entirely of ASCII digits.
+// timeKeyLayouts are the layouts of a key that names a day or a time of a series.
+var timeKeyLayouts = []string{time.DateOnly, time.DateTime, "2006-01-02 15:04"}
+
+// isTimeKey reports whether s is a day, as 2026-12-22, or a time, as 2026-12-22 19:55:00 or 2026-12-22 19:55.
+func isTimeKey(s string) bool {
+	return slices.ContainsFunc(timeKeyLayouts, func(layout string) bool {
+		_, err := time.Parse(layout, s)
+		return err == nil
+	})
+}
+
 func isNumericKey(s string) bool {
 	if len(s) == 0 {
 		return false

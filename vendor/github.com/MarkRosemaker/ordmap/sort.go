@@ -6,9 +6,10 @@ import (
 	"slices"
 )
 
-// Sort sorts the map by key using a custom comparison function and sets the indices accordingly.
-func (om OrderedMap[K, V]) Sort(less func(K, K) int) {
-	SortFunc(om, setIndex, less)
+// Sort sorts the map by key using a custom comparison function, such as [cmp.Compare], and sets the indices
+// accordingly.
+func (om OrderedMap[K, V]) Sort(compare func(K, K) int) {
+	SortFunc(om, setIndex, compare)
 }
 
 // Sort is a helper function to sort a map by key and set the indices accordingly.
@@ -16,9 +17,10 @@ func Sort[M ~map[K]V, K cmp.Ordered, V any](m M, setIndex func(V, int) V) {
 	doSort(m, setIndex, slices.Sort)
 }
 
-// SortFunc is a helper function to sort a map by key using a custom comparison function and set the indices accordingly.
-func SortFunc[M ~map[K]V, K comparable, V any](m M, setIndex func(V, int) V, less func(K, K) int) {
-	doSort(m, setIndex, func(keys []K) { slices.SortFunc(keys, less) })
+// SortFunc is a helper function to sort a map by key using a custom comparison function and set the indices
+// accordingly. Keys that compare as equal end up in any order.
+func SortFunc[M ~map[K]V, K comparable, V any](m M, setIndex func(V, int) V, compare func(K, K) int) {
+	doSort(m, setIndex, func(keys []K) { slices.SortFunc(keys, compare) })
 }
 
 func doSort[M ~map[K]V, K comparable, V any](m M, setIndex func(V, int) V, sortKeys func([]K)) {

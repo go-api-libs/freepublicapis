@@ -11,7 +11,7 @@ func URLMarshal(enc *jsontext.Encoder, u url.URL) error {
 	return enc.WriteToken(jsontext.String(u.String()))
 }
 
-// URLUnmarshal is a custom unmarshaler for URL values, unmarshaling them from strings.
+// URLUnmarshal is a custom unmarshaler for URL values, unmarshaling them from strings. Null is the empty URL.
 func URLUnmarshal(dec *jsontext.Decoder, u *url.URL) error {
 	tkn, err := dec.ReadToken()
 	if err != nil {
@@ -29,7 +29,9 @@ func URLUnmarshal(dec *jsontext.Decoder, u *url.URL) error {
 
 		return nil
 	case jsontext.KindNull:
-		return nil // no url given
+		*u = url.URL{}
+
+		return nil
 	default:
 		return fmt.Errorf("expected string, got %s", tkn)
 	}
