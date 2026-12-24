@@ -5,6 +5,7 @@ import (
 	"encoding/json/jsontext"
 	"encoding/json/v2"
 	"fmt"
+	"math"
 	"regexp"
 	"slices"
 	"strconv"
@@ -326,7 +327,7 @@ func (s *Schema) validateNumber() error {
 
 	if s.Type == TypeInteger {
 		for _, b := range bounds {
-			if b.value != nil && *b.value != float64(int(*b.value)) {
+			if b.value != nil && *b.value != math.Trunc(*b.value) {
 				return &errpath.ErrField{Field: b.field, Err: &errpath.ErrInvalid[float64]{
 					Value:   *b.value,
 					Message: "not an integer",
@@ -629,7 +630,7 @@ func enumKindMatchesType(v jsontext.Value, t DataType) bool {
 // isJSONInteger reports whether a JSON number value represents a whole number.
 func isJSONInteger(v jsontext.Value) bool {
 	f, err := strconv.ParseFloat(string(v), 64)
-	return err == nil && f == float64(int64(f))
+	return err == nil && f == math.Trunc(f)
 }
 
 // jsonDisplayValue converts a jsontext.Value to a typed Go value suitable for

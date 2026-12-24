@@ -73,6 +73,10 @@ func (l *loader) resolveSchemas(ss Schemas) error {
 
 func (l *loader) resolveSchemaList(ss SchemaList) error {
 	for i, s := range ss {
+		if s == nil {
+			return &errpath.ErrIndex{Index: i, Err: errNull}
+		}
+
 		if err := l.resolveSchema(s); err != nil {
 			return &errpath.ErrIndex{Index: i, Err: err}
 		}

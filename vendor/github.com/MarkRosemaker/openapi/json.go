@@ -3,9 +3,13 @@ package openapi
 import (
 	"encoding/json/jsontext"
 	"encoding/json/v2"
+	"errors"
 
 	"github.com/MarkRosemaker/jsonutil"
 )
+
+// errNull is for a null in a list of objects, which reads as a nil pointer.
+var errNull = errors.New("must not be null")
 
 var jsonOpts = json.JoinOptions([]json.Options{
 	// unevaluatedProperties is set to false in most objects according to the OpenAPI specification

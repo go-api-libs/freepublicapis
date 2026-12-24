@@ -163,15 +163,20 @@ func (op Operation) BodilessFailures() Responses {
 	return rs
 }
 
-// RefusedSuccess is the success response of op whose JSON the API's refusal may stand in place of, as the document's
-// x-refusal says, or nil.
+// RefusedSuccess is the success response of op the API's refusal may stand in place of, as the document's x-refusal
+// says, or nil: one of JSON decoded into a type, or one of another media type, beside which the refusal comes as JSON.
 func (doc Document) RefusedSuccess(op Operation) *Response {
 	if doc.Refusal == "" || op.EmptySuccess && !doc.Debug {
 		return nil
 	}
 
 	i := slices.IndexFunc(op.Responses, func(r Response) bool { return r.IsSuccess })
-	if i < 0 || op.Responses[i].Answer != nil || !op.Responses[i].IsJSON() || op.Responses[i].GoType == nil {
+	if i < 0 || op.Responses[i].Answer != nil || op.Responses[i].ContentType == "" {
+		return nil
+	}
+
+	// a refusal comes as JSON whatever the data comes as, and stands in place of JSON decoded into a type
+	if r := op.Responses[i]; r.IsJSON() && r.GoType == nil {
 		return nil
 	}
 

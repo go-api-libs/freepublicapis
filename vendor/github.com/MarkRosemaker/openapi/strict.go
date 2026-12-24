@@ -6,7 +6,7 @@ import (
 	"github.com/MarkRosemaker/errpath"
 )
 
-// ValidateStrict validates the document as Validate does, and then reports what the specifications allow but a
+// ValidateStrict validates and tidies the document as Validate does, and then reports what the specifications allow but a
 // document rarely means: a format the library does not know, which is often a typo, and a key of examples, headers,
 // links or callbacks outside the components that would not do as a component's key.
 func (d *Document) ValidateStrict() error {

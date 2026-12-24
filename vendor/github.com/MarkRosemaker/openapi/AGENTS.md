@@ -252,6 +252,6 @@ suggestion again is fine, and wanted, until the owner answers it.
 Open one when the work touches it.
 
 - [The openapi family](AGENTS/family.md)
-- [GitHub without the gh CLI](AGENTS/github.md)
+- [GitHub](AGENTS/github.md)
 - [JSON first, YAML only on request](AGENTS/json-first.md)
 - [Justify changes by the specification](AGENTS/specification.md)

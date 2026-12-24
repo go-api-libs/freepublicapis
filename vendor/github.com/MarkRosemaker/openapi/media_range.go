@@ -5,7 +5,7 @@ import (
 )
 
 // MediaRange represents a media type or media type range. It is the key type in the Content map.
-// See [RFC7231 Appendix D], and the value describes it. For requests that match multiple keys, only the most specific key is applicable. e.g. text/plain overrides text/*
+// See [RFC7231 Appendix D]. For requests that match multiple keys, only the most specific key is applicable. e.g. text/plain overrides text/*
 //
 // Some examples of possible media type definitions:
 //
@@ -20,7 +20,7 @@ import (
 //	application/vnd.github.v3.diff
 //	application/vnd.github.v3.patch
 //
-// [RFC7231]: https://datatracker.ietf.org/doc/html/rfc7231#appendix-D
+// [RFC7231 Appendix D]: https://datatracker.ietf.org/doc/html/rfc7231#appendix-D
 type MediaRange string
 
 // Media ranges the library refers to by name.

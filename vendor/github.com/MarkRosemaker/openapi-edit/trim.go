@@ -3,7 +3,9 @@ package edit
 import (
 	"bytes"
 	"encoding/json/jsontext"
+	"errors"
 	"fmt"
+	"io"
 	"slices"
 	"strings"
 
@@ -15,9 +17,9 @@ import (
 const DefaultMaxArrayExamples = 3
 
 // TrimExample returns v with every array it contains, at any depth, cut
-// down to at most maxItems elements. Object key order and every kept
-// value's own bytes are preserved exactly; only arrays are shortened. If
-// maxItems is 0, [DefaultMaxArrayExamples] is used.
+// down to at most maxItems elements. Object keys keep their order and numbers
+// their digits; only arrays are shortened. If maxItems is 0,
+// [DefaultMaxArrayExamples] is used.
 //
 // Elements are chosen to be representative rather than just the first few:
 // an array keeps one element per distinct shape it observes first — an
@@ -43,15 +45,22 @@ func trimJSON(v jsontext.Value, maxItems int) (jsontext.Value, error) {
 	buf := &bytes.Buffer{}
 	enc := jsontext.NewEncoder(buf)
 
-	if err := trimValue(jsontext.NewDecoder(bytes.NewReader(v)), enc, maxItems); err != nil {
+	dec := jsontext.NewDecoder(bytes.NewReader(v))
+	if err := trimValue(dec, enc, maxItems); err != nil {
+		return nil, err
+	}
+
+	if tok, err := dec.ReadToken(); err == nil {
+		return nil, fmt.Errorf("unexpected %s after the value", tok.Kind())
+	} else if !errors.Is(err, io.EOF) {
 		return nil, err
 	}
 
 	return jsontext.Value(bytes.TrimRight(buf.Bytes(), "\n")), nil
 }
 
-// TrimSchemaExamples applies [TrimExample] to every schema's own Example
-// reachable from doc, in place. If maxItems is 0, [DefaultMaxArrayExamples]
+// TrimSchemaExamples applies [TrimExample] to the Example and Examples of
+// every schema reachable from doc, in place. If maxItems is 0, [DefaultMaxArrayExamples]
 // is used.
 func TrimSchemaExamples(doc *openapi.Document, maxItems int) error {
 	var trimErr error

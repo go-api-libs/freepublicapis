@@ -330,7 +330,7 @@ func TestClient_Error(t *testing.T) {
 				t.Fatal(err)
 			}
 
-			c, err := NewClient(WithBaseURL(apitest.BodyServer(t, {{.GoConstant}}, {{printf "%q" .ContentType}}, body)))
+			c, err := NewClient(WithBaseURL(apitest.BodyServer(t, {{.GoConstant}}, {{ if .IsJSON }}{{printf "%q" .ContentType}}{{ else }}"application/json"{{ end }}, body)))
 			if err != nil {
 				t.Fatal(err)
 			}

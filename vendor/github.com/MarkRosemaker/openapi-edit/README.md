@@ -14,8 +14,9 @@
 change where touching one place obliges you to touch several others, and forgetting
 one leaves a document that no longer resolves.
 
-> **Status: early.** The scope below is settled and operations arrive one at a
-> time, as each earns its place. `RenameSchema`, `RedirectSchema` and `ExtractSchema` are the first.
+It is for Go programs that change a specification: by hand-written code, or as a step
+of a tool. The [scope](#scope) is settled, and operations arrive one at a time, as each
+earns its place.
 
 ## Introduction
 
@@ -116,7 +117,7 @@ if err := edit.RedirectSchema(doc, "GetPetOkResponse", "Pet", ""); err != nil {
 combination of content:
 
 1. It finds every `$ref` in the document whose value is
-   `"#/components/schemas/GetPetOkResponse"` (via the same [`walkSchemas`]
+   `"#/components/schemas/GetPetOkResponse"` (via the same `WalkSchemas`
    traversal `RenameSchema` uses) and rewrites each one to
    `"#/components/schemas/Pet"`, now resolving to `Pet`. A discriminator's
    `mapping` value naming `GetPetOkResponse`, by name or by reference, is
@@ -221,6 +222,22 @@ It repeats until each name that remains is referred to, since removing one can
 leave another without a reference. A component not among the names stays,
 referred to or not, since a specification may define one only to document it.
 
+### Trimming examples
+
+`TrimSchemaExamples` cuts every list in the examples of a document's schemas down to the
+number of elements you give, or to three for 0. It does not simply keep the first ones:
+elements that differ in their fields, or in what kind of value they are, come first, so an
+example still shows a field that only some elements have:
+
+```go
+// [{"a":1},{"a":2},{"a":3,"b":4}] becomes [{"a":1},{"a":3,"b":4}]
+if err := edit.TrimSchemaExamples(doc, 2); err != nil {
+    log.Fatal(err)
+}
+```
+
+`TrimExample` does the same to a single JSON value.
+
 ### Reaching every schema
 
 `WalkSchemas` calls a function once for every schema of a document, wherever it
@@ -242,19 +259,24 @@ node being changed.
 
 **In scope**
 
-- ✅ Renaming a component and rewriting every reference to it (`RenameSchema`,
+- ✅ Renaming a component schema and rewriting every reference to it (`RenameSchema`,
   `RenameSchemas`)
-- ✅ Repointing every reference to a duplicate component onto the one that
+- ✅ Repointing every reference to a duplicate schema onto the one that
   survives, and removing the duplicate (`RedirectSchema`, `RedirectSchemas`)
 - ✅ Moving inline definitions into `components`, replacing each with a reference (`ExtractSchema`), and
   referring to a component (`SchemaRef`)
-- ✅ Renaming every component by a rule, such as dropping a suffix (`RenameSchemasFunc`)
-- ✅ Counting the references to each component (`CountReferences`), and
+- ✅ Renaming every component schema by a rule, such as dropping a suffix (`RenameSchemasFunc`)
+- ✅ Counting the references to each schema (`CountReferences`), and
   describing them where they are used (`DescribeReferences`)
 - ✅ Removing the components an edit left without a reference
   (`RemoveUnreferenced`)
+- ✅ Shortening the examples of every schema (`TrimSchemaExamples`), or one of your own
+  (`TrimExample`)
 - ✅ Reaching every schema of a document, for a change of your own
   (`WalkSchemas`)
+
+The other kinds of components, such as responses and parameters, are on the
+[roadmap](docs/roadmap.md).
 
 **Out of scope**
 
@@ -288,6 +310,7 @@ node being changed.
 ## Additional Information
 
 - [**Go Reference**](https://pkg.go.dev/github.com/MarkRosemaker/openapi-edit): API documentation.
+- [**Roadmap**](docs/roadmap.md): what is planned and not yet done.
 
 ## Contributing
 

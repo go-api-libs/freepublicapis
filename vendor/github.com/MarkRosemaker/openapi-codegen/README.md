@@ -380,7 +380,9 @@ How the specification maps onto Go:
   that returns one as an error: a JSON success body that is an object of the
   refusal's members alone, at least one, comes back as an `*api.Error` holding
   it, as an error response's body does, so the package gives the type an
-  `Error` method. A recorded refusal's test expects it.
+  `Error` method. A refusal comes as JSON whatever the data comes as: in place
+  of a download, as Alpha Vantage's CSV calendars, a JSON body is a refusal
+  too. A recorded refusal's test expects it.
 - **JSON-LD in HTML** — a `text/html` response whose schema is marked
   `x-json-ld`, as openapi-enrich marks a page that carries JSON-LD, is decoded
   from that data: the client decodes each item its

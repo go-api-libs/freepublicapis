@@ -2,7 +2,6 @@ package openapi
 
 import (
 	"encoding/json/v2"
-	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -25,14 +24,15 @@ func (d *Document) WriteToFile(path string) error {
 		return fmt.Errorf("unsupported file extension: %s", ext)
 	}
 
-	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
-		return err
-	}
-
-	f, err := os.Create(path)
+	// before touching the file, which a document that cannot be written would otherwise empty
+	b, err := d.ToJSON()
 	if err != nil {
 		return err
 	}
 
-	return errors.Join(d.WriteJSON(f), f.Close())
+	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+		return err
+	}
+
+	return os.WriteFile(path, b, 0o666)
 }

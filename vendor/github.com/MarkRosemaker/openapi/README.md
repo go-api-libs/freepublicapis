@@ -9,66 +9,75 @@
 
 <h3 align="center">Transform and master your API specs with ease.</h3>
 
-Package openapi provides a suite of tools for working with OpenAPI specifications, making it easier to parse, format, manipulate, and generate code from these specs.
+`openapi` is a Go package that reads an [OpenAPI](https://www.openapis.org) specification, the file that describes an
+HTTP API, into Go types, checks it, and writes it back.
 
-Whether you're looking to clean up existing API documentation or integrate API design into your development pipeline, this package is built to streamline your workflow.
+It is for Go programs that work on specifications: to check one before it is published, to clean one up, or to change
+one in code. What it writes stays easy to compare with what it read: paths, schemas and properties keep their order, and
+a field it does not know is kept.
 
-**This package is currently being utilized to format OpenAPI specifications in the [go-api-libs](https://github.com/go-api-libs) project.**
+The [go-api-libs](https://github.com/go-api-libs) project uses it, with [the modules built on it](#the-openapi-family),
+to keep the specifications its Go libraries are generated from.
 
 ## Introduction
 
-The primary goals of this package are:
-
-- **Parsing** OpenAPI specifications into a structured format.
-- **Formatting** the parsed specifications, including sorting maps and merging duplicate content.
-- **Adding information programmatically** to the specifications.
-- **Marshalling** the modified specifications back into their original format.
-- **Utilizing** the parsed specification for code generation.
-
 This module is deliberately kept focused on representing and validating a
-specification. Transformations that not everyone needs — flattening, deduplicating,
+specification. Transformations that not everyone needs — merging, flattening, deduplicating,
 enriching, generating code — live in [separate modules](#the-openapi-family) so that
 users who only want to parse, validate, and prettify a spec don't pay for them.
 
+References to other files are not supported, and a document read from YAML is written as JSON.
+
 ## Features
 
-- **Comprehensive parsing** of OpenAPI specifications.
-- **Flexible formatting** options to improve readability and consistency.
-- **Ability to merge and deduplicate** content within specifications.
-- **Programmatic modification** of specifications before marshalling.
-- **Code generation capabilities** based on parsed specifications.
+- **Parsing** of OpenAPI 3.1 in JSON and YAML, and of 3.0 and 3.2 as far as they agree with it, with every reference within the document resolved to what it points to.
+- **Validation** that names the place of an error, as in `paths["/pets"].GET.responses["200"].description is required`. `ValidateStrict` also reports what is allowed but rarely meant, such as a misspelled format.
+- **Formatting** as indented JSON, in the order read or sorted by key.
+- **Changes in code:** the whole specification is plain Go structs and maps, and a map's `Set` adds at the end.
 
 ## Usage
+
+```sh
+go get github.com/MarkRosemaker/openapi
+```
+
+This checks a specification, lists its operations, and writes it sorted and indented:
 
 ```go
 package main
 
 import (
-    "fmt"
+	"fmt"
+	"log"
 
-    "github.com/MarkRosemaker/openapi"
+	"github.com/MarkRosemaker/openapi"
 )
 
 func main() {
-    doc, err := openapi.LoadFromFile("path/to/openapi.json") // or openapi.yaml
-    if err != nil {
-        fmt.Println("Error parsing spec:", err)
-        return
-    }
+	if err := tidy("openapi.yaml", "openapi.json"); err != nil {
+		log.Fatal(err)
+	}
+}
 
-    if err := doc.Validate(); err != nil {
-        fmt.Println("Error validating spec:", err)
-        return
-    }
+func tidy(from, to string) error {
+	doc, err := openapi.LoadFromFile(from) // .json, .yaml or .yml
+	if err != nil {
+		return fmt.Errorf("reading the specification: %w", err)
+	}
 
-    // sort keys of each component in alphabetical order
-    doc.Components.SortMaps()
+	if err := doc.Validate(); err != nil {
+		return fmt.Errorf("checking the specification: %w", err)
+	}
 
-	// write an improved version of your spec
-    if err := doc.WriteToFile("path/to/openapi.json"); err != nil {
-        fmt.Println("Error writing to file:", err)
-        return
-    }
+	for path, item := range doc.Paths.ByIndex() {
+		for method, op := range item.Operations {
+			fmt.Println(method, path, op.Summary)
+		}
+	}
+
+	doc.SortMaps() // the paths, the webhooks and the components, by key
+
+	return doc.WriteToFile(to)
 }
 ```
 

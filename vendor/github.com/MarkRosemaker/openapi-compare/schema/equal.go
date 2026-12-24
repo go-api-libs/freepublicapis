@@ -12,7 +12,8 @@ import (
 )
 
 // Equal reports whether a and b are fully identical, including
-// documentation fields (Title, Description, Default, Deprecated, Extensions).
+// documentation fields (Title, Description, Default, Deprecated). The order of
+// their properties does not count.
 //
 // Example and Examples are always ignored: per the OpenAPI/JSON Schema spec
 // they are documentation only and never affect what an instance validates against.
@@ -36,8 +37,9 @@ func Equal(a, b *openapi.Schema) bool {
 // instances would pass or fail against both schemas.
 //
 // It ignores documentation-only fields: Title, Description, Default, Deprecated,
-// Example and Examples. Extensions and the discriminator are still compared,
-// since both can carry meaning that a generic comparison can't rule out.
+// Example and Examples. Extensions, the discriminator, ReadOnly, WriteOnly and
+// XML are still compared: they say how a value is used or written, so schemas
+// that differ in them cannot stand in for each other.
 func SameShape(a, b *openapi.Schema) bool {
 	if a == b {
 		return true
@@ -90,6 +92,9 @@ func sameCore(
 		match(a.PropertyNames, b.PropertyNames) &&
 		ptrsEqual(a.MaxProperties, b.MaxProperties) &&
 		discriminatorsEqual(a.Discriminator, b.Discriminator) &&
+		a.ReadOnly == b.ReadOnly &&
+		a.WriteOnly == b.WriteOnly &&
+		xmlEqual(a.XML, b.XML) &&
 		a.ContentMediaType == b.ContentMediaType &&
 		a.ContentEncoding == b.ContentEncoding &&
 		bytes.Equal(a.Extensions, b.Extensions)
@@ -118,6 +123,19 @@ func discriminatorsEqual(a, b *openapi.Discriminator) bool {
 
 	return a.PropertyName == b.PropertyName &&
 		mappingsEqual(a.Mapping, b.Mapping) &&
+		bytes.Equal(a.Extensions, b.Extensions)
+}
+
+func xmlEqual(a, b *openapi.XML) bool {
+	if a == nil || b == nil {
+		return a == b
+	}
+
+	return a.Name == b.Name &&
+		a.Namespace == b.Namespace &&
+		a.Prefix == b.Prefix &&
+		a.Attribute == b.Attribute &&
+		a.Wrapped == b.Wrapped &&
 		bytes.Equal(a.Extensions, b.Extensions)
 }
 

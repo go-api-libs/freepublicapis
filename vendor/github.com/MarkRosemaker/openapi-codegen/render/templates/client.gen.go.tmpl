@@ -646,6 +646,21 @@ func (c *Client) {{.Name}}(ctx context.Context{{range .PathParams}}, {{.GoName}}
 			     still has to return, or the method falls out of the switch. */}}
 			return {{if $op.SuccessReturn}}nil, {{end}}nil
 			{{ end -}}
+		{{ if and .IsSuccess $.Refusal (not .IsJSON) -}}
+		case "application/json":
+			{{- /* a refusal comes as JSON, whatever the data comes as */}}
+			body, err := io.ReadAll(rsp.Body)
+			if err != nil {
+				return {{if $op.SuccessReturn}}nil, {{end}}api.WrapDecodingError(rsp, err)
+			}
+
+			// the API refuses the call with a success status, in place of the data
+			if refusal, ok := refused(body); ok {
+				return {{if $op.SuccessReturn}}nil, {{end}}api.NewErrCustom(rsp, refusal)
+			}
+
+			return {{if $op.SuccessReturn}}nil, {{end}}{{ if $.Debug }}c.failed(ia, api.NewErrUnknownContentType(rsp)){{ else }}api.NewErrUnknownContentType(rsp){{ end }}
+		{{ end -}}
 		default:
 			return {{if $op.SuccessReturn}}nil, {{end}}{{ if $.Debug }}c.failed(ia, api.NewErrUnknownContentType(rsp)){{ else }}api.NewErrUnknownContentType(rsp){{ end }}
 		}

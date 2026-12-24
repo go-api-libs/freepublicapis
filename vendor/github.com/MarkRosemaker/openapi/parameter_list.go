@@ -79,6 +79,10 @@ func (p ParameterList) InHeader() ParameterList {
 
 func (l *loader) resolveParameterList(p ParameterList) error {
 	for i, param := range p {
+		if param == nil {
+			return &errpath.ErrIndex{Index: i, Err: errNull}
+		}
+
 		if err := l.resolveParameterRef(param); err != nil {
 			return &errpath.ErrIndex{Index: i, Err: err}
 		}

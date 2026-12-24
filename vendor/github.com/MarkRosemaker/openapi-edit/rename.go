@@ -25,7 +25,7 @@ const schemaRefPrefix = "#/components/schemas/"
 // See https://spec.openapis.org/oas/v3.1.0#components-object
 var reComponentKey = regexp.MustCompile(`^[a-zA-Z0-9.\-_]+$`)
 
-// ErrSchemaNotFound is returned when the schema to rename is not in
+// ErrSchemaNotFound is returned when a schema an edit names is not in
 // components.schemas.
 type ErrSchemaNotFound struct{ Name string }
 

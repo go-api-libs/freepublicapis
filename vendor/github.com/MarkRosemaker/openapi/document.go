@@ -49,7 +49,9 @@ type Document struct {
 // See: https://spec.openapis.org/oas/v3.2.0.html#versions-and-deprecation
 var reOpenAPIVersion = regexp.MustCompile(`^3\.(0|1|2)\.\d+(-.+)?$`)
 
-// Validate checks the OpenAPI document for correctness.
+// Validate checks the OpenAPI document for correctness, stopping at the first error. It also tidies the document: it
+// trims descriptions, adds https to a URL without a scheme, and writes out the style and explode that a query
+// parameter of an array or object has by default.
 func (d *Document) Validate() error {
 	if d.OpenAPI == "" {
 		return &errpath.ErrField{Field: "openapi", Err: &errpath.ErrRequired{}}

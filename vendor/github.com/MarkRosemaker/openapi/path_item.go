@@ -124,6 +124,10 @@ func (p *PathItem) SetOperation(method string, op *Operation) {
 
 // Validate validates the path item.
 func (p *PathItem) Validate() error {
+	if err := p.Servers.Validate(); err != nil {
+		return &errpath.ErrField{Field: "servers", Err: err}
+	}
+
 	if err := p.Parameters.Validate(); err != nil {
 		return &errpath.ErrField{Field: "parameters", Err: err}
 	}

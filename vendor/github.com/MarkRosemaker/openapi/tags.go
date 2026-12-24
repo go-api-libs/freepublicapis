@@ -15,6 +15,10 @@ func (tags Tags) Validate() error {
 	names := map[string]error{}
 
 	for i, t := range tags {
+		if t == nil {
+			return &errpath.ErrIndex{Index: i, Err: errNull}
+		}
+
 		errNotUnique := &errpath.ErrIndex{
 			Index: i,
 			Err: &errpath.ErrField{
