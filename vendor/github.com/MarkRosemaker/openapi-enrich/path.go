@@ -260,16 +260,16 @@ func relativePath(reqURL *url.URL, serverURL string) string {
 		return reqURL.Path
 	}
 
-	rel := reqURL.Path
-	if base.Path != "" && base.Path != "/" {
-		rel = strings.TrimPrefix(rel, strings.TrimSuffix(base.Path, "/"))
-	}
+	rel, ok := strings.CutPrefix(reqURL.Path, strings.TrimSuffix(base.Path, "/"))
 
-	if rel == "" {
-		rel = "/"
+	switch {
+	case ok && rel == "":
+		return "/"
+	case ok && rel[0] == '/':
+		return rel
+	default:
+		return reqURL.Path // not under the base path, as /v10/users is not under /v1
 	}
-
-	return rel
 }
 
 // pathSegments splits a path string into its segments (no braces, no leading slash).

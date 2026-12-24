@@ -2,10 +2,8 @@ package enrich
 
 import (
 	"bytes"
-	"encoding/json/jsontext"
 	"encoding/xml"
 	"errors"
-	"fmt"
 	"io"
 	"strings"
 
@@ -143,7 +141,7 @@ func xmlString(value string) *openapi.Schema {
 
 	s := &openapi.Schema{Type: openapi.TypeString}
 	if value != "" && !cassette.IsMasked(value) {
-		s.Example = jsontext.Value(fmt.Appendf(nil, "%q", value))
+		s.Example = quote(value)
 	}
 
 	return s

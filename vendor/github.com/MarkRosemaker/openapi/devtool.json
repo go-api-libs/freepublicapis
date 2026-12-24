@@ -14,7 +14,7 @@
 		"yaml"
 	],
 	"coverage": 92.6,
-	"devtoolVersion": "v0.0.0-20261224105356-90e2b53ae678",
+	"devtoolVersion": "v0.0.0-20261224124355-a14b11c03d02",
 	"reviewed": "2026-12-24T10:21:08Z",
 	"kind": "library",
 	"tools": {

@@ -43,7 +43,7 @@ func decodeSchema(dec *jsontext.Decoder) (*openapi.Schema, error) {
 		// asterisks. Masking is shape-preserving, so the format survives without
 		// it.
 		if !cassette.IsMasked(v.String()) {
-			s.Example = jsontext.Value(fmt.Appendf(nil, "%q", v.String()))
+			s.Example = quote(v.String())
 		}
 
 		return s, nil
@@ -165,7 +165,6 @@ func decodeObjectSchema(dec *jsontext.Decoder) (*openapi.Schema, error) {
 	return s, nil
 }
 
-// isNumericKey reports whether s consists entirely of ASCII digits.
 // timeKeyLayouts are the layouts of a key that names a day or a time of a series.
 var timeKeyLayouts = []string{time.DateOnly, time.DateTime, "2006-01-02 15:04"}
 
@@ -177,6 +176,7 @@ func isTimeKey(s string) bool {
 	})
 }
 
+// isNumericKey reports whether s consists entirely of ASCII digits.
 func isNumericKey(s string) bool {
 	if len(s) == 0 {
 		return false
@@ -296,6 +296,13 @@ func mergeHomogeneous(elems []*openapi.Schema) (_ *openapi.Schema, ok bool) {
 	}
 
 	return item, true
+}
+
+// quote is s as a JSON string. What Go's %q writes is none for some characters, as the tags in the flag of England.
+func quote(s string) jsontext.Value {
+	v, _ := jsontext.AppendQuote(nil, s) // the error only says that s is not UTF-8, which it replaces
+
+	return v
 }
 
 // cloneSchema deep-copies s via a JSON round-trip.

@@ -271,7 +271,7 @@ func reconcileTypeMismatch(a, b *openapi.Schema, tp openapi.DataType, isParam bo
 
 		return false, nil
 	case tp == openapi.TypeString && (b.Type == openapi.TypeNumber || b.Type == openapi.TypeInteger) && isNumericString(a),
-		tp == openapi.TypeNumber && b.Type == openapi.TypeString && isNumericString(b):
+		(tp == openapi.TypeNumber || tp == openapi.TypeInteger) && b.Type == openapi.TypeString && isNumericString(b):
 		// an API that sends numbers as strings, such as "9.5", and now and then a number, such as 0.0
 		mergeStringOrNumber(a, b)
 		return true, nil
@@ -831,8 +831,10 @@ func isZeroDoubleExample(marshaledSchema string) bool {
 // one sample and as a plain value in another, by merging the plain value into
 // the array's item schema.
 func mergeArrayParamMismatch(a, b *openapi.Schema) error {
+	title, desc := a.Title, a.Description // of the parameter, not of its items
+
 	if a.Type == openapi.TypeArray {
-		if err := Schema(deref(a.Items), b, false); err != nil {
+		if err := mergeItem(a, b); err != nil {
 			return fmt.Errorf("item of param: %w", err)
 		}
 
@@ -848,7 +850,11 @@ func mergeArrayParamMismatch(a, b *openapi.Schema) error {
 		return nil
 	}
 
-	if err := Schema(a, deref(b.Items), false); err != nil {
+	if b.Items == nil {
+		if err := mergeItem(b, a); err != nil {
+			return fmt.Errorf("item of param: %w", err)
+		}
+	} else if err := Schema(a, deref(b.Items), false); err != nil {
 		return fmt.Errorf("item of param: %w", err)
 	}
 
@@ -859,7 +865,25 @@ func mergeArrayParamMismatch(a, b *openapi.Schema) error {
 		}
 	}
 
+	b.Title, b.Description = title, desc
 	a.Replace(b)
+
+	return nil
+}
+
+// mergeItem merges item into the items of list, which has none yet where it was only ever seen empty.
+func mergeItem(list, item *openapi.Schema) error {
+	if list.Items != nil {
+		return Schema(deref(list.Items), item, false)
+	}
+
+	list.Items = &openapi.Schema{}
+	list.Items.Replace(item)
+	list.Items.Title, list.Items.Description = "", ""
+
+	if seenEmpty(list) {
+		list.MaxItems = nil
+	}
 
 	return nil
 }
@@ -1399,6 +1423,10 @@ func mergeStringOrNumber(a, b *openapi.Schema) {
 
 	str.Title, str.Description = "", ""
 	num.Title, num.Description = "", ""
+
+	if num.Example.Kind() == jsontext.KindString {
+		num.Example = nil // it had none of its own, so improveExample gave it the string's
+	}
 
 	if num.Type == openapi.TypeInteger {
 		num.Type, num.Format = openapi.TypeNumber, openapi.FormatDouble
