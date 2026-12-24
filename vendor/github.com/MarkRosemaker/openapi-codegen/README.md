@@ -117,7 +117,9 @@ How the specification maps onto Go:
 
 - **Unions** — a `oneOf` or `anyOf` becomes a struct with one field per
   alternative, exactly one (`oneOf`) or at least one (`anyOf`) of them set after
-  decoding. A field is a pointer, nil until set, unless its zero value already
+  decoding. A field is named after its alternative's type, a list as
+  openapi-flatten names one: `Strings` for `[]string`, `IntsList` for
+  `[][]int`. A field is a pointer, nil until set, unless its zero value already
   says it is not set: nil for a slice or a map, `""` for a string. An alternative that is only `null` needs no field. Where a member tells
   the alternatives apart (the `discriminator`'s `propertyName`, or a member each
   alternative fixes to a string of its own, such as Notion's `type`), that member

@@ -253,7 +253,10 @@ func fieldVariants(variants openapi.SchemaList) ([]UnionVariant, []*openapi.Sche
 			return nil, nil, fmt.Errorf("variant %d: %w", i, err)
 		}
 
-		base := unionVariantFieldName(tp, i)
+		base, err := variantFieldName(v, tp, i)
+		if err != nil {
+			return nil, nil, fmt.Errorf("variant %d: %w", i, err)
+		}
 
 		fieldName := base
 		for n := 2; used[fieldName]; n++ {
