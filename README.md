@@ -109,6 +109,7 @@ func main() {
 - [**Go Reference**](https://pkg.go.dev/github.com/go-api-libs/freepublicapis): API documentation.
 - [**API documentation**](https://www.freepublicapis.com/api): The official API documentation.
 - [**OpenAPI Specification**](./api/openapi.json): The OpenAPI 3.1.0 specification.
+- [**freepublicapis.com**](https://freepublicapis.com/api): The catalog this library was started from.
 
 ## Contributing
 
