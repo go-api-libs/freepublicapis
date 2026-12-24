@@ -149,6 +149,12 @@ func (l *loader) collectPathItemRef(p *PathItemRef, ref ref) {
 
 func (l *loader) collectPathItem(p *PathItem, ref ref) {
 	l.pathItems[ref.String()] = p
+
+	l.collectParameterList(p.Parameters, append(ref, "parameters"))
+
+	for method, op := range p.Operations {
+		l.collectOperation(op, append(ref, strings.ToLower(method)))
+	}
 }
 
 func (l *loader) resolvePathItemRef(ref *PathItemRef) error {

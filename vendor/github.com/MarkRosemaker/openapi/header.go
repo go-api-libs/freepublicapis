@@ -106,6 +106,13 @@ func (l *loader) collectHeaderRef(h *HeaderRef, ref ref) {
 
 func (l *loader) collectHeader(h *Header, ref ref) {
 	l.headers[ref.String()] = h
+
+	if h.Schema != nil {
+		l.collectSchema(h.Schema, append(ref, "schema"))
+	}
+
+	l.collectExamples(h.Examples, append(ref, "examples"))
+	l.collectContent(h.Content, append(ref, "content"))
 }
 
 func (l *loader) resolveHeaderRef(h *HeaderRef) error {

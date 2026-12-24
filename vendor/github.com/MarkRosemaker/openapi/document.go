@@ -130,6 +130,8 @@ func (d *Document) SortMaps() {
 }
 
 func (l *loader) collectDocument(doc *Document, ref ref) {
+	l.collectPaths(doc.Paths, append(ref, "paths"))
+	l.collectWebhooks(doc.Webhooks, append(ref, "webhooks"))
 	l.collectComponents(doc.Components, append(ref, "components"))
 }
 

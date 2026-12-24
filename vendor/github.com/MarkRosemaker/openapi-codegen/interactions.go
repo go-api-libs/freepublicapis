@@ -12,6 +12,7 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode"
 
 	"github.com/MarkRosemaker/cassette"
 	"github.com/MarkRosemaker/openapi-codegen/ir"
@@ -34,7 +35,7 @@ func matchInteractions(doc *ir.Document, interactions cassette.Interactions) err
 			return err
 		}
 
-		call.Client = interactionClient(doc, optionalKeys(doc.Auth.Others, ia.Request))
+		call.Client = interactionClient(doc, recordedAt(doc, &ia.Request.URL), optionalKeys(doc.Auth.Others, ia.Request))
 		doc.InteractionCalls = append(doc.InteractionCalls, call)
 	}
 
@@ -45,7 +46,12 @@ func matchInteractions(doc *ir.Document, interactions cassette.Interactions) err
 func interactionCall(doc *ir.Document, ia *cassette.Interaction) (ir.InteractionCall, error) {
 	u := &ia.Request.URL
 
-	op, pathVals := pickOperation(doc.Operations, ia.Request.Method, u.Path, doc.BaseURL.Path, u.Query())
+	base := doc.BaseURL.Path
+	if server := recordedAt(doc, u); server != nil {
+		base = server.Path
+	}
+
+	op, pathVals := pickOperation(doc.Operations, ia.Request.Method, u.Path, base, u.Query())
 	if op == nil {
 		return ir.InteractionCall{}, fmt.Errorf("interaction %s %s: no matching operation found", ia.Request.Method, u)
 	}
@@ -965,18 +971,102 @@ func optionalKeys(others []ir.APIKey, req cassette.Request) []string {
 	return opts
 }
 
-// interactionClient is the variable of the client that sends the optional keys opts set, adding it to doc.
-func interactionClient(doc *ir.Document, opts []string) string {
-	if len(opts) == 0 {
+// recordedAt is the server besides the first that a call to u was made against, or nil: the one of
+// [ir.Document.OtherServers] with u's scheme and host whose path u is below, the longest such path. Any other call
+// is taken for one to the first server, whatever its host: a recording may be of a server standing in for it.
+func recordedAt(doc *ir.Document, u *url.URL) *ir.URLParts {
+	var at *ir.URLParts
+
+	for i := range doc.OtherServers {
+		s := &doc.OtherServers[i]
+		if s.Scheme != u.Scheme || s.Host != u.Host || !below(u.Path, s.Path) {
+			continue
+		}
+
+		if at == nil || len(s.Path) > len(at.Path) {
+			at = s
+		}
+	}
+
+	if at != nil && doc.BaseURL.Scheme == u.Scheme && doc.BaseURL.Host == u.Host &&
+		below(u.Path, doc.BaseURL.Path) && len(doc.BaseURL.Path) >= len(at.Path) {
+		return nil
+	}
+
+	return at
+}
+
+// below reports whether path is base or a path below it. One that only begins with the same letters, as
+// /v1beta/pets for /v1, is not.
+func below(path, base string) bool {
+	rel, ok := strings.CutPrefix(path, base)
+
+	return ok && (rel == "" || strings.HasPrefix(rel, "/"))
+}
+
+// interactionClient is the variable of the client that calls server, nil for the first, and sends the optional keys
+// opts set, adding it to doc.
+func interactionClient(doc *ir.Document, server *ir.URLParts, opts []string) string {
+	if server == nil && len(opts) == 0 {
 		return "c"
 	}
 
-	name := "with" + strings.TrimPrefix(strings.Join(opts, ""), "With")
-	name = strings.ToLower(name[:1]) + name[1:]
-
-	if !slices.ContainsFunc(doc.InteractionClients, func(c ir.InteractionClient) bool { return c.Name == name }) {
-		doc.InteractionClients = append(doc.InteractionClients, ir.InteractionClient{Name: name, Options: opts})
+	var name string
+	if server != nil {
+		name = "at" + pascal(server.Host)
 	}
 
-	return name
+	if len(opts) > 0 {
+		name += "With" + strings.TrimPrefix(strings.Join(opts, ""), "With")
+	}
+
+	name = strings.ToLower(name[:1]) + name[1:]
+
+	// two servers of one host differ by a number
+	for n, base := 2, name; ; n++ {
+		i := slices.IndexFunc(doc.InteractionClients, func(c ir.InteractionClient) bool { return c.Name == name })
+		if i < 0 {
+			doc.InteractionClients = append(doc.InteractionClients, ir.InteractionClient{Name: name, Server: server, Options: opts})
+
+			return name
+		}
+
+		if same(doc.InteractionClients[i].Server, server) {
+			return name
+		}
+
+		name = base + strconv.Itoa(n)
+	}
+}
+
+// same reports whether two servers of a client are one: both the first, or the same other.
+func same(a, b *ir.URLParts) bool {
+	if a == nil || b == nil {
+		return a == b
+	}
+
+	return *a == *b
+}
+
+// pascal is a host as part of a Go name: its letters and digits, each run begun with a capital, as OpenrouterAi for
+// openrouter.ai.
+func pascal(host string) string {
+	var b strings.Builder
+
+	upper := true
+
+	for _, r := range host {
+		switch {
+		case !unicode.IsLetter(r) && !unicode.IsDigit(r):
+			upper = true
+		case upper:
+			b.WriteRune(unicode.ToUpper(r))
+
+			upper = false
+		default:
+			b.WriteRune(r)
+		}
+	}
+
+	return b.String()
 }

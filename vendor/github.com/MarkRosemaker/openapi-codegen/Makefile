@@ -20,9 +20,10 @@ else
 remove = rm -rf $1
 endif
 
-# A tool built with an older Go than this module targets refuses to analyse it.
+# A tool built with an older Go than this module targets refuses to analyse it;
+# one that needs a newer Go gets it.
 TOOL_GO := $(shell go env GOVERSION)
-tools: export GOTOOLCHAIN := $(TOOL_GO)
+tools: export GOTOOLCHAIN := $(TOOL_GO)+auto
 
 # Where make tools installs, which is GOBIN when that is set. Put on the PATH
 # below so an older copy earlier on yours cannot be the one that runs.

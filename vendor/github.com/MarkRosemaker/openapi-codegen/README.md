@@ -228,6 +228,11 @@ How the specification maps onto Go:
   request to the operation whose fixed query it carries.
 - **Servers** — the client calls the document's first server, but for an operation
   that names one of its own, or whose path item does. `WithBaseURL` replaces them all.
+  A server the document lists after the first is another address the API is served at,
+  as a provider's that imitates it: a recording made against one is matched to the
+  operation at the same path below it, and the replay test makes that call through a
+  client of its own with that server as its base URL. A recording made against a server
+  the document does not list is taken for a call to the first.
 - **Path parameters** — a value is escaped whole, a slash included, as OpenAPI
   says a path parameter holds none, so `x/y` or `../admin` stays one segment of
   the path. A parameter that is a path of its own, as pkg.go.dev's

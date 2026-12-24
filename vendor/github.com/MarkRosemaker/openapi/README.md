@@ -5,7 +5,7 @@
 
 # openapi
 
-[![Go Reference](https://pkg.go.dev/badge/github.com/MarkRosemaker/openapi.svg)](https://pkg.go.dev/github.com/MarkRosemaker/openapi) ![Code Coverage](https://img.shields.io/badge/coverage-92%25-brightgreen) [![License](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](LICENSE)
+[![Go Reference](https://pkg.go.dev/badge/github.com/MarkRosemaker/openapi.svg)](https://pkg.go.dev/github.com/MarkRosemaker/openapi) ![Code Coverage](https://img.shields.io/badge/coverage-94%25-brightgreen) [![License](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](LICENSE)
 
 <h3 align="center">Transform and master your API specs with ease.</h3>
 
@@ -31,7 +31,7 @@ References to other files are not supported, and a document read from YAML is wr
 ## Features
 
 - **Parsing** of OpenAPI 3.1 in JSON and YAML, and of 3.0 and 3.2 as far as they agree with it, with every reference within the document resolved to what it points to.
-- **Validation** that names the place of an error, as in `paths["/pets"].GET.responses["200"].description is required`. `ValidateStrict` also reports what is allowed but rarely meant, such as a misspelled format.
+- **Validation** that names the place of an error, as in `paths["/pets"].GET.responses["200"].description is required`. `ValidateStrict` also reports what is allowed but rarely meant: a misspelled format, an empty `enum`, an example its own schema rejects, or a parameter without a description.
 - **Formatting** as indented JSON, in the order read or sorted by key.
 - **Changes in code:** the whole specification is plain Go structs and maps, and a map's `Set` adds at the end.
 

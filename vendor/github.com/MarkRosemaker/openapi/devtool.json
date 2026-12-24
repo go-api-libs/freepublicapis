@@ -13,8 +13,8 @@
 		"validation",
 		"yaml"
 	],
-	"coverage": 92.6,
-	"devtoolVersion": "v0.0.0-20261224162949-ee1a7815a734",
+	"coverage": 94.2,
+	"devtoolVersion": "v0.0.0-20261224221952-8eef931b102f",
 	"reviewed": "2026-12-24T10:21:08Z",
 	"kind": "library",
 	"tools": {

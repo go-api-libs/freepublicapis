@@ -659,11 +659,33 @@ func jsonDisplayValue(v jsontext.Value) any {
 
 func (l *loader) collectSchema(s *Schema, ref ref) {
 	l.schemas[ref.String()] = s // collect this schema
+
+	l.collectSchemaList(s.AllOf, append(ref, "allOf"))
+	l.collectSchemaList(s.OneOf, append(ref, "oneOf"))
+	l.collectSchemaList(s.AnyOf, append(ref, "anyOf"))
+	l.collectSchemaList(s.PrefixItems, append(ref, "prefixItems"))
+	l.collectSchemas(s.Properties, append(ref, "properties"))
+
+	if s.Not != nil {
+		l.collectSchema(s.Not, append(ref, "not"))
+	}
+
+	if s.Items != nil {
+		l.collectSchema(s.Items, append(ref, "items"))
+	}
+
+	if s.AdditionalProperties != nil && s.AdditionalProperties.Schema != nil {
+		l.collectSchema(s.AdditionalProperties.Schema, append(ref, "additionalProperties"))
+	}
+
+	if s.PropertyNames != nil {
+		l.collectSchema(s.PropertyNames, append(ref, "propertyNames"))
+	}
 }
 
 func (l *loader) resolveSchema(s *Schema) error {
 	if s.Ref != nil {
-		target, ok := l.schemas[s.Ref.Identifier]
+		target, ok := l.schemas[pointer(s.Ref.Identifier)]
 		if !ok {
 			return fmt.Errorf("couldn't resolve %q", s.Ref.Identifier)
 		}

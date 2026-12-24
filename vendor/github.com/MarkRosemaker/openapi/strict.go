@@ -133,6 +133,10 @@ func strictParameters(ps ParameterList) error {
 }
 
 func strictParameter(p *Parameter) error {
+	if p.Description == "" { // a response must have one; a parameter is as much the caller's to understand
+		return &errpath.ErrField{Field: "description", Err: &errpath.ErrRequired{}}
+	}
+
 	if p.Schema != nil {
 		if err := strictSchema(p.Schema); err != nil {
 			return &errpath.ErrField{Field: "schema", Err: err}
@@ -220,6 +224,17 @@ func strictEncoding(e *Encoding) error {
 
 // strictSchema checks a schema and the schemas within it, but not the one its $ref points to.
 func strictSchema(s *Schema) error {
+	if s.Enum != nil && len(s.Enum) == 0 {
+		return &errpath.ErrField{Field: "enum", Err: &errpath.ErrInvalid[string]{
+			Value:   "[]",
+			Message: "allows no value at all: JSON Schema says it SHOULD have at least one element",
+		}}
+	}
+
+	if err := s.strictExamples(); err != nil {
+		return err
+	}
+
 	if s.Format != "" {
 		if err := s.Format.Validate(); err != nil {
 			return &errpath.ErrField{Field: "format", Err: err}

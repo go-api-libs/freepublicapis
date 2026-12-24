@@ -69,6 +69,10 @@ func (l *loader) collectCallbackRef(c *CallbackRef, ref ref) {
 
 func (l *loader) collectCallback(c *Callback, ref ref) {
 	l.callbacks[ref.String()] = c
+
+	for expr, p := range c.ByIndex() {
+		l.collectPathItemRef(p, append(ref, string(expr)))
+	}
 }
 
 func (l *loader) resolveCallbackRef(c *CallbackRef) error {

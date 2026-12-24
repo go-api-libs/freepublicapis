@@ -31,10 +31,12 @@ cost you something.
   pull request if it fits, and on `docs/roadmap.md` if it is bigger than it.
   Not in a second branch.
 - While a branch is open, leave `master` alone. Do not go looking for what
-  has changed on it, and do not merge it in. Reconciling is its own
-  instruction, and you will be given it when it is wanted. Where the pull
-  request stops being mergeable, say so and stop — that is the instruction
-  arriving, and it is not yours to give yourself.
+  has changed on it, and do not merge it in to keep up with it.
+- Where the pull request stops being mergeable, resolve the conflicts at once,
+  without being asked: merge `master` into the branch, never rebase or
+  force-push, and keep both what it changed and the branch's work. Run
+  `make ready`, push, and say in the chat what conflicted and how it was
+  resolved.
 - Once the pull request has merged, `master` is yours to read again: see
   [The next step](#the-next-step).
 

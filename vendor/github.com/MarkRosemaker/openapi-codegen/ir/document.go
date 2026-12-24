@@ -62,6 +62,11 @@ func FromDocument(doc *openapi.Document, packageName, userAgent string, producti
 		return nil, fmt.Errorf("servers: %w", err)
 	}
 
+	otherServers, err := parseOtherServers(doc)
+	if err != nil {
+		return nil, fmt.Errorf("servers: %w", err)
+	}
+
 	if userAgent == "" && doc.Info != nil {
 		userAgent = doc.Info.Title
 	}
@@ -152,6 +157,7 @@ func FromDocument(doc *openapi.Document, packageName, userAgent string, producti
 		Production:     production,
 		PackageName:    packageName,
 		BaseURL:        baseURL,
+		OtherServers:   otherServers,
 		UserAgent:      userAgent,
 		UserAgentParam: userAgentParam,
 		Schemas:        schemas,
@@ -199,6 +205,26 @@ func parseBaseURL(doc *openapi.Document) (URLParts, error) {
 	}
 
 	return parseServer(doc.Servers[0].URL)
+}
+
+// parseOtherServers extracts scheme, host, and path from each server URL after the first.
+func parseOtherServers(doc *openapi.Document) ([]URLParts, error) {
+	if len(doc.Servers) < 2 {
+		return nil, nil
+	}
+
+	others := make([]URLParts, 0, len(doc.Servers)-1)
+
+	for _, s := range doc.Servers[1:] {
+		parts, err := parseServer(s.URL)
+		if err != nil {
+			return nil, err
+		}
+
+		others = append(others, parts)
+	}
+
+	return others, nil
 }
 
 func parseServer(raw string) (URLParts, error) {

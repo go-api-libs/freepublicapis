@@ -618,14 +618,16 @@ func TestClient_Interactions(t *testing.T) {
 	{{end}}
 
 	last := &apitest.LastBody{Next: apitest.Replay(t, "../../api/interactions.json")}
+	{{- if .InteractionCalls.On "c" }}
 
 	c, err := NewClient(WithHTTPClient(&http.Client{Transport: last}))
 	if err != nil {
 		t.Fatal(err)
 	}
+	{{- end }}
 	{{- range .InteractionClients }}
 
-	{{ .Name }}, err := NewClient(WithHTTPClient(&http.Client{Transport: last}){{ range .Options }}, {{ . }}("**************************************************"){{ end }})
+	{{ .Name }}, err := NewClient(WithHTTPClient(&http.Client{Transport: last}){{ with .Server }}, WithBaseURL(&url.URL{Scheme: {{ printf "%q" .Scheme }}, Host: {{ printf "%q" .Host }}, Path: {{ printf "%q" .Path }}}){{ end }}{{ range .Options }}, {{ . }}("**************************************************"){{ end }})
 	if err != nil {
 		t.Fatal(err)
 	}

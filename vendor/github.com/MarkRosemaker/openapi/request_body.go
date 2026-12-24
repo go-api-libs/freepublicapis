@@ -47,6 +47,8 @@ func (l *loader) collectRequestBodyRef(r *RequestBodyRef, ref ref) {
 
 func (l *loader) collectRequestBody(r *RequestBody, ref ref) {
 	l.requestBodies[ref.String()] = r
+
+	l.collectContent(r.Content, append(ref, "content"))
 }
 
 func (l *loader) resolveRequestBody(r *RequestBody) error {

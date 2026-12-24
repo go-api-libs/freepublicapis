@@ -180,6 +180,13 @@ func (l *loader) collectParameterRef(p *ParameterRef, ref ref) {
 
 func (l *loader) collectParameter(p *Parameter, ref ref) {
 	l.parameters[ref.String()] = p
+
+	if p.Schema != nil {
+		l.collectSchema(p.Schema, append(ref, "schema"))
+	}
+
+	l.collectExamples(p.Examples, append(ref, "examples"))
+	l.collectContent(p.Content, append(ref, "content"))
 }
 
 func (l *loader) resolveParameterRef(p *ParameterRef) error {

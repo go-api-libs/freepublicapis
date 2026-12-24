@@ -8,12 +8,17 @@ import (
 type ref []string
 
 func (r ref) String() string {
-	return strings.Join(r, "/")
+	tokens := make([]string, len(r))
+	for i, token := range r {
+		tokens[i] = escapeToken.Replace(token)
+	}
+
+	return strings.Join(tokens, "/")
 }
 
 // collectResolveRefs expands references in a document that was just unmarshaled.
 func (l *loader) collectResolveRefs(doc *Document) error {
-	// collect all the references
+	// collect everything a reference may point to
 	l.collectDocument(doc, []string{"#"})
 
 	// resolve all the references
@@ -29,7 +34,7 @@ func resolveRef[T any, O referencable[T]](
 	r *refOrValue[T, O], values map[string]*T, resolveValue func(*T) error,
 ) error {
 	if r.Ref != nil && r.Value == nil {
-		if val, ok := values[r.Ref.Identifier]; ok {
+		if val, ok := values[pointer(r.Ref.Identifier)]; ok {
 			r.Value = val
 			return nil
 		}

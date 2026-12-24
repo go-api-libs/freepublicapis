@@ -40,7 +40,7 @@ func MappingRef(value string) string {
 
 func (l *loader) resolveDiscriminator(d *Discriminator) error {
 	for key, value := range d.Mapping.ByIndex() {
-		if _, ok := l.schemas[MappingRef(value.Value)]; !ok {
+		if _, ok := l.schemas[pointer(MappingRef(value.Value))]; !ok {
 			return &errpath.ErrField{Field: "mapping", Err: &errpath.ErrKey{
 				Key: key, Err: fmt.Errorf("couldn't resolve %q", value.Value),
 			}}

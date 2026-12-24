@@ -55,6 +55,10 @@ func (l *loader) collectResponseRef(r *ResponseRef, ref ref) {
 
 func (l *loader) collectResponse(r *Response, ref ref) {
 	l.responses[ref.String()] = r
+
+	l.collectHeaders(r.Headers, append(ref, "headers"))
+	l.collectContent(r.Content, append(ref, "content"))
+	l.collectLinks(r.Links, append(ref, "links"))
 }
 
 func (l *loader) resolveResponseRef(r *ResponseRef) error {
