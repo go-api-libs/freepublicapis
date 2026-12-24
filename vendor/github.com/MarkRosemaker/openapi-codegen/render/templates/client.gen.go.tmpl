@@ -6,7 +6,7 @@ package {{.PackageName}}
 
 
 {{- if not .UserAgentEnv }}
-const defaultUserAgent = "{{.UserAgent}}"
+const defaultUserAgent = {{ printf "%q" .UserAgent }}
 {{- end }}
 {{- with .Auth.APIKey.Default }}
 
@@ -183,8 +183,8 @@ func WithRecording(c *Client) { c.debug, c.record = true, true }
 {{ end -}}
 
 {{ if .HasServerOverrides }}
-// serverURL returns the base URL for an operation whose path item names a
-// server of its own: that server, unless the caller overrode the client's base
+// serverURL returns the base URL for an operation that names a server of its
+// own, or whose path item does: that server, unless the caller overrode the client's base
 // URL, which has to win so the client can be pointed at a test server.
 func (c *Client) serverURL(server *url.URL) *url.URL {
 	if c.baseURL != defaultBaseURL {
@@ -402,9 +402,9 @@ func (c *Client) {{.Name}}(ctx context.Context{{range .PathParams}}, {{.GoName}}
 			{{ range $.GlobalParams -}}
 			"{{ .JSONName }}": []string{ {{- .FormatExpr -}} },
 			{{ end -}}
-			{{ range .HeaderParams -}}
+			{{ range .HeaderParams }}{{ if .Required -}}
 			"{{ .JSONName }}": []string{ {{- .FormatExpr -}} },
-			{{ end -}}
+			{{ end }}{{ end -}}
 			{{ range .FixedHeaders -}}
 			"{{ .JSONName }}": []string{ {{- .Value -}} },
 			{{ end -}}
@@ -420,6 +420,20 @@ func (c *Client) {{.Name}}(ctx context.Context{{range .PathParams}}, {{.GoName}}
 		ProtoMinor: 1,
 		URL:        u,
 	}).WithContext(ctx)
+{{- with .OptionalHeaders }}
+
+	{{ if not $op.ParamsInStruct.Required -}}
+	if params != nil {
+	{{- end }}
+	{{- range . }}
+	if {{ .NotZero }} {
+		req.Header[{{ printf "%q" .JSONName }}] = []string{ {{- .FormatExpr -}} }
+	}
+	{{ end }}
+	{{- if not $op.ParamsInStruct.Required -}}
+	}
+	{{- end }}
+{{- end }}
 {{- if eq .Auth "apiKey" }}{{ if eq $.Auth.APIKey.In "header" }}
 
 	if c.apiKey != "" {

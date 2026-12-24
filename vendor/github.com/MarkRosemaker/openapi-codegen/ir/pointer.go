@@ -173,3 +173,40 @@ func zeroUnencodableSeen(s *openapi.Schema, seen map[*openapi.Schema]bool) bool 
 
 	return false
 }
+
+// dropDecodedPointers takes the pointer off each field of a type no request sends that has one only so that its zero
+// value can be sent, see [zeroIsAValue]: such a type is only ever decoded, and decoding seldom needs to tell a member
+// left out from one of its zero value, which a pointer makes the caller check for nil at every use. A type a request
+// body or parameter holds, however deep, keeps them, as do the pointers a type needs for other reasons, such as to
+// hold itself.
+func dropDecodedPointers(schemas []Schema, ops []Operation) {
+	e := newEnums(schemas)
+
+	sent := map[string]bool{}
+
+	for _, op := range ops {
+		if op.RequestBody != nil {
+			e.reach(op.RequestBody.TypeName, sent)
+		}
+
+		for _, ps := range []Params{op.PathParams, op.QueryParams, op.HeaderParams, op.FixedParams} {
+			for _, p := range ps {
+				e.reach(p.Type, sent)
+			}
+		}
+	}
+
+	for i := range schemas {
+		if sent[schemas[i].Name] {
+			continue
+		}
+
+		for j := range schemas[i].Fields {
+			if f := &schemas[i].Fields[j]; f.zeroPointer {
+				f.Type, f.zeroPointer = strings.TrimPrefix(f.Type, "*"), false
+			}
+		}
+	}
+
+	pointRecursiveFields(schemas) // a pointer taken off may have kept a struct from holding itself
+}

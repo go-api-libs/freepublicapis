@@ -1,20 +1,21 @@
 package flatten
 
 import (
+	"slices"
 	"strings"
 
 	"github.com/MarkRosemaker/openapi"
 )
 
 // moveCommonPathPrefix detects when all paths in the document share a common
-// segment prefix (e.g. /v1) and moves that prefix into every server URL,
-// shortening the paths accordingly.
+// segment prefix (e.g. /v1) and moves that prefix into every server URL, those
+// of a path or an operation included, shortening the paths accordingly.
 //
-// The check is skipped when there are fewer than two paths, or when the
-// longest common prefix is the root ("/") — i.e. there is nothing meaningful
-// to move.
+// The check is skipped when there are fewer than two paths, when there is no
+// server to move it into, or when the longest common prefix is the root ("/")
+// — i.e. there is nothing meaningful to move.
 func moveCommonPathPrefix(d *openapi.Document) {
-	if len(d.Paths) < 2 {
+	if len(d.Paths) < 2 || len(d.Servers) == 0 {
 		return
 	}
 
@@ -33,6 +34,10 @@ func moveCommonPathPrefix(d *openapi.Document) {
 	for path, item := range d.Paths.ByIndex() {
 		stripped := strings.TrimPrefix(string(path), prefix)
 		if stripped == "" {
+			if _, ok := d.Paths[openapi.Path(prefix+"/")]; ok {
+				return // both would be the root
+			}
+
 			stripped = "/"
 		}
 
@@ -48,13 +53,26 @@ func moveCommonPathPrefix(d *openapi.Document) {
 	}
 
 	// Append the prefix to every server URL.
-	for i := range d.Servers {
-		d.Servers[i].URL = strings.TrimRight(d.Servers[i].URL, "/") + prefix
+	addToServers(d.Servers, prefix)
+
+	for _, item := range d.Paths {
+		addToServers(item.Servers, prefix)
+
+		for _, op := range item.Operations {
+			addToServers(op.Servers, prefix)
+		}
+	}
+}
+
+func addToServers(servers openapi.Servers, prefix string) {
+	for i := range servers {
+		servers[i].URL = strings.TrimRight(servers[i].URL, "/") + prefix
 	}
 }
 
 // commonPathPrefix returns the longest common path prefix shared by all paths,
-// measured in whole path segments (e.g. "/v1" for ["/v1/a", "/v1/b"]).
+// measured in whole path segments (e.g. "/v1" for ["/v1/a", "/v1/b"]), up to
+// the first with a parameter, which has a value only in a path.
 // Returns "" when only the root is common.
 func commonPathPrefix(paths openapi.Paths) string {
 	// Each path starts with "/", so splitting by "/" gives ["", seg1, seg2, ...].
@@ -74,6 +92,10 @@ func commonPathPrefix(paths openapi.Paths) string {
 		if len(common) <= 1 {
 			return "" // only the leading empty string is shared
 		}
+	}
+
+	if i := slices.IndexFunc(common, func(seg string) bool { return strings.Contains(seg, "{") }); i >= 0 {
+		common = common[:i]
 	}
 
 	if len(common) <= 1 {

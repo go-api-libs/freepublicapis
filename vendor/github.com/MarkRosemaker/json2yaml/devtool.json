@@ -1,7 +1,7 @@
 {
 	"description": "Converts JSON text to YAML in Go, keeping the order of the keys and the type of every value, for programs that write YAML for people to read and edit.",
 	"coverage": 100,
-	"devtoolVersion": "v0.0.0-20261224124355-a14b11c03d02",
+	"devtoolVersion": "v0.0.0-20261224162949-ee1a7815a734",
 	"reviewed": "2026-12-23T19:55:17Z",
 	"kind": "library",
 	"tools": {

@@ -47,7 +47,7 @@ func TestClient_Error(t *testing.T) {
 			}
 		})
 
-		{{ if not .Responses.HasDefault -}}
+		{{ if not (.Responses.Declares 418) -}}
 		t.Run("unknown status code", func(t *testing.T) {
 			srv := apitest.NewServer(t, http.StatusTeapot)
 

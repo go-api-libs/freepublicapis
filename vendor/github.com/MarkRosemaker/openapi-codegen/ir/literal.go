@@ -1,6 +1,7 @@
 package ir
 
 import (
+	"go/types"
 	"slices"
 	"strconv"
 	"strings"
@@ -9,8 +10,23 @@ import (
 // MinimalLiteral is a Go literal of goType that marshals: every union in it that a value
 // requires, itself included, has its first variant set, and every enum it requires its first member.
 func (doc Document) MinimalLiteral(goType string) string {
-	lit, _ := doc.minimalLiteral(goType, map[string]bool{})
+	lit, set := doc.minimalLiteral(goType, map[string]bool{})
+	if !set && doc.isScalar(goType) {
+		return "*new(" + goType + ")" // a composite literal cannot build it
+	}
+
 	return lit
+}
+
+// isScalar reports whether goType is any, a string, a number or a boolean, or declared from one.
+func (doc Document) isScalar(goType string) bool {
+	for _, s := range doc.Schemas {
+		if s.Name == goType {
+			return s.Kind == SchemaKindEnum || s.Kind == SchemaKindAlias && doc.isScalar(s.Type)
+		}
+	}
+
+	return goType == "any" || goType == "types.Email" || types.Universe.Lookup(goType) != nil
 }
 
 // minimalLiteral also reports whether the literal sets anything.

@@ -63,7 +63,7 @@ func inlineSchema(d *openapi.Document, s *openapi.Schema, name string, alwaysMov
 				}
 			case openapi.TypeBoolean: // do nothing, just []bool
 			case openapi.TypeNull: // do nothing, just []null
-			case openapi.TypeArray: // TODO: later
+			case openapi.TypeArray: // named after its list, once that is a component
 			case "": // no explicit type — items uses anyOf / oneOf / allOf (e.g. nullable union)
 			default:
 				return fmt.Errorf("unimplemented item type %q", items.Type)
@@ -255,8 +255,8 @@ func plural(name string) string {
 func inlineBranches(d *openapi.Document, ss openapi.SchemaList, prefix string) error {
 	for i, s := range ss {
 		name := fmt.Sprintf("%s%d", prefix, i)
-		if s.Title != "" {
-			name = goName(s.Title)
+		if title := goName(s.Title); title != "" {
+			name = title
 		}
 
 		if err := inlineSchema(d, s, name, false); err != nil {

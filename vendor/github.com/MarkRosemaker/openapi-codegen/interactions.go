@@ -45,7 +45,7 @@ func matchInteractions(doc *ir.Document, interactions cassette.Interactions) err
 func interactionCall(doc *ir.Document, ia *cassette.Interaction) (ir.InteractionCall, error) {
 	u := &ia.Request.URL
 
-	op, pathVals := pickOperation(doc.Operations, ia.Request.Method, relativePath(u.Path, doc.BaseURL.Path), u.Query())
+	op, pathVals := pickOperation(doc.Operations, ia.Request.Method, u.Path, doc.BaseURL.Path, u.Query())
 	if op == nil {
 		return ir.InteractionCall{}, fmt.Errorf("interaction %s %s: no matching operation found", ia.Request.Method, u)
 	}
@@ -107,14 +107,19 @@ func isRefusal(doc *ir.Document, resp *cassette.Response) bool {
 	return true
 }
 
-// relativePath is path without the base URL's path, which is where the operations' paths start.
+// relativePath is path without the base URL's path, which is where the operations' paths start. A path that only
+// begins with the same letters, as /v1beta/pets for /v1, stays as it is.
 func relativePath(path, base string) string {
-	rel := strings.TrimPrefix(path, base)
-	if !strings.HasPrefix(rel, "/") {
-		rel = "/" + rel
-	}
+	rel, ok := strings.CutPrefix(path, base)
 
-	return rel
+	switch {
+	case ok && rel == "":
+		return "/"
+	case ok && strings.HasPrefix(rel, "/"):
+		return rel
+	default:
+		return path
+	}
 }
 
 // queryArgs are the literals of the query parameters of op the query of u holds a value for.
@@ -380,13 +385,13 @@ func findResponse(op *ir.Operation, statusCode int) *ir.Response {
 }
 
 // pickOperation returns the operation whose method and path template best
-// match the URL. An exact segment-count match beats a trailing-wildcard one,
+// match the path, which starts with that of the operation's server, else with base. An exact segment-count match beats a trailing-wildcard one,
 // so /tasks/{taskId}/score/up wins over /tasks/{taskId} for
 // /tasks/abc/score/up; among matches of the same kind, more literal segments
 // win, as with net/http's ServeMux, so /things/running beats /things/{thingID}
 // for /things/running. The path template breaks any remaining tie. An operation whose path key fixes a query, as
 // /query?function=OVERVIEW, matches only a request that carries it, and beats one that fixes less of it.
-func pickOperation(ops []ir.Operation, method, relPath string, query url.Values) (*ir.Operation, map[string]string) {
+func pickOperation(ops []ir.Operation, method, path, base string, query url.Values) (*ir.Operation, map[string]string) {
 	var (
 		bestOp      *ir.Operation
 		bestVals    map[string]string
@@ -405,7 +410,12 @@ func pickOperation(ops []ir.Operation, method, relPath string, query url.Values)
 			continue
 		}
 
-		vals, ok, exact := matchPathTemplate(op.PathTemplate, relPath)
+		opBase := base
+		if op.BaseURL != nil {
+			opBase = op.BaseURL.Path
+		}
+
+		vals, ok, exact := matchPathTemplate(op.PathTemplate, relativePath(path, opBase))
 		if !ok {
 			continue
 		}
@@ -466,7 +476,7 @@ func literalSegments(template string) int {
 // value reports whether the match was segment-for-segment exact; callers should
 // prefer an exact match over a wildcard one.
 func matchPathTemplate(template, path string) (params map[string]string, matched, exact bool) {
-	// The client builds its URL with url.JoinPath, which drops a trailing slash, so neither side's counts.
+	// a trailing slash tells no two operations apart, so neither side's counts
 	tParts := strings.Split(strings.TrimSuffix(template, "/"), "/")
 	pParts := strings.Split(strings.TrimSuffix(path, "/"), "/")
 
@@ -521,7 +531,7 @@ func extractSegmentParam(tmpl, value string, out map[string]string) bool {
 	suffix := tmpl[end+1:]
 	name := tmpl[start+1 : end]
 
-	if !strings.HasPrefix(value, prefix) || !strings.HasSuffix(value, suffix) {
+	if len(value) < len(prefix)+len(suffix) || !strings.HasPrefix(value, prefix) || !strings.HasSuffix(value, suffix) {
 		return false
 	}
 
@@ -535,9 +545,6 @@ func extractSegmentParam(tmpl, value string, out map[string]string) bool {
 	return true
 }
 
-// goLiteralForType returns a Go literal expression for value given a path,
-// query, or header param, mirroring ir.Param.FormatExpr, which performs the
-// same conversion in the other direction when the client builds the request.
 // sliceLiteral is a Go literal of an array parameter holding values.
 func sliceLiteral(p ir.Param, values []string) string {
 	elems := make([]string, len(values))
@@ -548,6 +555,9 @@ func sliceLiteral(p ir.Param, values []string) string {
 	return p.Type + "{" + strings.Join(elems, ", ") + "}"
 }
 
+// goLiteralForType returns a Go literal expression for value given a path,
+// query, or header param, mirroring ir.Param.FormatExpr, which performs the
+// same conversion in the other direction when the client builds the request.
 func goLiteralForType(p ir.Param, value string) string {
 	// a generated type takes the literal of the type it was declared from
 	switch cmp.Or(p.BaseType, p.Type) {

@@ -34,22 +34,27 @@ invent one.
   parameters, and the schemas of response, component and encoding headers
 - **Generates readable PascalCase names** with automatic collision avoidance, and,
   if asked, marks each with where it came from (`x-flattened-from`)
-- **Hoists shared parameters** common to every operation on a path up to the path item
+- **Hoists shared parameters**, those every operation on a path refers to, up to the path item
 - **Normalizes a common path prefix** (such as `/v1`) into the server URLs
 - **Reports errors with the full JSON path** to the offending field
 
 ## Usage
 
+### The command
+
 ```bash
 go get -tool github.com/MarkRosemaker/openapi-flatten/cmd/openapi-flatten
+go tool openapi-flatten -spec api/openapi.json
 ```
 
-or
+It flattens the specification in place, `api/openapi.json` if you name none, and sorts its
+components by name.
+
+### The package
 
 ```bash
 go get github.com/MarkRosemaker/openapi-flatten
 ```
-
 
 ```go
 import (
@@ -71,7 +76,7 @@ if err := flatten.Document(doc, flatten.Config{}); err != nil {
 // doc now has no nested inline objects — only $ref pointers
 ```
 
-`Document` is the entire public API. It modifies the document in place.
+`Document` is the one function there is. It modifies the document in place.
 
 With `Config{MarkOrigin: true}`, each schema `Document` moves into
 `components/schemas` gets an `x-flattened-from` extension: a JSON pointer to the
@@ -208,8 +213,8 @@ has a `title`.
 
 Inline parameters are moved to `components/parameters` using the parameter's own `name` field.
 
-Once flattened, parameters that appear on *every* operation of a path are hoisted up
-to that path item's shared `parameters` list, and the per-operation copies removed.
+Component parameters that *every* operation of a path refers to are hoisted up
+to that path item's shared `parameters` list, and the per-operation references removed.
 
 ### Webhooks and callbacks
 
@@ -230,8 +235,9 @@ the header, as `SubscribeCreatedXPlan`; a component header's after itself, as
 
 If every path in the document begins with the same segment — a version prefix such
 as `/v1`, for example — that segment is stripped from the path keys and appended to
-each server URL instead. The effective URLs are unchanged; the paths just stop
-repeating themselves.
+each server URL instead, those of a single path or operation included. The effective URLs
+are unchanged; the paths just stop repeating themselves. A segment with a parameter, as
+`/{tenant}`, stays in the paths, and so does everything where the document names no server.
 
 ## Name generation
 
@@ -249,7 +255,7 @@ An `allOf` entry is named by its parent, the keyword and its position (`PetAllOf
 Errors include the full JSON path to the offending field, powered by [`errpath`](https://github.com/MarkRosemaker/errpath):
 
 ```
-paths["/pets"].post.responses["400"]["application/json"].schema: unimplemented schema ref type "null"
+paths["/pets"].GET.responses["400"].content["application/json"].schema: unimplemented schema type "foo"
 ```
 
 ## The openapi family

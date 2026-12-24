@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"encoding/json/jsontext"
 	"encoding/json/v2"
+	"errors"
 	"fmt"
 	"go/token"
 	"regexp"
@@ -77,6 +78,10 @@ func SchemaGoType(s *openapi.Schema) (*GoType, error) {
 	case openapi.TypeNumber:
 		return numberGoType(s.Format), nil
 	case openapi.TypeString:
+		if len(s.Enum) > 0 {
+			return enumBaseGoType(s.Type, s.Format)
+		}
+
 		return stringGoType(s.Format), nil
 	case openapi.TypeArray:
 		return arrayGoType(s)
@@ -327,7 +332,7 @@ func objectGoType(s *openapi.Schema) (*GoType, error) {
 			return nil, fmt.Errorf("additionalProperties: %w", err)
 		}
 
-		return &GoType{Name: "map[string]" + tp.Name, IsNilable: true}, nil
+		return &GoType{Name: "map[string]" + tp.String(), IsNilable: true}, nil
 	}
 
 	// Named objects with properties are moved to components by the flatten pass.
@@ -637,7 +642,12 @@ func getField(jsonName string, propRef *openapi.Schema, requiredSet map[string]b
 	v := deref(propRef)
 
 	required := requiredSet[jsonName] && !oneWay(propRef)
-	if !required && zeroIsAValue(propRef, goType) {
+	if !tagHolds(jsonName, required) {
+		return Field{}, errors.New("no json struct tag can hold this name")
+	}
+
+	zeroPointer := !required && !goType.IsPointer && zeroIsAValue(propRef, goType)
+	if zeroPointer {
 		goType.IsPointer = true
 	}
 
@@ -672,6 +682,7 @@ func getField(jsonName string, propRef *openapi.Schema, requiredSet map[string]b
 		IsUnixText:       isUnixText(goType.Name, v),
 		IsDateBasic:      isDateBasic(goType.Name, v),
 		Fixed:            fixedJSON(v),
+		zeroPointer:      zeroPointer,
 	}, nil
 }
 
@@ -835,7 +846,11 @@ func fromEnumSchema(name string, s *openapi.Schema) (*Schema, error) {
 func enumBaseGoType(t openapi.DataType, f openapi.Format) (*GoType, error) {
 	switch t {
 	case openapi.TypeString:
-		return stringGoType(f), nil
+		if tp := stringGoType(f); tp.Name == "types.Email" {
+			return tp, nil
+		}
+
+		return &GoType{Name: "string"}, nil // no constant can be a url.URL, a uuid.UUID or a time.Time
 	case openapi.TypeInteger:
 		return integerGoType(f), nil
 	case openapi.TypeNumber:
@@ -980,6 +995,12 @@ func buildJSONTag(jsonName string, required bool) string {
 	}
 
 	return fmt.Sprintf(`json:"%s,omitzero"`, jsonName)
+}
+
+// tagHolds reports whether a json tag can name the member jsonName: encoding/json/v2 has no way to write a comma, a
+// quote or a backslash in one, takes an empty name for none, and "-" alone for a field to leave out.
+func tagHolds(jsonName string, required bool) bool {
+	return jsonName != "" && (jsonName != "-" || !required) && !strings.ContainsAny(jsonName, ",\\'\"`")
 }
 
 // oneWay reports whether only one direction carries the property p: responses alone if it is readOnly, requests alone

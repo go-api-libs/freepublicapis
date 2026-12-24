@@ -5,23 +5,23 @@
 
 # openapi-codegen
 
-[![Go Reference](https://pkg.go.dev/badge/github.com/MarkRosemaker/openapi-codegen.svg)](https://pkg.go.dev/github.com/MarkRosemaker/openapi-codegen) ![Code Coverage](https://img.shields.io/badge/coverage-91%25-brightgreen) [![License](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](LICENSE)
+[![Go Reference](https://pkg.go.dev/badge/github.com/MarkRosemaker/openapi-codegen.svg)](https://pkg.go.dev/github.com/MarkRosemaker/openapi-codegen) ![Code Coverage](https://img.shields.io/badge/coverage-92%25-brightgreen) [![License](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](LICENSE)
 
 <h3 align="center">From API spec to Go code you'd have written yourself.</h3>
 
-<div align="center" id=badges>
-
-![Code Coverage](https://img.shields.io/badge/coverage-76.3%25-green)
-
-</div>
-
-
-
-
-
 `openapi-codegen` parses an [OpenAPI 3.x](https://spec.openapis.org/oas/v3.1.0)
 specification and generates idiomatic Go code — types, an HTTP client, an HTTP
-server scaffold, and tests.
+server scaffold, and tests. An operation `getPet` at `/pets/{petId}` is a method
+you call like any other:
+
+```go
+c, err := petstore.NewClient()
+if err != nil {
+    log.Fatal(err)
+}
+
+pet, err := c.GetPet(ctx, 7) // a *petstore.Pet
+```
 
 ## Introduction
 
@@ -98,9 +98,10 @@ rest of the family before generating anything:
 - **JavaScript client** — optional `api.js` alongside the Go output. A relative
   server URL, such as `/api`, makes it call the server that serves the page.
   A failed call answers `null` and fires a cancelable `<pkg>:api-error` event with
-  `{operationId, status, title, message}`, the message being the server's reason (a
+  `{operationId, method, status, title, message}`, the message being the server's reason (a
   problem's `detail`). Unless a listener cancels it, the page shows it, until dismissed, with
-  [webapp](https://github.com/MarkRosemaker/webapp)'s `Webapp.toast`, where it has that.
+  [webapp](https://github.com/MarkRosemaker/webapp)'s `Webapp.toast`, where it has that; a
+  failed write, a change not saved, matters, and shows in `Webapp.dialog` where the page has it.
   A call that gets no answer within 4 seconds fails as a timeout; an operation
   known to take longer says how long to wait with `x-timeout`, a Go duration
   such as `"30s"`.
@@ -192,7 +193,10 @@ How the specification maps onto Go:
   the specification makes the default, or rules out with a bound or an enum,
   needs no pointer. A string, a time, a date, a slice, a map or a union is never
   a pointer: its zero value leaves it out. A struct that would contain itself
-  refers to itself through a pointer.
+  refers to itself through a pointer. A type no request body or parameter
+  holds, however deep, is only ever decoded, so its fields drop the pointers
+  they would have only to send a zero value: a response's optional `false` or
+  `0` reads as the zero value, as leaving it out does, and needs no nil check.
 - **Omitting** — an optional field is tagged `omitzero`, so it is left out while
   it holds its zero value: nil for a pointer, a slice or a map, so an empty one
   is still sent. A required field is always sent, `""`, `0` and `false`
@@ -210,6 +214,8 @@ How the specification maps onto Go:
   unset union as null. `X` is a pointer only by the rule for fields above,
   where it is a tuple, which would refuse null, or where it is an object that
   requires a union, whose zero value would write that member as null.
+- **Header parameters** — a required one is always sent, an optional one only where
+  it is set.
 - **Fixed parameters** — a required parameter that can take only one value, its
   `const` or the only value of its `enum`, is sent by the client itself: in the
   path, the query or the headers, such as Notion's `Notion-Version`. The caller
@@ -220,6 +226,8 @@ How the specification maps onto Go:
   parameter. Alpha Vantage answers all of its functions at `/query` so; each
   gets a method of its own. The server registers the path once and routes a
   request to the operation whose fixed query it carries.
+- **Servers** — the client calls the document's first server, but for an operation
+  that names one of its own, or whose path item does. `WithBaseURL` replaces them all.
 - **Path parameters** — a value is escaped whole, a slash included, as OpenAPI
   says a path parameter holds none, so `x/y` or `../admin` stays one segment of
   the path. A parameter that is a path of its own, as pkg.go.dev's
@@ -434,6 +442,8 @@ How the specification maps onto Go:
   A parameter's `x-go-name` names it in Go, as its field, argument or variable,
   while requests keep its name: `q` with `"x-go-name": "QueryID"` is the field
   `QueryID`, still sent as `?q=`.
+  A member whose name holds a comma, a quote, a backtick or a backslash, or is empty,
+  fails generation, as no `json` struct tag can hold such a name.
 
 ## Usage
 
@@ -441,15 +451,10 @@ How the specification maps onto Go:
 go get -tool github.com/MarkRosemaker/openapi-codegen/cmd/openapi-codegen
 ```
 
-or
+Then have `go generate` run it, from any Go file at the module's root:
 
-```bash
-go get github.com/MarkRosemaker/openapi-codegen
-```
-
-
-```sh
-openapi-codegen -spec openapi.json -out ./gen -pkg mypkg -client
+```go
+//go:generate go tool openapi-codegen -spec openapi.json -out ./gen -pkg mypkg -client
 ```
 
 At least one of `-client`, `-server`, or `-js` is required. Types are generated
@@ -469,6 +474,10 @@ them, such as an enum, and client tests whenever a client is.
 | `-debug` | `false` | Generate the client in debug mode, see [Debug mode](#features) |
 
 It can also be used as a library:
+
+```bash
+go get github.com/MarkRosemaker/openapi-codegen
+```
 
 ```go
 import "github.com/MarkRosemaker/openapi-codegen"

@@ -5,7 +5,7 @@
 
 # openapi-compress
 
-[![Go Reference](https://pkg.go.dev/badge/github.com/MarkRosemaker/openapi-compress.svg)](https://pkg.go.dev/github.com/MarkRosemaker/openapi-compress) ![Code Coverage](https://img.shields.io/badge/coverage-86%25-green) [![License](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](LICENSE)
+[![Go Reference](https://pkg.go.dev/badge/github.com/MarkRosemaker/openapi-compress.svg)](https://pkg.go.dev/github.com/MarkRosemaker/openapi-compress) ![Code Coverage](https://img.shields.io/badge/coverage-87%25-green) [![License](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](LICENSE)
 
 <h3 align="center">One type, one name, one definition.</h3>
 
@@ -37,7 +37,7 @@ covering both.
 - **Deduplicates identical component schemas**, keeping one canonical definition
 - **Merges similar schemas** above a configurable similarity threshold
 - **Rewrites every `$ref`** throughout the document, including deep inside nested schemas
-- **Deduplicates parameters** in the same way
+- **Deduplicates parameters** that are written exactly the same, description included
 - **Shortens the names** of merged schemas, dropping generated noise like `OkJSONResponse`. Where the short
   name is another schema's, `Response`, `Request` or `Body` stays (`PetByPetIDResponse` beside `PetByPetID`), and
   where that is taken too, the name stays as it is rather than gaining a number
@@ -51,10 +51,16 @@ schemas are scored by a weighted Jaccard index over their property names:
 score = Σ weight(p) / |union of property names|
 ```
 
-where a property present in both with the same shape scores `1.0`, and one present
-in both with a different shape scores `0.5`. The threshold steps down gradually,
-running each level until no further merges are found, so the most confident merges
-always happen first.
+where a property present in both with the same shape scores `1.0`, and one that is an
+integer in one and a number in the other, but the same otherwise, scores `0.5`. The
+threshold steps down gradually, running each level until no further merges are found, so
+the most confident merges always happen first.
+
+The merged schema has the properties of both, requires only what both require, and holds
+a number where one had an integer. Two objects that differ in anything else, such as a
+property that is a string in one and a list in the other, `readOnly`, `allOf` or what
+other properties they allow, never merge, however much they share: the result would claim
+of one what is only true of the other.
 
 A bare scalar is never merged: a string, number, integer or boolean with nothing
 but a type and documentation, such as a component `idRequest` that is only
@@ -91,16 +97,11 @@ moves beside the `$ref`s that pointed at it, and the schema kept has none.
 
 ## Usage
 
-```bash
-go get -tool github.com/MarkRosemaker/openapi-compress/cmd/openapi-compress
-```
-
-or
+### The package
 
 ```bash
 go get github.com/MarkRosemaker/openapi-compress
 ```
-
 
 ```go
 import (
@@ -133,6 +134,7 @@ err := compress.Document(doc, compress.Config{
 | `MinSimilarity` | `1.0` | Lowest similarity at which two schemas may merge. `1.0` means equivalent shapes only. |
 | `SimilarityStep` | `0.05` | How far the threshold drops between rounds. |
 | `SkipNameShortening` | `false` | Keep the original names instead of shortening merged ones. |
+| `TrimExamples` | `0` | Keep at most this many elements of each array in an example. `0` leaves examples as they are. |
 
 Renaming a schema on its own — without compressing anything — is
 [`openapi-edit`](https://github.com/MarkRosemaker/openapi-edit)'s job, and this
@@ -142,10 +144,11 @@ module uses it internally to shorten the names of merged schemas:
 err := edit.RenameSchema(doc, "OldName", "NewName")
 ```
 
-### Command line
+### The command
 
-```sh
-openapi-compress -spec api/openapi.json -minsim 0.8
+```bash
+go get -tool github.com/MarkRosemaker/openapi-compress/cmd/openapi-compress
+go tool openapi-compress -spec api/openapi.json -minsim 0.8
 ```
 
 | Flag | Default | Purpose |
@@ -153,6 +156,7 @@ openapi-compress -spec api/openapi.json -minsim 0.8
 | `-spec` | `api/openapi.json` | Path to the specification, rewritten in place |
 | `-minsim` | `1` | Minimum similarity for a merge |
 | `-simstep` | `0.05` | Threshold reduction between rounds |
+| `-trim-examples` | `0` | Most elements to keep of each array in an example, `0` for all |
 
 If the specification was valid on the way in, the result is validated before it is
 written back.
@@ -178,6 +182,7 @@ collapses them again. Run flatten first.
 ## Additional Information
 
 - [**Go Reference**](https://pkg.go.dev/github.com/MarkRosemaker/openapi-compress): API documentation.
+- [**Roadmap**](docs/roadmap.md): what is planned and not yet done.
 
 ## Contributing
 

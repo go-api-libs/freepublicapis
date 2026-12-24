@@ -37,8 +37,8 @@ func isGoName(name string) bool {
 
 func mediaType(d *openapi.Document, mt *openapi.MediaType, mtName, noun string, alwaysMove bool) error {
 	if mt.Schema != nil {
-		if title := mt.Schema.Title; title != "" {
-			mtName = goName(title)
+		if title := goName(mt.Schema.Title); title != "" {
+			mtName = title
 		} else if n := nounName(d, noun, mt.Schema); noun != "" && n != "" {
 			mtName = n
 		}

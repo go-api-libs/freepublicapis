@@ -91,6 +91,7 @@ func FromDocument(doc *openapi.Document, packageName, userAgent string, producti
 
 	markXMLTags(doc, schemas)
 	readFormFiles(operations, schemas)
+	dropDecodedPointers(schemas, operations)
 
 	answers, err := collectAnswers(operations, schemas)
 	if err != nil {
@@ -217,20 +218,25 @@ func parseServer(raw string) (URLParts, error) {
 func fromPaths(paths openapi.Paths, docSecurity openapi.SecurityRequirements, defaultAuth AuthScheme, schemes map[openapi.SecuritySchemeName]AuthScheme, globalParams paramMap) ([]Operation, error) {
 	var ops []Operation
 	for path, item := range paths.ByIndex() {
-		// A path item may name its own server: SEC serves one path from
-		// www.sec.gov and the rest from data.sec.gov. Without this the client
-		// sends every request to the document's server.
-		var override *URLParts
-		if len(item.Servers) > 0 {
-			parts, err := parseServer(item.Servers[0].URL)
-			if err != nil {
-				return nil, fmt.Errorf("%s: %w", path, err)
+		for method, op := range item.Operations {
+			// A path item or an operation may name its own server: SEC serves one
+			// path from www.sec.gov and the rest from data.sec.gov. Without this
+			// the client sends every request to the document's server.
+			servers := op.Servers
+			if len(servers) == 0 {
+				servers = item.Servers
 			}
 
-			override = &parts
-		}
+			var override *URLParts
+			if len(servers) > 0 {
+				parts, err := parseServer(servers[0].URL)
+				if err != nil {
+					return nil, fmt.Errorf("%s %s: %w", method, path, err)
+				}
 
-		for method, op := range item.Operations {
+				override = &parts
+			}
+
 			irOp, err := FromOperation(path, item.Parameters, method, op, globalParams)
 			if err != nil {
 				return nil, fmt.Errorf("%s %s: %w", method, path, err)

@@ -14,7 +14,10 @@ import (
 //	score = Σ weight(p) / |union of property names|
 //
 // where weight is 1.0 for properties with the same name and same shape,
-// and 0.5 for properties with the same name but a different shape.
+// and 0.5 for an integer in one that is a number in the other. A property that
+// differs in any other way makes the score 0.0, and so does anything besides
+// the properties and which of them are required, such as readOnly or allOf:
+// merging would keep a's and lose b's.
 // All other schema types return 0.0 (they are either the same shape or incompatible).
 func schemasSimilarity(a, b *openapi.Schema) float64 {
 	if a == b {
@@ -33,7 +36,7 @@ func schemasSimilarity(a, b *openapi.Schema) float64 {
 		return 0.0
 	}
 
-	if a.Type != openapi.TypeObject {
+	if a.Type != openapi.TypeObject || !sameBesidesProperties(a, b) {
 		return 0.0
 	}
 
@@ -64,6 +67,15 @@ func schemasSimilarity(a, b *openapi.Schema) float64 {
 	return score / float64(len(union))
 }
 
+// sameBesidesProperties reports whether a and b have the same shape but for their properties and which are required.
+func sameBesidesProperties(a, b *openapi.Schema) bool {
+	restA, restB := *a, *b
+	restA.Properties, restA.Required = nil, nil
+	restB.Properties, restB.Required = nil, nil
+
+	return schema.SameShape(&restA, &restB)
+}
+
 // mergeSchemas merges schema b into schema a (modifying a in-place).
 // After the call a is a superset of both: it has the union of properties
 // (with properties that only exist in b added as optional) and the intersection
@@ -71,7 +83,7 @@ func schemasSimilarity(a, b *openapi.Schema) float64 {
 // choosing the more general type (e.g. number over integer).
 func mergeSchemas(a, b *openapi.Schema) {
 	// Merge properties.
-	for name, refB := range b.Properties {
+	for name, refB := range b.Properties.ByIndex() {
 		if refA, ok := a.Properties[name]; ok {
 			if !schema.SameShape(refA, refB) {
 				a.Properties[name] = reconcileProperty(refA, refB)
@@ -89,8 +101,8 @@ func mergeSchemas(a, b *openapi.Schema) {
 	intersectRequired(a, b)
 }
 
-// intersectRequired keeps a requiring only the fields b requires too. Two schemas of the same shape may still differ
-// in this, as the shape leaves out what is required.
+// intersectRequired keeps a requiring only the fields b requires too. Two schemas with a similarity of 1 may still
+// differ in this, as the score leaves out what is required.
 func intersectRequired(a, b *openapi.Schema) {
 	bRequired := make(map[string]bool, len(b.Required))
 	for _, r := range b.Required {
@@ -161,9 +173,17 @@ func reconcilable(a, b *openapi.Schema) bool {
 	}
 
 	ta, tb := a.Type, b.Type
+	if (ta != openapi.TypeInteger || tb != openapi.TypeNumber) &&
+		(ta != openapi.TypeNumber || tb != openapi.TypeInteger) {
+		return false
+	}
 
-	return (ta == openapi.TypeInteger && tb == openapi.TypeNumber) ||
-		(ta == openapi.TypeNumber && tb == openapi.TypeInteger)
+	// a's bounds or enum would hold for b's values too
+	restA, restB := *a, *b
+	restA.Type, restA.Format = "", ""
+	restB.Type, restB.Format = "", ""
+
+	return schema.SameShape(&restA, &restB)
 }
 
 // propertyNameUnion returns the union of property names from two property maps.

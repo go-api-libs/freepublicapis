@@ -1020,6 +1020,15 @@ func statusRange(code openapi.StatusCode) (int, bool) {
 	return int(code[0]-'0') * 100, true
 }
 
+// Declares reports whether one of the responses is for the status code, alone or in a range, or the default.
+func (rs Responses) Declares(code int) bool {
+	return slices.ContainsFunc(rs, func(r Response) bool {
+		lo, ok := statusRange(openapi.StatusCode(r.StatusCode))
+
+		return r.StatusCode == "default" || r.StatusCode == strconv.Itoa(code) || ok && lo == code/100*100
+	})
+}
+
 // Condition is the Go condition the status code of a response of r's code meets, as rsp.StatusCode == http.StatusOK
 // or, for a range, rsp.StatusCode >= 200 && rsp.StatusCode < 300. It is empty for the default.
 func (r Response) Condition() string {
@@ -1051,12 +1060,21 @@ func statusCodeToConst(code openapi.StatusCode) string {
 		return string(code)
 	}
 
-	text := http.StatusText(n)
-	if text == "" {
-		return string(code)
+	switch text := http.StatusText(n); n {
+	case http.StatusNonAuthoritativeInfo:
+		return "http.StatusNonAuthoritativeInfo"
+	case http.StatusMultiStatus:
+		return "http.StatusMultiStatus"
+	case http.StatusTeapot:
+		return "http.StatusTeapot"
+	default:
+		if text == "" {
+			return string(code)
+		}
+
+		// "No Content" → "NoContent" → "http.StatusNoContent"
+		return "http.Status" + strings.ReplaceAll(text, " ", "")
 	}
-	// "No Content" → "NoContent" → "http.StatusNoContent"
-	return "http.Status" + strings.ReplaceAll(text, " ", "")
 }
 
 // fixedValue is the Go string literal of the one value s allows: its const, else the only value of its enum. It is
