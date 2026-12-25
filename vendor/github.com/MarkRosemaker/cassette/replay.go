@@ -267,7 +267,12 @@ func (m *matcher) match(req *http.Request, rec Request) error {
 		return fmt.Errorf("got URL %s, want %s", &got.URL, &want)
 	}
 
-	if !bodiesAlike(got.Body, rec.Body) {
+	body := got.Body
+	if isForm(got.Headers.Get("Content-Type")) {
+		body = Body(maskedParamsAlike(string(body), string(rec.Body)))
+	}
+
+	if !bodiesAlike(body, rec.Body) {
 		return fmt.Errorf("got body %s, want %s", got.Body, rec.Body)
 	}
 
@@ -354,12 +359,26 @@ func withoutBoundary(contentType string) string {
 // maskedAlike is got with the value of each query parameter want also has, at the same place once sorted, and each
 // segment of its path, taken from want where either value is masked: a key that a recording masks, or that a
 // recording names in its place, as TOKEN, and that a test sends masked, matches whatever stands for it on the other
-// side, and so does a session masked in a path.
+// side, and so do a session masked in a path and a password before the host.
 func maskedAlike(got, want url.URL) url.URL {
 	got = maskedPathAlike(got, want)
+	got.RawQuery = maskedParamsAlike(got.RawQuery, want.RawQuery)
 
-	gotParams, wantParams := strings.Split(got.RawQuery, "&"), strings.Split(want.RawQuery, "&")
-	if got.RawQuery == "" || len(gotParams) != len(wantParams) {
+	gotPassword, _ := got.User.Password()
+	wantPassword, _ := want.User.Password()
+
+	if got.User.Username() == want.User.Username() && (IsMasked(gotPassword) || IsMasked(wantPassword)) {
+		got.User = want.User
+	}
+
+	return got
+}
+
+// maskedParamsAlike is got, a URL's query or a form, with the value of each parameter want has at the same place taken
+// from want where either value is masked.
+func maskedParamsAlike(got, want string) string {
+	gotParams, wantParams := strings.Split(got, "&"), strings.Split(want, "&")
+	if got == "" || len(gotParams) != len(wantParams) {
 		return got
 	}
 
@@ -372,9 +391,7 @@ func maskedAlike(got, want url.URL) url.URL {
 		}
 	}
 
-	got.RawQuery = strings.Join(gotParams, "&")
-
-	return got
+	return strings.Join(gotParams, "&")
 }
 
 // bodiesAlike reports whether the bodies got and want are the same, as canonical JSON, but for the strings either has

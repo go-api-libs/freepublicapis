@@ -132,8 +132,12 @@ func NewResponse(resp *http.Response) (Response, error) {
 		Headers:    resp.Header.Clone(),
 	}
 
+	if resp.Body == nil {
+		return r, nil
+	}
+
 	if !IsText(resp.Header.Get("Content-Type")) {
-		r.BodyOmitted = resp.Body != nil && resp.Body != http.NoBody
+		r.BodyOmitted = resp.Body != http.NoBody
 		return r, nil
 	}
 
@@ -200,13 +204,16 @@ func (b Body) asSent(contentType string) Body {
 // is a body all the same.
 func (b Body) IsZero() bool { return len(b) == 0 }
 
-// MarshalJSONTo implements [json.MarshalerTo].
+// MarshalJSONTo implements [json.MarshalerTo]. JSON holds UTF-8 alone, so a byte that is none, as in a page in Latin-1,
+// is written as the replacement character.
 func (b Body) MarshalJSONTo(enc *jsontext.Encoder) error {
 	if jsontext.Value(b).IsValid() {
 		return enc.WriteValue(jsontext.Value(b))
 	}
 
-	return enc.WriteToken(jsontext.String(string(b)))
+	quoted, _ := jsontext.AppendQuote(nil, b) // the error says no more than that a byte was replaced
+
+	return enc.WriteValue(quoted)
 }
 
 // UnmarshalJSONFrom implements [json.UnmarshalerFrom].

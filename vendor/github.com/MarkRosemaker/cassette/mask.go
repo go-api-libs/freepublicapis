@@ -58,8 +58,9 @@ type masker struct {
 	// the API never returns.
 	UsernameKeys []string
 
-	// Values are literal strings redacted wherever they occur in a body or
-	// the URL's path, whatever key holds them. Use this for identifiers that live under keys too
+	// Values are literal strings redacted wherever they occur in a header, a
+	// body or the URL, whatever key holds them. Use this for identifiers that
+	// live under keys too
 	// generic to redact wholesale — an account UUID appearing under "id",
 	// "ownerId" and "value" is caught by listing the UUID here, whereas listing
 	// those keys in BodyKeys would destroy unrelated data.
@@ -113,6 +114,7 @@ func defaultMasker() masker {
 			"api_key", "apiKey",
 			"client_secret", "clientSecret",
 			"credentials", "hardware_info",
+			"id_token", "idToken",
 			"mac", "password", "passwd",
 			"private_key", "privateKey",
 			"refresh_token", "refreshToken",
@@ -125,20 +127,20 @@ func defaultMasker() masker {
 // MaskOption makes [AddInteraction] or [Interaction.Mask] redact more than they always do.
 type MaskOption func(*masker)
 
-// MaskHeaders makes [AddInteraction] or [Interaction.Mask] redact the values of the headers named, in requests and responses alike, as one
-// an API names to carry its key, such as X-Finnhub-Token. Matching is case-insensitive.
+// MaskHeaders makes [AddInteraction] or [Interaction.Mask] redact the values of the headers named, in requests and
+// responses alike, as one an API names to carry its key, such as X-Finnhub-Token. Matching is case-insensitive.
 func MaskHeaders(names ...string) MaskOption {
 	return func(m *masker) { m.HeaderKeys = append(m.HeaderKeys, names...) }
 }
 
-// MaskKeys makes [AddInteraction] or [Interaction.Mask] redact the values of the query parameters and body members named, as a query
-// parameter an API names to carry its key. Matching is case-insensitive.
+// MaskKeys makes [AddInteraction] or [Interaction.Mask] redact the values of the query parameters, form fields and
+// body members named, as a query parameter an API names to carry its key. Matching is case-insensitive.
 func MaskKeys(names ...string) MaskOption {
 	return func(m *masker) { m.BodyKeys = append(m.BodyKeys, names...) }
 }
 
-// MaskValues makes [AddInteraction] or [Interaction.Mask] redact the values given wherever they occur in a body or the
-// URL's path, as a session an API carries as a segment of its path, which has no name to mask it by.
+// MaskValues makes [AddInteraction] or [Interaction.Mask] redact the values given wherever they occur in a header, a
+// body or the URL, as a session an API carries as a segment of its path, which has no name to mask it by.
 func MaskValues(values ...string) MaskOption {
 	return func(m *masker) { m.Values = append(m.Values, values...) }
 }
@@ -176,7 +178,8 @@ func (ia *Interaction) maskWith(m masker) {
 	ia.mask(m.rules())
 }
 
-// Mask redacts credentials in place: in headers, in bodies and in query values.
+// Mask redacts credentials in place: in headers, in bodies of JSON and forms, in query values, and as the password in a
+// URL.
 func (ias Interactions) Mask() { ias.maskWith(defaultMasker()) }
 
 // Mask redacts credentials in ia in place, as [Interactions.Mask] does, and what opts name besides: a client masks the
@@ -199,19 +202,24 @@ func (ias Interactions) maskWith(m masker) {
 }
 
 func (ia *Interaction) mask(r rules) {
-	maskHeaders(ia.Request.Headers, r.headers)
-	maskHeaders(ia.Response.Headers, r.headers)
+	// before the headers are masked, in case an option names Content-Type
+	ia.Request.Body = maskBodyOf(ia.Request.Body, ia.Request.Headers.Get("Content-Type"), r)
+	ia.Response.Body = maskBodyOf(ia.Response.Body, ia.Response.Headers.Get("Content-Type"), r)
 
-	ia.Request.URL.RawQuery = maskQuery(ia.Request.URL.RawQuery, r.keys)
+	maskHeaders(ia.Request.Headers, r)
+	maskHeaders(ia.Response.Headers, r)
+
+	if password, ok := ia.Request.URL.User.Password(); ok {
+		ia.Request.URL.User = url.UserPassword(ia.Request.URL.User.Username(), maskString(password))
+	}
+
+	ia.Request.URL.RawQuery = maskParams(ia.Request.URL.RawQuery, r, false)
 
 	if masked := replaceLiterals(ia.Request.URL.Path, r.values); masked != ia.Request.URL.Path {
 		ia.Request.URL.Path, ia.Request.URL.RawPath = masked, ""
 		// the asterisks of a masked value need no escaping, and read better without
 		ia.Request.URL.RawPath = strings.ReplaceAll(ia.Request.URL.EscapedPath(), "%2A", "*")
 	}
-
-	ia.Request.Body = maskBody(ia.Request.Body, r)
-	ia.Response.Body = maskBody(ia.Response.Body, r)
 }
 
 func lowerSet(keys []string) map[string]bool {
@@ -223,17 +231,16 @@ func lowerSet(keys []string) map[string]bool {
 	return set
 }
 
-func maskHeaders(h map[string][]string, keys map[string]bool) {
+func maskHeaders(h map[string][]string, r rules) {
 	for k, vals := range h {
-		if !keys[strings.ToLower(k)] && !credentialHeader(k) {
-			continue
-		}
-
 		masked := make([]string, len(vals))
 		for i, v := range vals {
-			if authorization := strings.HasSuffix(strings.ToLower(k), "authorization"); authorization {
+			switch {
+			case !r.headers[strings.ToLower(k)] && !credentialHeader(k):
+				masked[i] = replaceLiterals(v, r.values)
+			case strings.HasSuffix(strings.ToLower(k), "authorization"):
 				masked[i] = maskAuthorization(v)
-			} else {
+			default:
 				masked[i] = maskString(v)
 			}
 		}
@@ -242,9 +249,10 @@ func maskHeaders(h map[string][]string, keys map[string]bool) {
 	}
 }
 
-// maskQuery masks the values of the query parameters raw holds whose names are among keys, as it does the members of a
-// body; every other parameter is kept as it was written.
-func maskQuery(raw string, keys map[string]bool) string {
+// maskParams masks what raw, a URL's query or a form, holds as name=value&…, as [maskToken] does the members of a JSON
+// body; every other parameter is kept as it was written. An e-mail address is masked in a form alone, as it is in any
+// other body.
+func maskParams(raw string, r rules, form bool) string {
 	if raw == "" {
 		return raw
 	}
@@ -252,7 +260,7 @@ func maskQuery(raw string, keys map[string]bool) string {
 	params := strings.Split(raw, "&")
 	for i, param := range params {
 		name, value, ok := strings.Cut(param, "=")
-		if !ok || !keys[strings.ToLower(queryName(param))] {
+		if !ok {
 			continue
 		}
 
@@ -260,20 +268,41 @@ func maskQuery(raw string, keys map[string]bool) string {
 			value = unescaped
 		}
 
-		// the asterisks of a masked value need no escaping, and read better without
-		params[i] = name + "=" + strings.ReplaceAll(url.QueryEscape(maskString(value)), "%2A", "*")
+		masked := replaceLiterals(value, r.values)
+		if r.keys[strings.ToLower(queryName(param))] || form && r.emails && reEmail.MatchString(value) {
+			masked = maskString(value)
+		}
+
+		if masked != value {
+			// the asterisks of a masked value need no escaping, and read better without
+			params[i] = name + "=" + strings.ReplaceAll(url.QueryEscape(masked), "%2A", "*")
+		}
 	}
 
 	return strings.Join(params, "&")
 }
 
-// maskBody rewrites b according to r. A body that is not valid JSON is returned
-// unchanged: masking must never corrupt a recording.
+// maskBodyOf rewrites b, sent with contentType, according to r.
+func maskBodyOf(b Body, contentType string, r rules) Body {
+	if len(b) > 0 && isForm(contentType) {
+		return Body(maskParams(string(b), r, true))
+	}
+
+	return maskBody(b, r)
+}
+
+// maskBody rewrites b according to r. In a body that is not valid JSON, which
+// has no keys to go by, the values r gives are redacted and nothing else:
+// masking must never corrupt a recording.
 func maskBody(b Body, r rules) Body {
+	if len(bytes.TrimSpace(b)) == 0 {
+		return b
+	}
+
 	// A body that only begins with a JSON value, as a CSV whose first field is quoted, "Symbol","Description",…, is
 	// not JSON: reading its first value alone would keep that and drop the rest.
-	if len(bytes.TrimSpace(b)) == 0 || !jsontext.Value(b).IsValid() {
-		return b
+	if !jsontext.Value(b).IsValid() {
+		return Body(replaceLiterals(string(b), r.values))
 	}
 
 	buf := &bytes.Buffer{}

@@ -9,8 +9,9 @@
 		"testing",
 		"vcr"
 	],
-	"coverage": 88.1,
-	"devtoolVersion": "v0.0.0-20261224221952-8eef931b102f",
+	"coverage": 88.4,
+	"devtoolVersion": "v0.0.0-20261225101955-139e50796cf1",
+	"reviewed": "2026-12-25T10:24:38Z",
 	"kind": "library",
 	"tools": {
 		"golangci-lint": "v2.16.0",

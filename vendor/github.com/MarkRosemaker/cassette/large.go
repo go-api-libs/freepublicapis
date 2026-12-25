@@ -43,6 +43,13 @@ func isJSON(contentType string) bool {
 	return err == nil && (mt == "application/json" || strings.HasSuffix(mt, "+json") || strings.Contains(mt, "/json"))
 }
 
+// isForm reports whether contentType is the media type of a form sent as name=value&….
+func isForm(contentType string) bool {
+	mt, _, err := mime.ParseMediaType(contentType)
+
+	return err == nil && mt == "application/x-www-form-urlencoded"
+}
+
 // TrimBodies omits every recorded body that is not text, see [IsText], and cuts every JSON string in the others
 // longer than maxLen bytes, see [MaxStringLen].
 func (ias Interactions) TrimBodies(maxLen int) {
