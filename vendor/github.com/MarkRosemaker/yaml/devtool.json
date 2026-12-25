@@ -1,7 +1,7 @@
 {
 	"description": "Reads and writes YAML in Go the way encoding/json/v2 reads and writes JSON: types that are ready for JSON work for YAML as they are, with the same struct tags and options.",
 	"coverage": 96.3,
-	"devtoolVersion": "v0.0.0-20261224221952-8eef931b102f",
+	"devtoolVersion": "v0.0.0-20261225195334-8162d6163ceb",
 	"reviewed": "2026-12-23T19:39:07Z",
 	"kind": "library",
 	"tools": {

@@ -52,7 +52,6 @@ linters:
         - unused
         - usestdlibvars
         - usetesting
-        - wastedassign
         - wsl_v5
     settings:
         errcheck:

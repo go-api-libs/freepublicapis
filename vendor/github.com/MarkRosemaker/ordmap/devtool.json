@@ -1,7 +1,7 @@
 {
 	"description": "A Go map that keeps its keys in the order they were added, so that a JSON file that is read, changed and written back keeps its order. Also helps you define ordered maps of your own with little code.",
 	"coverage": 97.2,
-	"devtoolVersion": "v0.0.0-20261224221952-8eef931b102f",
+	"devtoolVersion": "v0.0.0-20261225195334-8162d6163ceb",
 	"reviewed": "2026-12-23T19:33:02Z",
 	"kind": "library",
 	"tools": {
