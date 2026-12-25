@@ -1,11 +1,11 @@
 // Package name makes Go identifiers of the names a generator's input uses: a specification's schemas, members and
 // parameters, or anything else that names what the generated code declares.
 //
-// Every function returns a name a Go program can declare. A character no Go name can hold only separates words
-// (S-3 is S3, $ref is Ref), as a dot between letters does in a field or an enum value (bundle.progress is
-// BundleProgress) where one next to a digit is spelled out (1.25 is OneDot25), leading digits are spelled out (4K is
-// FourK), the plural of an initialism is written as Go
-// does (background_job_ids is BackgroundJobIDs), and a name with nothing left is made of its code points (* is U002A).
+// [Field] and [EnumConst] return a name a Go program can declare; the others are the steps they take. A character no
+// Go name can hold only separates words (S-3 is S3, $ref is Ref), as a dot between letters does (bundle.progress is
+// BundleProgress) where one next to a digit is spelled out (1.25 is OneDot25). Leading digits are spelled out (4K is
+// FourK), and a name with nothing left is made of its code points (* is U002A). In a field, the plural of an
+// initialism is written as Go does (background_job_ids is BackgroundJobIDs).
 package name
 
 import (
@@ -189,7 +189,7 @@ var fieldReplacer = strings.NewReplacer(
 	"(", "",
 	")", "",
 	"C#", "CSharp",
-	"F#", "CSharp",
+	"F#", "FSharp",
 )
 
 // dots is s with each dot between two letters made a space, which only separates words, as in bundle.progress or

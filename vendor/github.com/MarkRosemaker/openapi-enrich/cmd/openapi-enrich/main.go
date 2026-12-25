@@ -39,7 +39,7 @@ func run(ctx context.Context) error {
 	flag.StringVar(&iaPath, "ia", "api/interactions.json", "path to interactions file")
 	flag.StringVar(&auth, "auth", "", "authorization header")
 	flag.IntVar(&trimExamples, "trim-examples", 0,
-		"cap array length in recorded response bodies to this many representative elements (0 leaves them as recorded)")
+		"cap array length in the response bodies written to -ia to this many representative elements, after enriching from them whole (0 leaves them as recorded)")
 	flag.Parse()
 
 	doc, err := openapi.LoadFromFile(specPath)
@@ -104,21 +104,20 @@ func run(ctx context.Context) error {
 	ias.TrimResponseHeaders()
 	ias.TrimBodies(cassette.MaxStringLen)
 
+	written := ias
 	if trimExamples > 0 {
-		trimResponseBodies(ias, trimExamples)
+		written = trimResponseBodies(ias, trimExamples)
 	}
-
-	recorded := ias
 
 	if scaffoldNext {
-		ias = append(ias, &cassette.Interaction{})
+		written = append(written, &cassette.Interaction{})
 	}
 
-	if err := ias.WriteFile(iaPath); err != nil {
+	if err := written.WriteFile(iaPath); err != nil {
 		return err
 	}
 
-	if err := enrich.Enrich(doc, recorded); err != nil {
+	if err := enrich.Enrich(doc, ias); err != nil {
 		return err
 	}
 
@@ -144,18 +143,24 @@ func run(ctx context.Context) error {
 	return nil
 }
 
-// trimResponseBodies cuts every response body's own arrays down to at most maxItems representative elements, at any
-// depth, see [edit.TrimExample]. A body that is empty or not valid JSON is left as it is.
-func trimResponseBodies(ias cassette.Interactions, maxItems int) {
-	for _, ia := range ias {
-		if len(ia.Response.Body) == 0 {
-			continue
+// trimResponseBodies returns copies of ias with every response body's own arrays cut down to at most maxItems
+// representative elements, at any depth, see [edit.TrimExample]. ias keep their whole bodies, to be learned from. A
+// body that is empty or not valid JSON is left as it is.
+func trimResponseBodies(ias cassette.Interactions, maxItems int) cassette.Interactions {
+	trimmed := make(cassette.Interactions, len(ias))
+
+	for i, ia := range ias {
+		c := *ia
+		if len(c.Response.Body) > 0 {
+			if body, err := edit.TrimExample(jsontext.Value(c.Response.Body), maxItems); err == nil {
+				c.Response.Body = cassette.Body(body)
+			}
 		}
 
-		if trimmed, err := edit.TrimExample(jsontext.Value(ia.Response.Body), maxItems); err == nil {
-			ia.Response.Body = cassette.Body(trimmed)
-		}
+		trimmed[i] = &c
 	}
+
+	return trimmed
 }
 
 // localhostInsecureTransport is [http.DefaultTransport], but for localhost, whose certificate is self-signed.
