@@ -5,7 +5,7 @@
 
 # openapi-merge
 
-[![Go Reference](https://pkg.go.dev/badge/github.com/MarkRosemaker/openapi-merge.svg)](https://pkg.go.dev/github.com/MarkRosemaker/openapi-merge) ![Code Coverage](https://img.shields.io/badge/coverage-87%25-green) [![License](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](LICENSE)
+[![Go Reference](https://pkg.go.dev/badge/github.com/MarkRosemaker/openapi-merge.svg)](https://pkg.go.dev/github.com/MarkRosemaker/openapi-merge) ![Code Coverage](https://img.shields.io/badge/coverage-86%25-green) [![License](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](LICENSE)
 
 <h3 align="center">Two views of the same endpoint, reconciled.</h3>
 
