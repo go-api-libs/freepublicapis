@@ -10,7 +10,7 @@
 		"vcr"
 	],
 	"coverage": 88.4,
-	"devtoolVersion": "v0.0.0-20261225195334-8162d6163ceb",
+	"devtoolVersion": "v0.0.0-20261225215823-b794d4ecdbfb",
 	"reviewed": "2026-12-25T10:24:38Z",
 	"kind": "library",
 	"tools": {

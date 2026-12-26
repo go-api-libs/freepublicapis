@@ -112,12 +112,15 @@ func defaultMasker() masker {
 		BodyKeys: []string{
 			"access_token", "accessToken",
 			"api_key", "apiKey",
+			"api_token", "apiToken",
+			"auth_token", "authToken",
 			"client_secret", "clientSecret",
 			"credentials", "hardware_info",
 			"id_token", "idToken",
 			"mac", "password", "passwd",
 			"private_key", "privateKey",
 			"refresh_token", "refreshToken",
+			"regId", // what sends notifications to a device
 			"secret", "session", "sessionId", "session_id",
 			"signature", "token", "userId", "user_id", "uuid",
 		},

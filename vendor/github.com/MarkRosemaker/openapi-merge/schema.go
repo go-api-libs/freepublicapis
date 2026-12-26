@@ -295,6 +295,11 @@ func reconcileTypeMismatch(a, b *openapi.Schema, tp openapi.DataType, isParam bo
 		// rather than silently discarding one of them
 		mergeDateTimeOrTimestamp(a, b)
 		return true, nil
+	case !isParam && isNumber(tp) && b.Type == openapi.TypeString,
+		!isParam && tp == openapi.TypeString && isNumber(b.Type):
+		// a number in one body and words in another, as a plan's traffic, 30 or "unlimited", is either; not so a parameter
+		mergeNumberOrWords(a, b)
+		return true, nil
 	case a.Type == openapi.TypeObject && b.Type == openapi.TypeArray,
 		a.Type == openapi.TypeArray && b.Type == openapi.TypeObject:
 		// a value seen as an object in one sample and as an array in another, as a job's images, one per direction
@@ -1434,6 +1439,26 @@ func mergeStringOrNumber(a, b *openapi.Schema) {
 		Description: a.Description,
 		OneOf:       openapi.SchemaList{&str, &num},
 	}
+
+	a.Replace(&merged)
+	b.Replace(&merged)
+}
+
+// isNumber reports whether tp is a number or an integer.
+func isNumber(tp openapi.DataType) bool { return tp == openapi.TypeNumber || tp == openapi.TypeInteger }
+
+// mergeNumberOrWords makes a and b a oneOf of a number and a string of words, the number first, each with its own
+// example: a value the API sends as a number, or as a word where it has none to send, such as "unlimited".
+func mergeNumberOrWords(a, b *openapi.Schema) {
+	num, str := *a, *b
+	if a.Type == openapi.TypeString {
+		num, str = *b, *a
+	}
+
+	num.Title, num.Description = "", ""
+	str.Title, str.Description = "", ""
+
+	merged := openapi.Schema{Title: a.Title, Description: a.Description, OneOf: openapi.SchemaList{&num, &str}}
 
 	a.Replace(&merged)
 	b.Replace(&merged)

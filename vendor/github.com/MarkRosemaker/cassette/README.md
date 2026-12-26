@@ -35,9 +35,9 @@ on it, and offer it to its users, at no cost.
   boundary, which the writer chooses at random.
 - **Masking**: writing a file always masks credentials first, in headers, in
   bodies of JSON and forms, in query values and as a URL's password, as
-  `Interactions.Mask` does: a member or parameter such as `password` or
-  `access_token`, and a header whose name ends in a word such as `Token`, `Key`
-  or `Secret`, as `X-Finnhub-Token`, whatever the API calls it. `AddInteraction`
+  `Interactions.Mask` does: a member or parameter such as `password`,
+  `access_token` or `apiToken`, and a header whose name ends in a word such as
+  `Token`, `Key` or `Secret`, as `X-Finnhub-Token`, whatever the API calls it. `AddInteraction`
   and `Interaction.Mask` also mask the headers `MaskHeaders` names and the keys
   `MaskKeys` names, as the one an API names to carry its key, and the values
   `MaskValues` gives, wherever they occur in a header, a body of any kind or
