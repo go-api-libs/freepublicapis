@@ -295,9 +295,6 @@ func reconcileTypeMismatch(a, b *openapi.Schema, tp openapi.DataType, isParam bo
 		// rather than silently discarding one of them
 		mergeDateTimeOrTimestamp(a, b)
 		return true, nil
-	case a.Type == openapi.TypeInteger && b.Type == openapi.TypeString:
-		b.Replace(a)
-		return true, nil
 	case a.Type == openapi.TypeObject && b.Type == openapi.TypeArray,
 		a.Type == openapi.TypeArray && b.Type == openapi.TypeObject:
 		// a value seen as an object in one sample and as an array in another, as a job's images, one per direction

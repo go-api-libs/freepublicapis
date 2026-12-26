@@ -201,7 +201,7 @@ func processQueryParams(doc *openapi.Document, pi *openapi.PathItem, op *openapi
 			incoming.Explode = new(false)
 		}
 
-		if err := addParam(doc, pi.Parameters, op, incoming); err != nil {
+		if err := addParam(doc, pi.Parameters, op, incoming, value); err != nil {
 			return nil, fmt.Errorf("merging param %q: %w", name, err)
 		}
 	}
@@ -319,7 +319,7 @@ func processCustomHeader(doc *openapi.Document, piParams openapi.ParameterList, 
 		In:       openapi.ParameterLocationHeader,
 		Required: true,
 		Schema:   schema,
-	})
+	}, value)
 }
 
 func processRequestBody(op *openapi.Operation, body []byte, contentType string) error {
@@ -421,11 +421,16 @@ func componentParamRef(doc *openapi.Document, name string, in openapi.ParameterL
 // addParam merges incoming into the matching parameter of the path item or
 // operation, or else into a matching component parameter, which the
 // operation then references; only when neither exists is incoming added
-// inline.
-func addParam(doc *openapi.Document, piParams openapi.ParameterList, op *openapi.Operation, incoming *openapi.Parameter) error {
+// inline. text is the value as it was sent, which a parameter declared a
+// string reads as a string.
+func addParam(doc *openapi.Document, piParams openapi.ParameterList, op *openapi.Operation, incoming *openapi.Parameter, text string) error {
 	if existing := findParam(piParams, op.Parameters, incoming.Name, incoming.In); existing != nil {
 		if existing.Schema == nil {
 			return nil // written by hand with content, which one value as text says nothing of
+		}
+
+		if err := readAsDeclared(existing.Schema, incoming, text); err != nil {
+			return err
 		}
 
 		return merge.Parameter(existing, incoming)
@@ -440,6 +445,10 @@ func addParam(doc *openapi.Document, piParams openapi.ParameterList, op *openapi
 
 		if deref(ref.Value.Schema).Type == "" {
 			deref(ref.Value.Schema).Type = openapi.TypeString
+		}
+
+		if err := readAsDeclared(ref.Value.Schema, incoming, text); err != nil {
+			return err
 		}
 
 		return merge.Parameter(ref.Value, incoming)
@@ -465,13 +474,49 @@ func findParam(piParams, opParams openapi.ParameterList, name string, in openapi
 	return nil
 }
 
+// readAsDeclared reads the value sent as text the way the declared schema
+// says, where the text does not contradict it. Any text is a string, so a
+// parameter declared a string takes digits, true or a comma list as one; an
+// array declared of strings takes any items. Text a declared integer cannot
+// hold, such as abc, is left to fail the merge.
+func readAsDeclared(declared *openapi.Schema, incoming *openapi.Parameter, text string) error {
+	got := incoming.Schema
+	want := deref(declared)
+
+	switch {
+	case want.Type == openapi.TypeString && got.Type != openapi.TypeString:
+		s, err := newSchemaFromJSON(quote(text))
+		if err != nil {
+			return err
+		}
+
+		incoming.Schema = s
+		incoming.Explode = nil // a comma list read as one string
+	case want.Type == openapi.TypeArray && want.Items != nil && deref(want.Items).Type == openapi.TypeString &&
+		got.Type == openapi.TypeArray && got.Items != nil && deref(got.Items).Type != openapi.TypeString:
+		got.Items = &openapi.Schema{Type: openapi.TypeString}
+	}
+
+	return nil
+}
+
 // scalarSchema infers a schema from a single string value.
 func scalarSchema(value string) (*openapi.Schema, error) {
-	if _, err := strconv.Atoi(value); err == nil {
+	if isIntegerText(value) {
 		return &openapi.Schema{Type: openapi.TypeInteger}, nil
 	}
 
 	return newSchemaFromJSON(quote(value))
+}
+
+// isIntegerText reports whether value is an integer written the one way an
+// integer is written back: no sign but a minus, no leading zero. A sent
+// "+966551234567" or "01001234567" keeps what an integer would lose, so it
+// is text.
+func isIntegerText(value string) bool {
+	n, err := strconv.Atoi(value)
+
+	return err == nil && strconv.Itoa(n) == value
 }
 
 // commaListSchema infers the item schema from a comma-separated string.
@@ -533,7 +578,7 @@ func addPathParams(pi *openapi.PathItem, p openapi.Path, reqSegments []string) {
 		// Look up the concrete segment value from the original request segments.
 		var schema *openapi.Schema
 		if i < len(reqSegments) {
-			if _, err := strconv.Atoi(reqSegments[i]); err == nil {
+			if isIntegerText(reqSegments[i]) {
 				schema = &openapi.Schema{Type: openapi.TypeInteger}
 			} else {
 				schema = &openapi.Schema{Type: openapi.TypeString}
