@@ -103,11 +103,14 @@ func eachItem(dec *jsontext.Decoder, f func(*jsontext.Decoder) error) error {
 		}
 	}
 
-	if _, err := dec.ReadToken(); !errors.Is(err, io.EOF) {
-		return fmt.Errorf("more than one JSON value: %w", err)
+	switch _, err := dec.ReadToken(); {
+	case errors.Is(err, io.EOF):
+		return nil
+	case err != nil:
+		return fmt.Errorf("after the JSON value: %w", err)
+	default:
+		return errors.New("more than one JSON value")
 	}
-
-	return nil
 }
 
 // isJSONLD reports whether the start tag z holds is a script of the type application/ld+json.

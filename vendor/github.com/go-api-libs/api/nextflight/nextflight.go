@@ -232,7 +232,7 @@ func parse(data []byte) (*Payload, error) {
 				return nil, fmt.Errorf("row %s: length: %w", id, err)
 			}
 
-			if len(data) < comma+1+n {
+			if n > len(data)-comma-1 {
 				return nil, fmt.Errorf("row %s: %d bytes, only %d left", id, n, len(data)-comma-1)
 			}
 

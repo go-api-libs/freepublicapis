@@ -13,6 +13,8 @@ import (
 // maxDepth is how deep references may lead into each other, which only a cycle exceeds.
 const maxDepth = 64
 
+var errCycle = errors.New("references lead more than 64 deep: a cycle")
+
 // Member is the value of the first member called name in the payload, in the order of its rows and, within a row,
 // depth first, with its references resolved; ok is false if no object has such a member.
 func (p *Payload) Member(name string) (v jsontext.Value, ok bool, err error) {
@@ -144,7 +146,7 @@ func findElement(data []byte, typ string) (jsontext.Value, bool, error) {
 // resolve is v with each reference in it replaced by what it refers to; depth is how many references led to v.
 func (p *Payload) resolve(v jsontext.Value, depth int) (jsontext.Value, error) {
 	if depth > maxDepth {
-		return nil, errors.New("references lead more than 64 deep: a cycle")
+		return nil, errCycle
 	}
 
 	var buf bytes.Buffer
@@ -268,6 +270,25 @@ func (p *Payload) resolveString(s string, depth int) (jsontext.Value, error) {
 		return jsontext.Value(s[2:]), nil
 	}
 
+	v, err := p.follow(s, depth)
+	if err != nil {
+		return nil, err
+	}
+
+	if v, err = p.resolve(v, depth+1); err != nil {
+		return nil, fmt.Errorf("%q: %w", s, err)
+	}
+
+	return v, nil
+}
+
+// follow is the value the reference s refers to as the payload holds it, the references in it not resolved; depth is
+// how many references led to s.
+func (p *Payload) follow(s string, depth int) (jsontext.Value, error) {
+	if depth > maxDepth {
+		return nil, errCycle
+	}
+
 	id, path, _ := strings.Cut(s[1:], ":")
 	if !isHex([]byte(id)) {
 		return nil, fmt.Errorf("%q: not a reference this package resolves", s)
@@ -285,20 +306,21 @@ func (p *Payload) resolveString(s string, depth int) (jsontext.Value, error) {
 			return nil, fmt.Errorf("%q: a path into text", s)
 		}
 
-		return jsontext.AppendQuote(nil, r.data)
+		text := r.data
+		if bytes.HasPrefix(text, []byte("$")) { // no reference: escaped, as such a string in a JSON row is
+			text = append([]byte("$"), text...)
+		}
+
+		return jsontext.AppendQuote(nil, text)
 	default:
 		return nil, fmt.Errorf("%q: row %s is of the tag %c, which holds no value", s, id, r.tag)
 	}
 
-	v := jsontext.Value(r.data)
-	if path != "" {
-		var err error
-		if v, err = p.navigate(v, strings.Split(path, ":"), depth+1); err != nil {
-			return nil, fmt.Errorf("%q: %w", s, err)
-		}
+	if path == "" {
+		return r.data, nil
 	}
 
-	v, err := p.resolve(v, depth+1)
+	v, err := p.navigate(r.data, strings.Split(path, ":"), depth+1)
 	if err != nil {
 		return nil, fmt.Errorf("%q: %w", s, err)
 	}
@@ -318,7 +340,7 @@ func (p *Payload) navigate(v jsontext.Value, path []string, depth int) (jsontext
 
 			if strings.HasPrefix(s, "$") {
 				var err error
-				if v, err = p.resolveString(s, depth); err != nil {
+				if v, err = p.follow(s, depth); err != nil {
 					return nil, err
 				}
 			}
