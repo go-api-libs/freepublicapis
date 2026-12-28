@@ -25,6 +25,10 @@ const (
 // timeWords end the name of a property that holds a point in time.
 var timeWords = []string{"at", "date", "time", "timestamp", "ts"}
 
+// pointWords are the timeWords that say a point in time whatever follows them: "time" does not, as a name such as
+// compute_time_seconds or responseTimeMs holds a duration.
+var pointWords = []string{"at", "date", "timestamp", "ts"}
+
 // msWords and secWords end the name of a property that holds milliseconds and seconds.
 var (
 	msWords  = []string{"ms", "millis", "milliseconds"}
@@ -33,10 +37,12 @@ var (
 
 // unixTimeFormat is the format of an integer v, the value of the property key: date-time-ms where it is a point in
 // time in milliseconds, duration-ms where it is milliseconds but no point in time, date-time where it is a point in
-// time in seconds, date where its name ends in Date and it is the midnight a day starts at, or else "". A name that says its unit is believed whatever its value, as a date before 1970 is
-// negative: firstTradeDateMilliseconds is a date-time-ms, gmtOffsetMilliseconds a duration-ms. One that only says it
-// is a time, as postedAt or regularMarketTime, must also hold a value from 2000 to 2100, in milliseconds or in
-// seconds, which tells which it is.
+// time in seconds, date where its name ends in Date and it is the midnight a day starts at, or else "". A name that says
+// its unit and a point in time is believed whatever its value, as a date before 1970 is negative:
+// firstTradeDateMilliseconds is a date-time-ms, gmtOffsetMilliseconds a duration-ms. Where it says only "time" before
+// its unit, which may be a duration, as compute_time_seconds or responseTimeMs, the value must be a point from 2000 to
+// 2100 for it to be one. One that only says it is a time, as postedAt or regularMarketTime, must also hold a value
+// from 2000 to 2100, in milliseconds or in seconds, which tells which it is.
 func unixTimeFormat(key, v string) openapi.Format {
 	words := nameWords(key)
 	if len(words) == 0 {
@@ -44,20 +50,20 @@ func unixTimeFormat(key, v string) openapi.Format {
 	}
 
 	last, rest := words[len(words)-1], words[:len(words)-1]
-	isTime := slices.ContainsFunc(rest, func(w string) bool { return slices.Contains(timeWords, w) })
+	isPoint := slices.ContainsFunc(rest, func(w string) bool { return slices.Contains(pointWords, w) })
+	isTime := slices.Contains(rest, "time")
+	n, err := strconv.ParseInt(v, 10, 64)
 
 	switch {
-	case slices.Contains(msWords, last) && isTime:
+	case slices.Contains(msWords, last) && (isPoint || isTime && err == nil && msFrom <= n && n < msTo):
 		return openapi.FormatDateTimeMs
 	case slices.Contains(msWords, last):
 		return openapi.FormatDurationMs
-	case slices.Contains(secWords, last) && isTime:
+	case slices.Contains(secWords, last) && (isPoint || isTime && err == nil && secFrom <= n && n < secTo):
 		return openapi.FormatDateTime
 	case !slices.Contains(timeWords, last):
 		return ""
 	}
-
-	n, err := strconv.ParseInt(v, 10, 64)
 
 	switch {
 	case err != nil:

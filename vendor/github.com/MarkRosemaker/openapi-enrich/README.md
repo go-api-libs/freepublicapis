@@ -67,6 +67,12 @@ What it infers:
 - **Request bodies** — JSON bodies produce inline object schemas.
 - **Responses** — JSON, XML, text/plain, and text/html responses are modeled;
   repeated observations are merged.
+- **Errors the default response holds** — an error with a status the
+  operation does not declare is its `default` response, as the specification
+  says, where that response describes the body: a JSON object whose members
+  its schema declares, all it requires among them, as Neon's 404 for an
+  unknown project is its `GeneralError`. It is merged there, and gets no
+  response of its own, with a type of its own for the same error.
 - **JSON-LD in HTML** — a text/html page that carries JSON-LD, as schema.org
   data in `<script type="application/ld+json">` elements, gets the schema of
   that data: a JSON array of what the elements hold, inferred as JSON is. Its
@@ -125,7 +131,10 @@ What it infers:
   (`At`, `Date`, `Time`, `Timestamp`, `Ts`), as `firstTradeDateMilliseconds`,
   and `duration-ms` where it says no time, as `dwellMs`. One that ends in
   `Sec`, `Secs` or `Seconds` and says it is a time is a `date-time`, which
-  openapi-codegen reads as unix seconds. A name that ends in a time word
+  openapi-codegen reads as unix seconds. `Time` alone before the unit may be a
+  duration, as Neon's `compute_time_seconds` or a `responseTimeMs`: there the
+  value must also be a point from 2000 to 2100, or the name holds a
+  `duration-ms` for milliseconds and keeps its own format for seconds. A name that ends in a time word
   alone, as `postedAt`, `timestamp` or `date`, takes `date-time-ms` for a
   value from 2000 to 2100 in milliseconds and `date-time` for one in seconds,
   or `date` where it ends in `Date` and the value is the midnight a day starts

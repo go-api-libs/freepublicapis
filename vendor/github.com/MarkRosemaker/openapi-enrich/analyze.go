@@ -380,8 +380,14 @@ func processResponse(op *openapi.Operation, resp *cassette.Response) error {
 
 	existing, ok := op.Responses[sc]
 	if !ok {
-		op.Responses.Set(sc, &openapi.ResponseRef{Value: incoming})
-		return nil
+		def, hasDefault := op.Responses[openapi.StatusCodeDefault]
+		if !hasDefault || resp.StatusCode < http.StatusBadRequest || !fitsResponse(def.Value, resp) {
+			op.Responses.Set(sc, &openapi.ResponseRef{Value: incoming})
+			return nil
+		}
+
+		// the default response, which stands for every status the operation does not declare, holds it already
+		existing = def
 	}
 
 	if err := merge.Response(existing.Value, incoming); err != nil {
