@@ -3,16 +3,16 @@
 package {{.PackageName}}
 
 
-// Service defines the operations the server must implement.
-type Service interface {
+// {{.ServiceName}} defines the operations the server must implement.
+type {{.ServiceName}} interface {
 {{- range .Operations}}
 	{{.Name}}(ctx context.Context{{range .PathParams}}, {{.GoName}} {{.Type}}{{end}}{{if .ParamsInStruct}}, params {{ if not .ParamsInStruct.Required }}*{{ end }}{{.ParamStructName}}{{end}}{{if .RequestBody}}, body {{if .RequestBody.Required}}{{.RequestBody.TypeName}}{{else}}*{{.RequestBody.TypeName}}{{end}}{{end}}) ({{if .SuccessReturn}}{{.SuccessReturn.Nilable}}, {{end}}error)
 {{- end}}
 }
 
-// RegisterService registers a [Service] with an [*http.ServeMux].
+// RegisterService registers a [{{.ServiceName}}] with an [*http.ServeMux].
 // Optionally, a path prefix may be provided.
-func RegisterService(svc Service, mux *http.ServeMux, pathPrefix string) {
+func RegisterService(svc {{.ServiceName}}, mux *http.ServeMux, pathPrefix string) {
 {{- if .RouteGroups }}
 	// the handlers of the operations whose patterns the mux refuses together, served by dispatch
 	grouped := map[string]http.HandlerFunc{}

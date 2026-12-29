@@ -973,3 +973,20 @@ func (doc Document) NeedsJSONHelpers() bool {
 func (doc Document) FakeBasePath() string {
 	return strings.TrimSuffix(doc.BaseURL.Path, "/")
 }
+
+// ServiceName is the name of the interface of the operations a server implements: Service, unless the API has a type
+// of that name, as Render's services are, then the first of Server and API that is free.
+func (doc *Document) ServiceName() string {
+	taken := map[string]bool{}
+	for _, s := range doc.Schemas {
+		taken[s.Name] = true
+	}
+
+	for _, name := range []string{"Service", "Server", "API"} {
+		if !taken[name] {
+			return name
+		}
+	}
+
+	return "ServiceInterface"
+}
