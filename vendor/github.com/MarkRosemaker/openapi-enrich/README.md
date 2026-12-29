@@ -128,8 +128,9 @@ What it infers:
   own, even one that does not fit 32 bits, but keeps the one its schema
   declares, unless its name says it holds milliseconds: `date-time-ms` where
   it ends in `Ms`, `Millis` or `Milliseconds` and also says it is a time
-  (`At`, `Date`, `Time`, `Timestamp`, `Ts`), as `firstTradeDateMilliseconds`,
-  and `duration-ms` where it says no time, as `dwellMs`. One that ends in
+  (`At`, `Date`, `Time`, `Timestamp`, `Ts`, `Unix`), as
+  `firstTradeDateMilliseconds`, and `duration-ms` where it says no time, as
+  `dwellMs`. One that ends in
   `Sec`, `Secs` or `Seconds` and says it is a time is a `date-time`, which
   openapi-codegen reads as unix seconds. `Time` alone before the unit may be a
   duration, as Neon's `compute_time_seconds` or a `responseTimeMs`: there the

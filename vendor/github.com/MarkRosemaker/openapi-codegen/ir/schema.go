@@ -226,8 +226,8 @@ func nullableVariant(s *openapi.Schema) *openapi.Schema {
 }
 
 // nullableGoType is the Go type of X or null: X itself, null reading as its zero value. A required field of X sends
-// its zero value where it would have sent null, which a client sending such a field can live with, and an optional one
-// is a pointer only where X's would be (see [zeroIsAValue]).
+// its zero value where it would have sent null, which a client sending such a field can live with. A field or an item
+// that holds a number or a boolean is a pointer where null would read as a value of it, see [nullIsLost].
 func nullableGoType(v *openapi.Schema) (*GoType, error) {
 	tp, err := SchemaGoType(v)
 	if err != nil {
@@ -311,8 +311,10 @@ func arrayGoType(s *openapi.Schema) (*GoType, error) {
 		return nil, fmt.Errorf("items: %w", err)
 	}
 
-	// items that are a slice or an array of their own, as a matrix's rows, are the element's type whole
-	if tp.IsSlice || tp.IsArrayOfSize > 0 {
+	tp.IsPointer = tp.IsPointer || nullIsLost(s.Items, tp)
+
+	// items that are a slice or an array of their own, as a matrix's rows, or a pointer are the element's type whole
+	if tp.IsSlice || tp.IsArrayOfSize > 0 || tp.IsPointer {
 		tp = &GoType{Name: tp.String(), IsNilable: true}
 	}
 
@@ -646,10 +648,9 @@ func getField(jsonName string, propRef *openapi.Schema, requiredSet map[string]b
 		return Field{}, errors.New("no json struct tag can hold this name")
 	}
 
-	zeroPointer := !required && !goType.IsPointer && zeroIsAValue(propRef, goType)
-	if zeroPointer {
-		goType.IsPointer = true
-	}
+	nullPointer := !goType.IsPointer && nullIsLost(propRef, goType)
+	zeroPointer := !required && !goType.IsPointer && !nullPointer && zeroIsAValue(propRef, goType)
+	goType.IsPointer = goType.IsPointer || nullPointer || zeroPointer
 
 	fieldName := goname.Field(jsonName)
 	if override := cmp.Or(goNameOverride(propRef), goNameOverride(v)); override != "" {

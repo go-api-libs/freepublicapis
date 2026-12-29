@@ -1,9 +1,9 @@
 {
 	"description": "What the API libraries of go-api-libs share: the errors their clients return, and what the code openapi-codegen generates needs at run time and in its tests.",
 	"coverage": 87.5,
-	"devtoolVersion": "v0.0.0-20261225230945-d78a26925179",
-	"reviewed": "2026-12-25T23:51:56Z",
+	"devtoolVersion": "v0.0.0-20261229175636-f76dfc8bb70b",
 	"kind": "apilib",
+	"reviewed": "2026-12-25T23:51:56Z",
 	"tools": {
 		"golangci-lint": "v2.16.0",
 		"govulncheck": "v1.11.0",

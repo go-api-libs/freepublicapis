@@ -585,7 +585,8 @@ type Param struct {
 	Item *Param `json:"item,omitzero"`
 	// Props are the members of an object parameter, each with the struct's field as its variable.
 	Props Params `json:"props,omitempty"`
-	// Pointer is set for a member of an object parameter whose field is a pointer, nil when the member is not sent.
+	// Pointer is set for a query or header parameter, or a member of an object one, whose field is a pointer, nil when
+	// it is not sent: its zero value is one to send, see [zeroIsAValue]. Type is what it points to.
 	Pointer bool `json:"pointer,omitzero"`
 	// File marks a member of a multipart/form-data body of format binary: an io.Reader, sent as a file part of what it
 	// reads.
@@ -605,6 +606,15 @@ type Param struct {
 	Value         string `json:"value,omitzero"`   // the Go string literal of the one value the parameter can take
 	In            string `json:"in,omitzero"`      // where a fixed parameter goes: path, query or header
 	Example       string `json:"example,omitzero"` // hardcoded example for tests
+}
+
+// FieldType is the type of the parameter's field in the params struct.
+func (p Param) FieldType() string {
+	if p.Pointer {
+		return "*" + p.Type
+	}
+
+	return p.Type
 }
 
 // ZeroVal returns the Go zero-value literal for the parameter.

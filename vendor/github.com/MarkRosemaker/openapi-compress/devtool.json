@@ -13,9 +13,9 @@
 		"swagger"
 	],
 	"coverage": 87.1,
-	"devtoolVersion": "v0.0.0-20261225195334-8162d6163ceb",
-	"reviewed": "2026-12-24T15:35:56Z",
+	"devtoolVersion": "v0.0.0-20261229175636-f76dfc8bb70b",
 	"kind": "cli",
+	"reviewed": "2026-12-24T15:35:56Z",
 	"tools": {
 		"golangci-lint": "v2.16.0",
 		"govulncheck": "v1.11.0",

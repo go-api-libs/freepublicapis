@@ -404,8 +404,15 @@ func (doc Document) sampleLiteral(goType string) (string, bool) {
 	return "", false
 }
 
-// elemLiteral is a literal of an element of a slice: a sample of a scalar, or a value of a struct or union.
+// elemLiteral is a literal of an element of a slice: a sample of a scalar, or a value of a struct or union, or a
+// pointer to either.
 func (doc Document) elemLiteral(goType string) (string, bool) {
+	if elem, ok := strings.CutPrefix(goType, "*"); ok {
+		lit, ok := doc.elemLiteral(elem)
+
+		return newLiteral(elem, lit), ok
+	}
+
 	if lit, ok := doc.sampleLiteral(goType); ok {
 		return lit, true
 	}

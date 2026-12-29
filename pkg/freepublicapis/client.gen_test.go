@@ -339,7 +339,7 @@ func TestClient_Params(t *testing.T) {
 		}
 
 		_, _ = c.ListAPIs(t.Context(), &ListAPIsParams{
-			Limit: 2,
+			Limit: new(2),
 			Sort:  SortAll,
 		})
 
@@ -391,7 +391,7 @@ func TestClient_Interactions(t *testing.T) {
 	}
 
 	if out, err := c.ListAPIs(ctx, &ListAPIsParams{
-		Limit: 350,
+		Limit: new(350),
 		Sort:  "best",
 	}); err != nil {
 		t.Fatalf("ListAPIs: %v", err)

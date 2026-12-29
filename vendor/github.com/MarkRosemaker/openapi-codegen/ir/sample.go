@@ -33,7 +33,7 @@ func (doc Document) ParamSamples(op Operation) []ParamSample {
 			}
 		default:
 			if lit, wire, ok := doc.scalarSample(p, len(samples)); ok {
-				samples = append(samples, ParamSample{Param: p, Literal: lit, Wire: wire})
+				samples = append(samples, ParamSample{Param: p, Literal: p.fieldLiteral(lit), Wire: wire})
 			}
 		}
 	}
@@ -42,11 +42,30 @@ func (doc Document) ParamSamples(op Operation) []ParamSample {
 		p.In = "header"
 
 		if lit, wire, ok := doc.scalarSample(p, len(samples)); ok {
-			samples = append(samples, ParamSample{Param: p, Literal: lit, Wire: wire})
+			samples = append(samples, ParamSample{Param: p, Literal: p.fieldLiteral(lit), Wire: wire})
 		}
 	}
 
 	return samples
+}
+
+// fieldLiteral is lit, a literal of p's type, as its field takes it: a pointer to it where that is one.
+func (p Param) fieldLiteral(lit string) string {
+	if p.Pointer {
+		return newLiteral(p.Type, lit)
+	}
+
+	return lit
+}
+
+// newLiteral is a pointer to lit, a literal of goType, which an untyped constant is by itself of another type than.
+func newLiteral(goType, lit string) string {
+	switch goType {
+	case "int32", "int64", "uint", "uint32", "uint64", "float32":
+		lit = goType + "(" + lit + ")"
+	}
+
+	return "new(" + lit + ")"
 }
 
 // scalarSample is a value for p other than its zero value, which the client would leave out, as a Go expression of

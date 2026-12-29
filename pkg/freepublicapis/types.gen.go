@@ -28,7 +28,7 @@ var jsonOptsLenient = json.JoinOptions(jsonOpts, json.RejectUnknownMembers(false
 // ListAPIsParams holds the query parameters for ListAPIs.
 type ListAPIsParams struct {
 	// How many APIs to list.
-	Limit int
+	Limit *int
 	// The order to list the APIs in.
 	Sort Sort
 }

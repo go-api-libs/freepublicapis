@@ -129,13 +129,13 @@ type {{.ParamStructName}} struct {
 		{{- if .Description }}
 			{{ toGoComment .Description }}
 		{{- end }}
-		{{ .FieldName}} {{.Type }}
+		{{ .FieldName}} {{.FieldType }}
 	{{- end }}
 	{{- range .HeaderParams }}
 		{{- if .Description }}
 			{{ toGoComment .Description }}
 		{{- end }}
-		{{ .FieldName}} {{.Type}}
+		{{ .FieldName}} {{.FieldType}}
 	{{- end }}
 }
 {{end}}{{end}}

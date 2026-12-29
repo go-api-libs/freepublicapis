@@ -176,8 +176,8 @@ func (c *Client) ListAPIs(ctx context.Context, params *ListAPIsParams) (ListedAP
 	if params != nil {
 		q := make(url.Values, 2)
 
-		if params.Limit != 0 {
-			q["limit"] = []string{strconv.Itoa(params.Limit)}
+		if params.Limit != nil {
+			q["limit"] = []string{strconv.Itoa(*params.Limit)}
 		}
 
 		if params.Sort != "" {

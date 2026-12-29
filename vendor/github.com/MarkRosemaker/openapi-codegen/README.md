@@ -196,7 +196,11 @@ How the specification maps onto Go:
   refers to itself through a pointer. A type no request body or parameter
   holds, however deep, is only ever decoded, so its fields drop the pointers
   they would have only to send a zero value: a response's optional `false` or
-  `0` reads as the zero value, as leaving it out does, and needs no nil check.
+  `0` reads as the zero value, as leaving it out does, and needs no nil check,
+  unless it may be `null`, as below.
+- **Query and header parameters** — an optional one is a pointer by the same
+  rule: `Max: new(0)` sends `max=0`, and nil leaves it out. A number whose bounds
+  rule out 0, or whose default is 0, is none, nor is a string, a time or a list.
 - **Omitting** — an optional field is tagged `omitzero`, so it is left out while
   it holds its zero value: nil for a pointer, a slice or a map, so an empty one
   is still sent. A required field is always sent, `""`, `0` and `false`
@@ -214,6 +218,10 @@ How the specification maps onto Go:
   unset union as null. `X` is a pointer only by the rule for fields above,
   where it is a tuple, which would refuse null, or where it is an object that
   requires a union, whose zero value would write that member as null.
+  A number that may be 0 or a boolean, or null, is a pointer too, as a field,
+  required or not, and in a list, so a missing value is nil and not a reading of
+  0: a `temperature` that may be null is a `*float64`, and `[1.5, null]` a
+  `[]*float64`.
 - **Header parameters** — a required one is always sent, an optional one only where
   it is set.
 - **Fixed parameters** — a required parameter that can take only one value, its
@@ -425,7 +433,7 @@ How the specification maps onto Go:
   by its members: a list of items (`results`, `data`, `items`), the cursor of
   the next page (`next_cursor`, `next_page_token`, ...) and, if there is one,
   whether there is a next page (`has_more`), where there is none once the
-  cursor is zero; and by a cursor of the same type the operation takes, as a
+  cursor is zero or null; and by a cursor of the same type the operation takes, as a
   query parameter or a member of the body (`start_cursor`, `cursor`,
   `page_token`, ...). An operation's `x-pagination` names those an API calls
   otherwise, by their JSON names (`cursor`, `next`, `more`, `items`), and fails
@@ -446,7 +454,8 @@ How the specification maps onto Go:
   stands for.
   A parameter's `x-go-name` names it in Go, as its field, argument or variable,
   while requests keep its name: `q` with `"x-go-name": "QueryID"` is the field
-  `QueryID`, still sent as `?q=`.
+  `QueryID`, still sent as `?q=`. A field keeps the name's capitals as they are
+  written, `CMYK` too.
   A member whose name holds a comma, a quote, a backtick or a backslash, or is empty,
   fails generation, as no `json` struct tag can hold such a name.
 

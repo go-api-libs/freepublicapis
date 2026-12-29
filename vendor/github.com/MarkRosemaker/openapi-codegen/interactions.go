@@ -163,7 +163,7 @@ func queryLiteral(op *ir.Operation, p ir.Param, raw string, q url.Values) string
 
 		return sliceLiteral(p, values)
 	case q.Get(p.JSONName) != "":
-		return goLiteralForType(p, q.Get(p.JSONName))
+		return fieldLiteral(p, q.Get(p.JSONName))
 	default:
 		return ""
 	}
@@ -235,12 +235,7 @@ func objectLiteral(p ir.Param, entries map[string]string) string {
 			continue
 		}
 
-		lit := goLiteralForType(m, v)
-		if m.Pointer {
-			lit = newLiteral(m, v, lit)
-		}
-
-		fields = append(fields, m.FieldName+": "+lit)
+		fields = append(fields, m.FieldName+": "+fieldLiteral(m, v))
 	}
 
 	if len(fields) == 0 {
@@ -271,13 +266,27 @@ func defaultType(lit string) (string, bool) {
 	return "", false
 }
 
-// newLiteral is a pointer to lit, the literal of the value v of m: of m's type, where lit is an untyped constant.
-func newLiteral(m ir.Param, v, lit string) string {
-	if lit == v || strings.HasPrefix(lit, `"`) {
-		return fmt.Sprintf("new(%s(%s))", m.Type, lit)
+// newLiteral is a pointer to lit, a literal of goType: new(3) is an *int, whatever the field's type, so a float64 takes
+// 3.0 and any other type a conversion.
+func newLiteral(goType, lit string) string {
+	switch def, ok := defaultType(lit); {
+	case !ok || def == goType:
+		return fmt.Sprintf("new(%s)", lit)
+	case def == "int" && goType == "float64":
+		return fmt.Sprintf("new(%s.0)", lit)
+	default:
+		return fmt.Sprintf("new(%s(%s))", goType, lit)
+	}
+}
+
+// fieldLiteral is the literal of value as the field of p takes it: a pointer to it where that is one.
+func fieldLiteral(p ir.Param, value string) string {
+	lit := goLiteralForType(p, value)
+	if p.Pointer {
+		return newLiteral(p.Type, lit)
 	}
 
-	return fmt.Sprintf("new(%s)", lit)
+	return lit
 }
 
 func mapLiteral(p ir.Param, entries map[string]string) string {
@@ -321,7 +330,7 @@ func headerArgs(params ir.Params, h http.Header) []ir.InteractionParam {
 
 	for _, hp := range params {
 		if val := h.Get(hp.JSONName); val != "" {
-			args = append(args, ir.InteractionParam{FieldName: hp.FieldName, Literal: goLiteralForType(hp, val)})
+			args = append(args, ir.InteractionParam{FieldName: hp.FieldName, Literal: fieldLiteral(hp, val)})
 		}
 	}
 
@@ -664,17 +673,7 @@ func bodyLiteral(doc *ir.Document, goType string, v any) string {
 		// zero-value composite literal below rather than emit invalid Go.
 
 	case strings.HasPrefix(goType, "*"):
-		lit := bodyLiteral(doc, goType[1:], v)
-		if def, ok := defaultType(lit); ok && def != goType[1:] {
-			// new(3) is an *int, whatever the field's type: a float64 takes 3.0, anything else a conversion
-			if def == "int" && goType[1:] == "float64" {
-				return fmt.Sprintf("new(%s.0)", lit)
-			}
-
-			return fmt.Sprintf("new(%s(%s))", goType[1:], lit)
-		}
-
-		return fmt.Sprintf("new(%s)", lit)
+		return newLiteral(goType[1:], bodyLiteral(doc, goType[1:], v))
 
 	case strings.HasPrefix(goType, "[]"):
 		arr, ok := v.([]any)

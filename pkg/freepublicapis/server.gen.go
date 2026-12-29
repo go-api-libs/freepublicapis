@@ -149,7 +149,7 @@ func parseListAPIsArgs(req *http.Request) (params ListAPIsParams, err error) {
 			return params, fmt.Errorf("invalid limit: %w", err)
 		}
 
-		params.Limit = v
+		params.Limit = new(v)
 	}
 
 	if s := query.Get("sort"); s != "" {

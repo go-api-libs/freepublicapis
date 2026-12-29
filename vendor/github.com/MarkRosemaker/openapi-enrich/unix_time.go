@@ -25,9 +25,9 @@ const (
 // timeWords end the name of a property that holds a point in time.
 var timeWords = []string{"at", "date", "time", "timestamp", "ts"}
 
-// pointWords are the timeWords that say a point in time whatever follows them: "time" does not, as a name such as
+// pointWords say a point in time whatever unit follows them, as unix_ms. "time" does not, as a name such as
 // compute_time_seconds or responseTimeMs holds a duration.
-var pointWords = []string{"at", "date", "timestamp", "ts"}
+var pointWords = []string{"at", "date", "timestamp", "ts", "unix"}
 
 // msWords and secWords end the name of a property that holds milliseconds and seconds.
 var (

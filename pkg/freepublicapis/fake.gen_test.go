@@ -53,7 +53,7 @@ func TestFake_Unimplemented(t *testing.T) {
 	})
 
 	t.Run("ListAPIs", func(t *testing.T) {
-		_, err := c.ListAPIs(t.Context(), &ListAPIsParams{Limit: 1, Sort: SortBest})
+		_, err := c.ListAPIs(t.Context(), &ListAPIsParams{Limit: new(1), Sort: SortBest})
 		if e, ok := errors.AsType[*api.Error](err); !ok || e.StatusCode() != http.StatusNotImplemented {
 			t.Fatalf("got %v, want 501 Not Implemented", err)
 		}
@@ -110,7 +110,7 @@ func TestFake_Answered(t *testing.T) {
 	})
 
 	t.Run("ListAPIs", func(t *testing.T) {
-		if _, err := c.ListAPIs(t.Context(), &ListAPIsParams{Limit: 1, Sort: SortBest}); err != nil {
+		if _, err := c.ListAPIs(t.Context(), &ListAPIsParams{Limit: new(1), Sort: SortBest}); err != nil {
 			t.Fatal(err)
 		}
 	})

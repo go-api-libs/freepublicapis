@@ -23,6 +23,9 @@ type Pagination struct {
 	// one; without the latter, there is one if the cursor is not zero.
 	NextField string `json:"nextField,omitzero"`
 	MoreField string `json:"moreField,omitzero"`
+	// NextPointer and MorePointer are set where the field may be null, and so is a pointer.
+	NextPointer bool `json:"nextPointer,omitzero"`
+	MorePointer bool `json:"morePointer,omitzero"`
 	// ItemsField is the field of the list holding its items, each of ItemType.
 	ItemsField string `json:"itemsField,omitzero"`
 	ItemType   string `json:"itemType,omitzero"`
@@ -139,20 +142,23 @@ func pagination(op *Operation, byName map[string]*Schema) (*Pagination, error) {
 	}
 
 	next := fieldOf(list, ext.Next, nextNames)
-	if next == nil || strings.HasPrefix(next.Type, "*") {
+	if next == nil {
 		return nil, fmt.Errorf("%s has no cursor of the next page", list.Name)
 	}
 
+	cursorType, nullable := strings.CutPrefix(next.Type, "*")
+
 	more := fieldOf(list, ext.More, moreNames)
-	if more != nil && more.Type != "bool" {
+	if more != nil && strings.TrimPrefix(more.Type, "*") != "bool" {
 		return nil, fmt.Errorf("%s.%s is no bool", list.Name, more.Name)
 	}
 
 	p := &Pagination{
-		CursorType: next.Type, NextField: next.Name, ItemsField: items.Name, ItemType: strings.TrimPrefix(itemsType, "[]"),
+		CursorType: cursorType, NextField: next.Name, NextPointer: nullable,
+		ItemsField: items.Name, ItemType: strings.TrimPrefix(itemsType, "[]"),
 	}
 	if more != nil {
-		p.MoreField = more.Name
+		p.MoreField, p.MorePointer = more.Name, strings.HasPrefix(more.Type, "*")
 	}
 
 	// the cursor is a query parameter or a member of the body
@@ -163,12 +169,13 @@ func pagination(op *Operation, byName map[string]*Schema) (*Pagination, error) {
 
 	set := func(holder, field, typ string) error {
 		switch typ {
-		case next.Type, aliasOf(byName, next.Type):
+		case cursorType, aliasOf(byName, cursorType):
 			p.Prepare = holder + "." + field + " = cursor"
-		case "*" + next.Type:
-			p.Prepare = holder + "." + field + " = &cursor"
+		case "*" + cursorType, "*" + aliasOf(byName, cursorType):
+			// the zero cursor asks for the first page, which a request without one does
+			p.Prepare = "if cursor != " + p.Zero() + " {\n" + holder + "." + field + " = &cursor\n}"
 		default:
-			return fmt.Errorf("the cursor it takes is a %s, the one its list gives a %s", typ, next.Type)
+			return fmt.Errorf("the cursor it takes is a %s, the one its list gives a %s", typ, cursorType)
 		}
 
 		return nil
@@ -181,10 +188,10 @@ func pagination(op *Operation, byName map[string]*Schema) (*Pagination, error) {
 		q := op.QueryParams[i]
 
 		if op.ParamsInStruct().Required() {
-			return p, set("params", q.FieldName, q.Type)
+			return p, set("params", q.FieldName, q.FieldType())
 		}
 
-		if err := set("p", q.FieldName, q.Type); err != nil {
+		if err := set("p", q.FieldName, q.FieldType()); err != nil {
 			return nil, err
 		}
 
@@ -250,6 +257,30 @@ func (p Pagination) Zero() string {
 	}
 
 	return "*new(" + p.CursorType + ")"
+}
+
+// Next is the Go statements that return the cursor of the page after l, and whether there is one.
+func (p Pagination) Next() string {
+	next := "l." + p.NextField
+	if p.NextPointer {
+		next = "*" + next
+	}
+
+	more := next + " != " + p.Zero()
+	if p.MoreField != "" {
+		more = "l." + p.MoreField
+	}
+
+	if p.MorePointer {
+		more += " != nil && *" + more
+	}
+
+	stmts := "return " + next + ", " + more
+	if p.NextPointer {
+		stmts = "if l." + p.NextField + " == nil {\nreturn " + p.Zero() + ", false\n}\n\n" + stmts
+	}
+
+	return stmts
 }
 
 // ArgsDecl is the parameters of the operation's method after its context, as declared.

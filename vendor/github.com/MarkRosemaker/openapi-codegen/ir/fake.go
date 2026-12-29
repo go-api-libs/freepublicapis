@@ -153,7 +153,7 @@ func (doc Document) fakeParams(op Operation) (string, bool) {
 			continue
 		}
 
-		parts = append(parts, literalPart{p.FieldName, lit})
+		parts = append(parts, literalPart{p.FieldName, p.fieldLiteral(lit)})
 	}
 
 	lit := renderLiteral(op.ParamStructName, parts)

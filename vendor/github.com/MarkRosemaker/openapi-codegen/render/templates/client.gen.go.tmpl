@@ -698,11 +698,7 @@ func (c *Client) {{ $op.Name }}Pages(ctx context.Context{{ $op.ArgsDecl }}) iter
 
 		return c.{{ $op.Name }}(ctx{{ .Args }})
 	}, func(l {{ $op.SuccessReturn.Nilable }}) ({{ .CursorType }}, bool) {
-		{{- if .MoreField }}
-		return l.{{ .NextField }}, l.{{ .MoreField }}
-		{{- else }}
-		return l.{{ .NextField }}, l.{{ .NextField }} != {{ .Zero }}
-		{{- end }}
+		{{ .Next }}
 	})
 }
 
