@@ -5,7 +5,7 @@
 
 # openapi-enrich
 
-[![Go Reference](https://pkg.go.dev/badge/github.com/MarkRosemaker/openapi-enrich.svg)](https://pkg.go.dev/github.com/MarkRosemaker/openapi-enrich) ![Code Coverage](https://img.shields.io/badge/coverage-84%25-green) [![License](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](LICENSE)
+[![Go Reference](https://pkg.go.dev/badge/github.com/MarkRosemaker/openapi-enrich.svg)](https://pkg.go.dev/github.com/MarkRosemaker/openapi-enrich) ![Code Coverage](https://img.shields.io/badge/coverage-85%25-green) [![License](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](LICENSE)
 
 <h3 align="center">Build an API spec out of the traffic you already have.</h3>
 
@@ -54,7 +54,10 @@ What it infers:
   Alpha Vantage's `RANGE=2023-07-01&RANGE=2023-08-31`, an exploded one.
   Digits are an integer only as an integer is written back: `+966551234567`
   and `01001234567` stay strings, since an integer would lose the `+` or the
-  `0`. A value sent as text never contradicts a string, so a parameter,
+  `0`. A decimal in a query, as `lat=48.87063`, is a number by the same rule:
+  `1.10`, which may be a version, stays a string, as does any decimal in a
+  header. Where the document declares a number, or a list of them, `48.870` is
+  one however it is written. A value sent as text never contradicts a string, so a parameter,
   query or header, that the document declares a string takes any value as
   one: digits, `true` or `a,b`. A response body is JSON, whose `123` is a
   number, so this is for parameters alone.

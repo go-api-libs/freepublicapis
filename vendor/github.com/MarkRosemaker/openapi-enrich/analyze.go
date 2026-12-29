@@ -185,7 +185,7 @@ func processQueryParams(doc *openapi.Document, pi *openapi.PathItem, op *openapi
 			default:
 				var err error
 
-				schema, err = scalarSchema(value)
+				schema, err = querySchema(value)
 				if err != nil {
 					return nil, fmt.Errorf("param %q: %w", name, err)
 				}
@@ -483,8 +483,9 @@ func findParam(piParams, opParams openapi.ParameterList, name string, in openapi
 // readAsDeclared reads the value sent as text the way the declared schema
 // says, where the text does not contradict it. Any text is a string, so a
 // parameter declared a string takes digits, true or a comma list as one; an
-// array declared of strings takes any items. Text a declared integer cannot
-// hold, such as abc, is left to fail the merge.
+// array declared of strings takes any items, one alone too. A parameter or an
+// item declared a number takes 48.870 as one, whatever its format. Text a
+// declared integer cannot hold, such as abc, is left to fail the merge.
 func readAsDeclared(declared *openapi.Schema, incoming *openapi.Parameter, text string) error {
 	got := incoming.Schema
 	want := deref(declared)
@@ -501,9 +502,57 @@ func readAsDeclared(declared *openapi.Schema, incoming *openapi.Parameter, text 
 	case want.Type == openapi.TypeArray && want.Items != nil && deref(want.Items).Type == openapi.TypeString &&
 		got.Type == openapi.TypeArray && got.Items != nil && deref(got.Items).Type != openapi.TypeString:
 		got.Items = &openapi.Schema{Type: openapi.TypeString}
+	case want.Type == openapi.TypeArray && want.Items != nil && deref(want.Items).Type == openapi.TypeString &&
+		got.Type != openapi.TypeArray:
+		incoming.Schema = &openapi.Schema{Type: openapi.TypeString} // the one item sent
+	case isNumeric(want) && isNumberText(text) && got.Type != openapi.TypeInteger:
+		incoming.Schema = numberLike(want)
+	case want.Type == openapi.TypeArray && want.Items != nil && isNumeric(deref(want.Items)) &&
+		!slices.ContainsFunc(strings.Split(text, ","), func(s string) bool { return !isNumberText(strings.TrimSpace(s)) }):
+		if got.Type != openapi.TypeArray {
+			got = &openapi.Schema{Type: openapi.TypeArray, Items: got}
+			incoming.Schema = got
+		}
+
+		if deref(got.Items).Type != openapi.TypeInteger {
+			got.Items = numberLike(deref(want.Items))
+		}
 	}
 
 	return nil
+}
+
+// isNumeric reports whether s is declared a number or an integer.
+func isNumeric(s *openapi.Schema) bool {
+	return s.Type == openapi.TypeNumber || s.Type == openapi.TypeInteger
+}
+
+// numberLike is a number of the format of declared, if that is a number: one value as text says nothing of the format.
+func numberLike(declared *openapi.Schema) *openapi.Schema {
+	s := &openapi.Schema{Type: openapi.TypeNumber}
+	if declared.Type == openapi.TypeNumber {
+		s.Format = declared.Format
+	}
+
+	return s
+}
+
+// isNumberText reports whether value is a number as JSON writes one, such as 48.870 or -5.
+func isNumberText(value string) bool {
+	v := jsontext.Value(value)
+	return v.IsValid() && v.Kind() == '0'
+}
+
+// querySchema infers a schema from a single value of a query: a decimal, such as a latitude, is a number where it is
+// written the one way a number is written back, so 1.10, which may be a version, is text. In a header, a decimal is
+// more often a version, so [scalarSchema] takes it for text.
+func querySchema(value string) (*openapi.Schema, error) {
+	if f, err := strconv.ParseFloat(value, 64); err == nil && strings.Contains(value, ".") &&
+		strconv.FormatFloat(f, 'f', -1, 64) == value {
+		return &openapi.Schema{Type: openapi.TypeNumber, Format: openapi.FormatDouble}, nil
+	}
+
+	return scalarSchema(value)
 }
 
 // scalarSchema infers a schema from a single string value.
@@ -531,7 +580,7 @@ func commaListSchema(value string) (*openapi.Schema, error) {
 
 	var itemSchema *openapi.Schema
 	for _, part := range parts {
-		s, err := scalarSchema(strings.TrimSpace(part))
+		s, err := querySchema(strings.TrimSpace(part))
 		if err != nil {
 			return nil, err
 		}

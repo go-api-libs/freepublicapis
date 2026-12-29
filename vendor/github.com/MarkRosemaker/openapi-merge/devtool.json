@@ -12,8 +12,8 @@
 		"schema-inference",
 		"swagger"
 	],
-	"coverage": 86.9,
-	"devtoolVersion": "v0.0.0-20261229175636-f76dfc8bb70b",
+	"coverage": 87.1,
+	"devtoolVersion": "v0.0.0-20261229190914-d86fc817d2cb",
 	"kind": "library",
 	"reviewed": "2026-12-24T10:59:48Z",
 	"tools": {
