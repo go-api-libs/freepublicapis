@@ -12,6 +12,8 @@ jobs:
       - uses: actions/setup-go@v7
         with:
           go-version-file: go.mod
+      # setup-go forbids Go to fetch a newer version, which a tool may need.
+      - run: echo "GOTOOLCHAIN=auto" >> "$GITHUB_ENV"
       - run: go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.16.0
       - run: golangci-lint run
       - run: go test -race ./...
@@ -25,6 +27,8 @@ jobs:
       - uses: actions/setup-go@v7
         with:
           go-version-file: go.mod
+      # setup-go forbids Go to fetch a newer version, which a tool may need.
+      - run: echo "GOTOOLCHAIN=auto" >> "$GITHUB_ENV"
       # What devtool.json pins, which make verify installs where it is
       # missing, kept between runs for as long as the pins stay the same.
       - id: pins
