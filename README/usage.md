@@ -4,14 +4,16 @@ To install the library, use the following command:
 go get github.com/go-api-libs/freepublicapis/pkg/freepublicapis
 ```
 
+The API needs no key, and answers up to 1000 calls a day.
 
-### Example 1: Get a Random API
+### Example: An API at Random
 
 ```go
 package main
 
 import (
 	"context"
+	"fmt"
 
 	"github.com/go-api-libs/freepublicapis/pkg/freepublicapis"
 )
@@ -22,72 +24,13 @@ func main() {
 		panic(err)
 	}
 
-	ctx := context.Background()
-	simpleAPIInfo, err := c.GetRandom(ctx)
+	a, err := c.GetRandomAPI(context.Background())
 	if err != nil {
 		panic(err)
 	}
 
-	// Use simpleAPIInfo object
+	fmt.Printf("%s %s: %s\n", a.Emoji, a.Title, a.Description)
 }
-
 ```
 
-### Example 2: Get a Specific API by ID
-
-```go
-package main
-
-import (
-	"context"
-
-	"github.com/go-api-libs/freepublicapis/pkg/freepublicapis"
-)
-
-func main() {
-	c, err := freepublicapis.NewClient()
-	if err != nil {
-		panic(err)
-	}
-
-	ctx := context.Background()
-	simpleAPIInfo, err := c.GetAPI(ctx, 275)
-	if err != nil {
-		panic(err)
-	}
-
-	// Use simpleAPIInfo object
-}
-
-```
-
-### Example 3: List APIs with Parameters
-
-```go
-package main
-
-import (
-	"context"
-
-	"github.com/go-api-libs/freepublicapis/pkg/freepublicapis"
-)
-
-func main() {
-	c, err := freepublicapis.NewClient()
-	if err != nil {
-		panic(err)
-	}
-
-	ctx := context.Background()
-	apiInfos, err := c.ListApis(ctx, &freepublicapis.ListApisParams{
-		Limit: 10,
-		Sort:  "best",
-	})
-	if err != nil {
-		panic(err)
-	}
-
-	// Use apiInfos slice
-}
-
-```
+`ListAPIs` lists as many as you ask for, the best, newest, fastest or most popular first, and `GetAPI` gets one by its ID. For tests, package `freepublicapistest` starts a server that answers as your test says, and a client that calls it.

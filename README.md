@@ -3,10 +3,9 @@
 
 [![OpenAPI](https://img.shields.io/badge/OpenAPI-3.1.0-blue)](./api/openapi.json) [![Official Documentation](https://img.shields.io/badge/docs-API-blue)](https://www.freepublicapis.com/api) ![API Health](https://img.shields.io/badge/API_health-94%25-brightgreen) [![Go Reference](https://pkg.go.dev/badge/github.com/go-api-libs/freepublicapis.svg)](https://pkg.go.dev/github.com/go-api-libs/freepublicapis) ![Code Coverage](https://img.shields.io/badge/coverage-93%25-brightgreen) [![License](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](LICENSE)
 
-![Code Coverage](https://img.shields.io/badge/coverage-100%25-brightgreen)
-![API Health](https://img.shields.io/badge/API_health-90%25-brightgreen)
+<h3 align="center">A catalogue of free APIs, in Go</h3>
 
-FreePublicAPIs now has a free public API! The Free Public APIs API provides up-to-date information on every free public API listed on freepublicapis.com. Perfect for developers, students and hobbyists. It is limited to 1000 requests a day, if you need more, feel free to reach out. Also if you build something with this API, make sure to add it as a showcase project here. ([Source](https://freepublicapis.com/api))
+A Go client for the API of [freepublicapis.com](https://www.freepublicapis.com), a catalogue of APIs that anyone can use for free. For each it knows what the API does, where its documentation is, and how reliably it answers. Many of the libraries of [go-api-libs](https://github.com/go-api-libs) were started from an entry there.
 
 ## Usage
 
@@ -16,14 +15,16 @@ To install the library, use the following command:
 go get github.com/go-api-libs/freepublicapis/pkg/freepublicapis
 ```
 
+The API needs no key, and answers up to 1000 calls a day.
 
-### Example 1: Get a Random API
+### Example: An API at Random
 
 ```go
 package main
 
 import (
 	"context"
+	"fmt"
 
 	"github.com/go-api-libs/freepublicapis/pkg/freepublicapis"
 )
@@ -34,75 +35,16 @@ func main() {
 		panic(err)
 	}
 
-	ctx := context.Background()
-	simpleAPIInfo, err := c.GetRandom(ctx)
+	a, err := c.GetRandomAPI(context.Background())
 	if err != nil {
 		panic(err)
 	}
 
-	// Use simpleAPIInfo object
+	fmt.Printf("%s %s: %s\n", a.Emoji, a.Title, a.Description)
 }
-
 ```
 
-### Example 2: Get a Specific API by ID
-
-```go
-package main
-
-import (
-	"context"
-
-	"github.com/go-api-libs/freepublicapis/pkg/freepublicapis"
-)
-
-func main() {
-	c, err := freepublicapis.NewClient()
-	if err != nil {
-		panic(err)
-	}
-
-	ctx := context.Background()
-	simpleAPIInfo, err := c.GetAPI(ctx, 275)
-	if err != nil {
-		panic(err)
-	}
-
-	// Use simpleAPIInfo object
-}
-
-```
-
-### Example 3: List APIs with Parameters
-
-```go
-package main
-
-import (
-	"context"
-
-	"github.com/go-api-libs/freepublicapis/pkg/freepublicapis"
-)
-
-func main() {
-	c, err := freepublicapis.NewClient()
-	if err != nil {
-		panic(err)
-	}
-
-	ctx := context.Background()
-	apiInfos, err := c.ListApis(ctx, &freepublicapis.ListApisParams{
-		Limit: 10,
-		Sort:  "best",
-	})
-	if err != nil {
-		panic(err)
-	}
-
-	// Use apiInfos slice
-}
-
-```
+`ListAPIs` lists as many as you ask for, the best, newest, fastest or most popular first, and `GetAPI` gets one by its ID. For tests, package `freepublicapistest` starts a server that answers as your test says, and a client that calls it.
 
 ## Additional Information
 
