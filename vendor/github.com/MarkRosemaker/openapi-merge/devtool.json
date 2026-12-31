@@ -13,7 +13,7 @@
 		"swagger"
 	],
 	"coverage": 87.1,
-	"devtoolVersion": "v0.0.0-20261229190914-d86fc817d2cb",
+	"devtoolVersion": "v0.0.0-20261231171411-6e3309401186",
 	"kind": "library",
 	"reviewed": "2026-12-24T10:59:48Z",
 	"tools": {
