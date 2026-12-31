@@ -1,7 +1,9 @@
 {
+	"description": "Go types that API libraries share, such as an email address, each checked as it is read from JSON.",
 	"coverage": 100,
-	"devtoolVersion": "v0.0.0-20261225195334-8162d6163ceb",
-	"kind": "apilib",
+	"devtoolVersion": "v0.0.0-20261229235755-2bc2d5f25308",
+	"kind": "library",
+	"reviewed": "2026-12-30T22:43:27Z",
 	"tools": {
 		"golangci-lint": "v2.16.0",
 		"govulncheck": "v1.11.0",

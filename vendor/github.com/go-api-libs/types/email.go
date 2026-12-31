@@ -5,11 +5,28 @@ import (
 	"encoding/json/v2"
 	"errors"
 	"fmt"
+	"net/netip"
 	"regexp"
+	"strings"
 )
 
-// regex from https://emailregex.com/
-var reEmail = regexp.MustCompile(`(?m)(?:[a-z0-9!#$%&'*+/=?^_` + "`" + `{|}~-]+(?:\.[a-z0-9!#$%&'*+/=?^_` + "`" + `{|}~-]+)*|"(?:[\x01-\x08\x0b\x0c\x0e-\x1f\x21\x23-\x5b\x5d-\x7f]|\\[\x01-\x09\x0b\x0c\x0e-\x7f])*")@(?:(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z0-9](?:[a-z0-9-]*[a-z0-9])?|\[(?:(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\.){3}(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?|[a-z0-9-]*[a-z0-9]:(?:[\x01-\x08\x0b\x0c\x0e-\x1f\x21-\x5a\x53-\x7f]|\\[\x01-\x09\x0b\x0c\x0e-\x7f])+)\])`)
+// How long an address and its local part, the one before the @, may be. RFC 5321, section 4.5.3.1, allows a path 256
+// characters, two of which are the angle brackets around the address.
+const (
+	maxEmailLen     = 254
+	maxLocalPartLen = 64
+)
+
+// label is a part of a domain name between dots, of up to 63 characters.
+const label = `[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?`
+
+var (
+	// reLocalPart is Local-part in RFC 5321, section 4.1.2: a Dot-string of what RFC 5322 calls atext, or a Quoted-string.
+	reLocalPart = regexp.MustCompile("^(?:[a-zA-Z0-9!#$%&'*+/=?^_`{|}~-]+(?:\\.[a-zA-Z0-9!#$%&'*+/=?^_`{|}~-]+)*" +
+		`|"(?:[ !#-\[\]-~]|\\[ -~])*")$`)
+	// reDomain is Domain in the same section, of at least two labels, as section 2.3.5 wants it fully qualified.
+	reDomain = regexp.MustCompile(`^` + label + `(?:\.` + label + `)+$`)
+)
 
 // ErrInvalidEmail is returned when an email is invalid.
 var ErrInvalidEmail = errors.New("invalid email")
@@ -17,13 +34,41 @@ var ErrInvalidEmail = errors.New("invalid email")
 // Email is a string that represents an email address.
 type Email string
 
-// Validate checks if the email is valid.
+// Validate checks that the email is an address mail can be sent to, a Mailbox as RFC 5321 defines it, and nothing
+// else: no name, angle brackets, comment or white space around it, which RFC 5322 allows in the header of a message.
 func (e Email) Validate() error {
-	if !reEmail.MatchString(string(e)) {
+	local, domain, _ := strings.CutLast(string(e), "@")
+	if len(e) > maxEmailLen || len(local) > maxLocalPartLen ||
+		!reLocalPart.MatchString(local) || !isDomain(domain) && !isAddressLiteral(domain) {
 		return fmt.Errorf("%w: %q", ErrInvalidEmail, e)
 	}
 
 	return nil
+}
+
+// isDomain reports whether s is a fully qualified domain name. One that ends in a number is an IP address, which only
+// an address literal may hold.
+func isDomain(s string) bool {
+	_, last, _ := strings.CutLast(s, ".")
+
+	return reDomain.MatchString(s) && strings.Trim(last, "0123456789") != ""
+}
+
+// isAddressLiteral reports whether s is an IP address in square brackets, as in RFC 5321, section 4.1.3.
+func isAddressLiteral(s string) bool {
+	s, opened := strings.CutPrefix(s, "[")
+	s, closed := strings.CutSuffix(s, "]")
+
+	const tag = "IPv6:"
+
+	isIPv6 := len(s) > len(tag) && strings.EqualFold(s[:len(tag)], tag)
+	if isIPv6 {
+		s = s[len(tag):]
+	}
+
+	ip, err := netip.ParseAddr(s)
+
+	return opened && closed && err == nil && ip.Is4() != isIPv6 && ip.Zone() == ""
 }
 
 var _ json.UnmarshalerFrom = (*Email)(nil)

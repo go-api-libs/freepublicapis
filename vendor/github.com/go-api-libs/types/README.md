@@ -3,16 +3,17 @@
 
 [![Go Reference](https://pkg.go.dev/badge/github.com/go-api-libs/types.svg)](https://pkg.go.dev/github.com/go-api-libs/types) ![Code Coverage](https://img.shields.io/badge/coverage-100%25-brightgreen) [![License](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](LICENSE)
 
-![Code Coverage](https://img.shields.io/badge/coverage-100%25-brightgreen)
+<h3 align="center">Types that API libraries share</h3>
 
-This library offers a collection of commonly used data types in API contexts, ensuring correct marshalling, unmarshalling, and validation. By standardizing these types across all our API libraries, we aim to reduce redundancy, increase consistency, and enhance type safety.
+Data types for Go libraries that talk to APIs, each of which checks what it reads from JSON. For now there is one: `Email`. The libraries of [go-api-libs](https://github.com/go-api-libs/) use it, so an email address in an answer they return has been checked.
 
 ## Features
 
-- **Standardized Types**: Tailored for API data interchange
-- **Validation**: Built-in validation rules to ensure data integrity before processing or transmission.
-- **JSON Marshalling/Unmarshalling**: Custom JSON handling for each type to handle special cases (e.g., ensuring email addresses are formatted correctly).
-- **Used Across go-api-libs**: These types are employed by all API libraries within the [go-api-libs](https://github.com/go-api-libs/) organization for consistency.
+- **Checked as it is read**: an answer with an invalid email address is an error, not a surprise later on.
+- **Valid means valid by the standard**: `Email` accepts an address mail can be sent to, as [RFC 5321](https://www.rfc-editor.org/rfc/rfc5321#section-4.1.2)
+  defines it, and nothing around it, such as a name or white space.
+- **An empty string is no email**, and is left empty.
+- **The same type in every library**, so that a value from one fits another.
 
 ## Usage
 
@@ -21,11 +22,6 @@ To install the library, use the following command:
 ```shell
 go get github.com/go-api-libs/types
 ```
-
-
-When using any of the API libraries from the [go-api-libs](https://github.com/go-api-libs/) organization, you can trust that types in successful API responses are valid.
-
-Beyond that, here's how you can use some types from this library:
 
 ```go
 package main
@@ -50,6 +46,7 @@ func main() {
 ## Additional Information
 
 - [**Go Reference**](https://pkg.go.dev/github.com/go-api-libs/types): API documentation.
+- [**Roadmap**](docs/roadmap.md): what is planned and not yet done.
 
 ## Contributing
 

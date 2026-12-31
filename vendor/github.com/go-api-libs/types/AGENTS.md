@@ -93,9 +93,6 @@ generated. Your own rules go below that block, where they win — in a
   correcting it is part of the work, not a separate errand.
 - `docs/architecture.md` describes the architecture as it stands. Update it
   in the same commit that changes the architecture.
-- `docs/roadmap.md` is work not yet done. Delete an entry when it is done.
-  Something worth doing but outside the current change goes here instead of
-  widening that change.
 - `mk/*.mk` is where a make target goes.
 - `AGENTS/*.md` is this file's repository-specific half, and is held to the
   same standard: true, worth the reading, and never a restatement of what is
@@ -106,6 +103,23 @@ generated. Your own rules go below that block, where they win — in a
   holds, do as
   [devtool's guide](https://github.com/MarkRosemaker/devtool/blob/main/docs/review.md)
   says.
+
+## The roadmap
+
+`docs/roadmap.md`, with the files in `docs/roadmap/` it links to, is what
+will be: the work not yet done, and nothing else. The owner adds plans and
+ideas to it outside any conversation.
+
+- A pull request that implements an item removes it in the same pull
+  request: the whole entry or file, or the part that is done.
+- An item you find already implemented, by earlier work or by the owner,
+  goes too, in the pull request at hand.
+- Where part of an item still says something true about the repository,
+  move it into the document that describes what is, such as
+  `docs/architecture.md` or `README/`, rewritten to say what is. Otherwise
+  delete it. Keep no record of what was done: that is git's.
+- Work worth doing outside the current change goes here, rather than
+  widening the change.
 
 ## Code
 
@@ -120,6 +134,91 @@ generated. Your own rules go below that block, where they win — in a
 - Check a claim before writing it down: read the source, run the command.
 - Ask before making a decision that is the owner's — scope, or which of two
   designs. Do not ask about the process above; follow it.
+
+## Calling an API
+
+- Call an API through its library under
+  [go-api-libs](https://github.com/go-api-libs) where there is one. Where
+  there is none, or none good enough, consider starting one with
+  `devtool new`: it records real calls and generates the library from them,
+  with the `openapi-*` tools, as
+  [devtool's guide](https://github.com/MarkRosemaker/devtool/blob/main/docs/new-api-library.md)
+  says.
+- Never hand-roll a call. Where the framework cannot do what is needed,
+  improve it, in the library or in the `openapi-*` tools, rather than
+  working around it here.
+- Google's APIs are the one exception: call them through Google's own Go
+  clients, under `google.golang.org/api` and `cloud.google.com/go`, which
+  Google keeps well. Their tests answer as Google does from a server of
+  their own. The rest of this section is about a go-api-libs library.
+- A library generated in debug mode has `WithDebugFile`: always create its
+  client with `NewClient(WithDebugFile("debug/<library>.json"))`, so a
+  response it cannot decode is recorded there, for the library to learn
+  from. No other option: no HTTP client of your own, no key passed in.
+- Credentials come from the environment variable the library reads, which
+  `NewClient`'s documentation names. `NewClient` fails without them, so
+  there is nothing to check here.
+- Production code takes the library's `*Client`, not an interface of your
+  own, so a test can hand it one.
+
+### When a call fails
+
+A library never retries or paces its calls: a call fails fast, and what to
+do about it is yours. Do not retry by default. Add a retry only where a
+failure has shown one is needed, such as a call the user waits on that the
+API turns away when busy, and keep it to what
+`github.com/go-api-libs/api` says of the error:
+
+- `api.NotSent(err)`: the request certainly never reached the API (the host
+  not found, the connection refused). Sending it again is safe, whatever it
+  does.
+- `api.RetryAfter(err)`: how long the API asked to wait, as with 429 Too
+  Many Requests or 503 Service Unavailable. Wait that long before trying
+  again, or give up if it is longer than the caller can wait.
+
+Any other failure may have come after the API acted, so retry it only where
+the call does the same however often it is sent. Bound every retry by the
+context's deadline, never by a loop of your own.
+
+```go
+if d, ok := api.RetryAfter(err); ok || api.NotSent(err) {
+	select {
+	case <-time.After(d): // zero when only NotSent holds
+		return c.ListTasks(ctx, params) // once: a second failure is the caller's
+	case <-ctx.Done():
+		return nil, err
+	}
+}
+```
+
+### Testing a call
+
+Test code that calls an API against the library's fake, never against the
+real API and never with a mock of the client. Every library generates one:
+the package `<library>test` beside its client. The test gets the library's
+real client, calling a server of the test's own, so what it sends and what
+it decodes are tested too. Each test has its own server, so tests run in
+parallel, and none passes an option or sets an environment variable.
+
+```go
+// fake answers the operations the test calls; any other answers 501.
+type fake struct{ notion.UnimplementedService }
+
+func (fake) PatchPage(_ context.Context, id notion.ID, _ *notion.PatchPageParams, body notion.PatchPage) (*notion.PageOrPartial, error) {
+	// as the API refuses: its status and its own error, which the client returns
+	return nil, &server.Reply{Code: http.StatusNotFound, Body: notion.Error{Status: 404, Code: notion.ErrorCodeObjectNotFound}}
+}
+
+func TestDeleteCard(t *testing.T) {
+	t.Parallel()
+
+	b := newBoard(notiontest.NewClient(t, fake{})) // the real client, calling the fake
+	// ...
+}
+```
+
+A fake keeps what the test checks, such as the bodies it was sent, in
+fields of its own. `server.Reply` is from `github.com/go-api-libs/api/server`.
 
 ## Reviews
 
