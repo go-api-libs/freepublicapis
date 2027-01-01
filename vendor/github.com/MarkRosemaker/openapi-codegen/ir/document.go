@@ -84,6 +84,10 @@ func FromDocument(doc *openapi.Document, packageName, userAgent string, producti
 	auth, schemes := fromSecurity(doc.Components.SecuritySchemes, doc.Security, doc.Info.Title)
 	auth.Default = defaultAuth(doc.Security, schemes, auth)
 
+	if beside, required := besideKey(doc.Security, schemes); required {
+		auth.Beside = beside
+	}
+
 	globalParamsMap, err := getGlobalParams(doc.Paths, doc.Info.Title)
 	if err != nil {
 		return nil, fmt.Errorf("getting global parameters: %w", err)
@@ -271,10 +275,12 @@ func fromPaths(paths openapi.Paths, docSecurity openapi.SecurityRequirements, de
 			irOp.BaseURL = override
 			irOp.Auth = defaultAuth
 			irOp.AuthOptional = optionalAuth(docSecurity)
+			irOp.Beside, irOp.BesideRequired = besideKey(docSecurity, schemes)
 
 			if op.Security != nil {
 				irOp.Auth = requiredAuth(op.Security, schemes)
 				irOp.AuthOptional = optionalAuth(op.Security)
+				irOp.Beside, irOp.BesideRequired = besideKey(op.Security, schemes)
 			}
 
 			ops = append(ops, *irOp)
@@ -433,17 +439,61 @@ func optionalAuth(security openapi.SecurityRequirements) bool {
 	return len(security) > 1 && slices.ContainsFunc(security, func(r openapi.SecurityRequirement) bool { return len(r) == 0 })
 }
 
-// requiredAuth is the first scheme the client supports among the alternatives a security requirement lists.
+// requiredAuth is the scheme of the first requirement of security that lists one the client supports: the API key where
+// it lists one, as what goes in the Authorization header can be sent beside it, see besideKey.
 func requiredAuth(security openapi.SecurityRequirements, schemes map[openapi.SecuritySchemeName]AuthScheme) AuthScheme {
 	for _, req := range security {
+		var first AuthScheme
+
 		for _, name := range slices.Sorted(maps.Keys(req)) {
-			if a, ok := schemes[name]; ok {
+			a := schemes[name]
+			if a == AuthAPIKey {
 				return a
 			}
+
+			first = cmp.Or(first, a)
+		}
+
+		if first != "" {
+			return first
 		}
 	}
 
 	return ""
+}
+
+// besideKey is the bearer token or basic auth a requirement of security lists beside an API key, or "", and whether
+// every requirement does, so that a call without it is refused. It is "" where the API key is not what the operation
+// sends, see requiredAuth.
+func besideKey(security openapi.SecurityRequirements, schemes map[openapi.SecuritySchemeName]AuthScheme) (beside AuthScheme, required bool) {
+	if requiredAuth(security, schemes) != AuthAPIKey {
+		return "", false
+	}
+
+	required = true
+
+	for _, req := range security {
+		var key bool
+
+		var other AuthScheme
+
+		for _, name := range slices.Sorted(maps.Keys(req)) {
+			if a := schemes[name]; a == AuthAPIKey {
+				key = true
+			} else {
+				other = cmp.Or(other, a)
+			}
+		}
+
+		if !key || other == "" {
+			required = false
+			continue
+		}
+
+		beside = cmp.Or(beside, other)
+	}
+
+	return beside, required && beside != ""
 }
 
 type paramMap = ordmap.OrderedMap[*openapi.Parameter, Param]

@@ -51,7 +51,7 @@ func FromOperation(
 	// Resolve each parameter and index by name for path arg computation.
 	var pathParams, queryParams, headerParams, fixedParams []Param
 
-	paramByName := make(map[string]Param, len(merged))
+	pathParamByName := make(map[string]Param, len(merged))
 
 	for _, pRef := range merged {
 		p := pRef.Value
@@ -72,7 +72,9 @@ func FromOperation(
 		ref := cmp.Or(pRef.Ref, &openapi.Reference{})
 		param.Description = cmp.Or(ref.Description, param.Description)
 
-		paramByName[p.Name] = param
+		if p.In == openapi.ParameterLocationPath { // a query parameter may have the same name
+			pathParamByName[p.Name] = param
+		}
 
 		if param.Value != "" {
 			param.In = string(p.In)
@@ -98,7 +100,7 @@ func FromOperation(
 		}
 	}
 
-	joinArgs := buildJoinPathArgs(parsedPath, paramByName)
+	joinArgs := buildJoinPathArgs(parsedPath, pathParamByName)
 
 	hasParams := len(pathParams)+len(queryParams)+len(headerParams) > 0
 

@@ -47,7 +47,7 @@ func buildResponse(resp *cassette.Response, existing *openapi.Response) (*openap
 		r.Content.Set(openapi.MediaRange(mediaType), &openapi.MediaType{Schema: binarySchema()})
 
 	case isJSONMediaType(mediaType):
-		schema, err := newSchemaFromJSON(resp.Body)
+		schema, err := jsonBodySchema(resp.Body, existing, mediaType)
 		if err != nil {
 			return nil, nil, fmt.Errorf("creating schema from JSON: %w", err)
 		}
@@ -59,7 +59,7 @@ func buildResponse(resp *cassette.Response, existing *openapi.Response) (*openap
 
 	case cassette.IsText(mediaType) && isJSONValue(resp.Body):
 		// JSON that calls itself something else, as LeetCode's problem lists call themselves text/html
-		schema, err := newSchemaFromJSON(resp.Body)
+		schema, err := jsonBodySchema(resp.Body, existing, mediaType)
 		if err != nil {
 			return nil, nil, fmt.Errorf("creating schema from JSON: %w", err)
 		}
@@ -225,6 +225,38 @@ func htmlValues(body []byte, sources htmlSources) (*openapi.MediaType, []byte, e
 	}
 
 	return &openapi.MediaType{Schema: obj, Extensions: ext}, data.Bytes(), nil
+}
+
+// jsonBodySchema is the schema inferred from body, read position by position where existing, the response the document
+// has, or nil, declares a tuple of its length: alone, the World Bank's [page details, null] reads as a list of objects.
+func jsonBodySchema(body []byte, existing *openapi.Response, mediaType string) (*openapi.Schema, error) {
+	s, err := newSchemaFromJSON(body)
+	if err != nil || s.Items == nil || existing == nil || existing.Content[openapi.MediaRange(mediaType)] == nil {
+		return s, err
+	}
+
+	declared := deref(existing.Content[openapi.MediaRange(mediaType)].Schema)
+	if declared == nil || len(declared.PrefixItems) == 0 {
+		return s, nil
+	}
+
+	var elems []jsontext.Value
+	if err := json.Unmarshal(body, &elems); err != nil {
+		return nil, err
+	}
+
+	if len(elems) != len(declared.PrefixItems) {
+		return s, nil
+	}
+
+	tuple := &openapi.Schema{Type: openapi.TypeArray, PrefixItems: make(openapi.SchemaList, len(elems))}
+	for i, elem := range elems {
+		if tuple.PrefixItems[i], err = newSchemaFromJSON(elem); err != nil {
+			return nil, err
+		}
+	}
+
+	return tuple, nil
 }
 
 // valueSchema is the schema of the value v the page carries at src, inferred as JSON is, and that of its JSON-LD as

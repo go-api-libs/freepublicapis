@@ -157,12 +157,16 @@ type Operation struct {
 	// Auth is the scheme whose credential the operation sends, if any.
 	Auth AuthScheme `json:"auth,omitzero"`
 	// AuthOptional is set if the operation may also be called without credentials, which it sends all the same.
-	AuthOptional bool   `json:"authOptional,omitzero"`
-	Name         string `json:"name,omitzero"`
-	Description  string `json:"description,omitzero"`
-	Summary      string `json:"summary,omitzero"`
-	Method       string `json:"method,omitzero"`
-	PathTemplate string `json:"pathTemplate,omitzero"`
+	AuthOptional bool `json:"authOptional,omitzero"`
+	// Beside is the scheme whose credential the operation sends beside the API key Auth names, if any: as a user's
+	// bearer token beside an app's key. It is sent where it is set, and has to be where BesideRequired is set.
+	Beside         AuthScheme `json:"beside,omitzero"`
+	BesideRequired bool       `json:"besideRequired,omitzero"`
+	Name           string     `json:"name,omitzero"`
+	Description    string     `json:"description,omitzero"`
+	Summary        string     `json:"summary,omitzero"`
+	Method         string     `json:"method,omitzero"`
+	PathTemplate   string     `json:"pathTemplate,omitzero"`
 	// PathQuery is the query the path key fixes, as function=OVERVIEW in /query?function=OVERVIEW, which tells the
 	// operation apart from others at its path; its parameters are among FixedParams.
 	PathQuery    string   `json:"pathQuery,omitzero"`
@@ -879,6 +883,9 @@ type Auth struct {
 	Others []APIKey `json:"others,omitzero"`
 	// Default is the scheme operations use unless they name their own, so the client requires its credential.
 	Default AuthScheme `json:"default,omitzero"`
+	// Beside is the scheme every requirement of the document's security lists beside an API key, so the client
+	// requires its credential too.
+	Beside AuthScheme `json:"beside,omitzero"`
 }
 
 // AuthScheme names the credential an operation sends: in its Authorization header, or an API key where its scheme

@@ -265,6 +265,16 @@ func NewClient(opts ...ClientOption) (*Client, error) {
 	}
 	{{ end }}{{ end }}{{ end }}
 
+	{{ if eq .Auth.Beside "bearer" }}
+	if c.bearer == "" {
+		return nil, errors.New("bearer token {{ .Auth.Bearer.Name }} not provided")
+	}
+	{{ else if eq .Auth.Beside "basic" }}
+	if c.basic == "" {
+		return nil, errors.New("basic auth {{ .Auth.Basic.UsernameEnvName }} / {{ .Auth.Basic.PasswordEnvName }} not provided")
+	}
+	{{ end }}
+
 	{{ with .APIKey }}
 	if {{ .FormatExpr }} == "" {
 		{{ with .EnvName -}}
@@ -348,6 +358,17 @@ func (c *Client) {{.Name}}(ctx context.Context{{range .PathParams}}, {{.GoName}}
 		return {{if .SuccessReturn}}nil, {{end}}errors.New("API key {{ or $.Auth.APIKey.EnvName $.Auth.APIKey.Name }} not provided")
 	}
 {{ end }}
+{{- if and .BesideRequired (ne .Beside $.Auth.Beside) }}
+{{- if eq .Beside "bearer" }}
+	if c.bearer == "" {
+		return {{if .SuccessReturn}}nil, {{end}}errors.New("bearer token {{ $.Auth.Bearer.Name }} not provided")
+	}
+{{ else }}
+	if c.basic == "" {
+		return {{if .SuccessReturn}}nil, {{end}}errors.New("basic auth {{ $.Auth.Basic.UsernameEnvName }} / {{ $.Auth.Basic.PasswordEnvName }} not provided")
+	}
+{{ end }}
+{{- end }}
 {{/* Always declared: the request below uses u whether or not the operation
      adds path segments. JoinPath returns a copy, so assigning c.baseURL
      directly would let a query string mutate the client's base URL. */}}
@@ -433,6 +454,15 @@ func (c *Client) {{.Name}}(ctx context.Context{{range .PathParams}}, {{.GoName}}
 	{{- if not $op.ParamsInStruct.Required -}}
 	}
 	{{- end }}
+{{- end }}
+{{- if .BesideRequired }}
+
+	req.Header.Set("Authorization", c.{{ .Beside }})
+{{- else if .Beside }}
+
+	if c.{{ .Beside }} != "" {
+		req.Header.Set("Authorization", c.{{ .Beside }})
+	}
 {{- end }}
 {{- if eq .Auth "apiKey" }}{{ if eq $.Auth.APIKey.In "header" }}
 

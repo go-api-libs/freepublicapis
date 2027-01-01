@@ -107,6 +107,12 @@ What it infers:
   `{"Information": "…"}` past the day's limit, learns nothing of the response
   from a call that got one: a JSON object whose every member is a property of
   that schema. The call's path and parameters are still learned.
+- **Tuples** — an array whose elements are of types that do not go together, as a
+  string beside a boolean, or an object beside an array in the World Bank's
+  `[page details, results]`, gets a schema for each position (`prefixItems`).
+  A JSON body is read position by position too where the document declares a
+  tuple of its length, so one holding `null`, as `[page details, null]`, is not
+  taken for a list.
 - **Trailing slashes** — a path made from a URL that ends in a slash, as
   `/api/home/`, keeps it, since a server may tell the two apart.
 - **XML responses** — a text/xml, application/xml or +xml body is an object

@@ -214,7 +214,7 @@ func decodeArraySchema(dec *jsontext.Decoder) (*openapi.Schema, error) {
 		return s, nil
 	}
 
-	if item, ok := mergeHomogeneous(elems); ok {
+	if item, ok := mergeHomogeneous(elems); ok && !mixesObjectAndArray(elems) {
 		s.Items = item
 
 		// objects may be variants of a union, each to be routed to its own, so they meet the specification apart
@@ -233,6 +233,16 @@ func decodeArraySchema(dec *jsontext.Decoder) (*openapi.Schema, error) {
 	copy(s.PrefixItems, elems)
 
 	return s, nil
+}
+
+// mixesObjectAndArray reports whether elems holds both an object and an array: positions of a tuple, as the World Bank's
+// [page details, results], though the two do merge, into a union, as the values of one property.
+func mixesObjectAndArray(elems []*openapi.Schema) bool {
+	is := func(tp openapi.DataType) bool {
+		return slices.ContainsFunc(elems, func(s *openapi.Schema) bool { return s.Type == tp })
+	}
+
+	return is(openapi.TypeObject) && is(openapi.TypeArray)
 }
 
 // distinctSchemas returns l without the schemas equal to one before them.

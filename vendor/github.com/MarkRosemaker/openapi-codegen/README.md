@@ -341,6 +341,13 @@ How the specification maps onto Go:
   session cookie, and sent beside the API key only where it is set. Its replay
   tests clear its variable, and make a call recorded with it, its header, query
   parameter or any Cookie header, on a client that sends it, as the recording did.
+  A bearer token or basic auth listed in one requirement with an API key goes
+  beside it, as a user's token beside Trakt's app key. An operation every
+  requirement of which lists it fails before sending if it is missing; any other
+  sends it only where it is set, and its replay test accepts a recording made
+  without it. `NewClient` requires it only where every requirement of the
+  document's `security` lists it, so declare the key alone there for a client
+  that works without a user.
   A required `X-Api-User` header parameter, the user a key belongs to, as for
   Habitica, is read from `{TITLE}_USER_ID`, or the variable its `x-env-name`
   names, or given with `WithAPIUser`, and `NewClient` fails without one.
