@@ -239,7 +239,9 @@ window.API = {
         const raw = [];
         {{- end}}
         {{- .JSQuery}}
-        return apiFetch(`{{.JSPathTemplate}}?${ {{- .JSQueryString -}} }`, {
+        {{- /* a query of no parameters adds no "?": a server matching on the exact URI would take the path with one for another */}}
+        const qs = {{.JSQueryString}};
+        return apiFetch(`{{.JSPathTemplate}}${qs ? `?${qs}` : ""}`, {
             {{- if ne .Method "GET"}}
             method: {{printf "%q" .Method}},
             {{- end}}

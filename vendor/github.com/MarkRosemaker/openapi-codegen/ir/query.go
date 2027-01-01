@@ -495,7 +495,7 @@ func (op Operation) JSQueryString() string {
 		return `[q.toString(), ...raw].filter(Boolean).join("&")`
 	}
 
-	return "q"
+	return "q.toString()"
 }
 
 func (p Param) jsQuery() string {
