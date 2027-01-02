@@ -18,8 +18,14 @@ func (r ref) String() string {
 
 // collectResolveRefs expands references in a document that was just unmarshaled.
 func (l *loader) collectResolveRefs(doc *Document) error {
+	l.is30 = strings.HasPrefix(doc.OpenAPI, "3.0.")
+
 	// collect everything a reference may point to
 	l.collectDocument(doc, []string{"#"})
+
+	if l.needs31 {
+		doc.OpenAPI = "3.1.0"
+	}
 
 	// resolve all the references
 	if err := l.resolveDocument(doc); err != nil {

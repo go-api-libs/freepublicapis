@@ -26,6 +26,11 @@ func FromDocument(doc *openapi.Document, packageName, userAgent string, producti
 		return nil, err
 	}
 
+	clearable, err := rootFlag(doc, ExtensionClearable)
+	if err != nil {
+		return nil, err
+	}
+
 	if err := flatten.Document(doc, flatten.Config{MarkOrigin: true}); err != nil {
 		return nil, fmt.Errorf("flatten: %w", err)
 	}
@@ -83,6 +88,7 @@ func FromDocument(doc *openapi.Document, packageName, userAgent string, producti
 
 	auth, schemes := fromSecurity(doc.Components.SecuritySchemes, doc.Security, doc.Info.Title)
 	auth.Default = defaultAuth(doc.Security, schemes, auth)
+	auth.Optional = slices.ContainsFunc(doc.Security, func(r openapi.SecurityRequirement) bool { return len(r) == 0 })
 
 	if beside, required := besideKey(doc.Security, schemes); required {
 		auth.Beside = beside
@@ -102,12 +108,16 @@ func FromDocument(doc *openapi.Document, packageName, userAgent string, producti
 	readFormFiles(operations, schemas)
 	dropDecodedPointers(schemas, operations)
 
+	if clearable {
+		clearFields(schemas, operations)
+	}
+
 	answers, err := collectAnswers(operations, schemas)
 	if err != nil {
 		return nil, fmt.Errorf("paths: %w", err)
 	}
 
-	if err := paginate(operations, schemas); err != nil {
+	if err := paginate(operations, schemas, auth); err != nil {
 		return nil, fmt.Errorf("paths: %w", err)
 	}
 

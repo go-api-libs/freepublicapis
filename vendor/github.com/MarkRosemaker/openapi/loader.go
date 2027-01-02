@@ -22,6 +22,9 @@ type loader struct {
 	examples        map[string]*Example
 	securitySchemes map[string]*SecurityScheme
 	callbacks       map[string]*Callback
+
+	is30    bool // the document says it is of OpenAPI 3.0
+	needs31 bool // what was read can only be written as OpenAPI 3.1
 }
 
 func (l *loader) reset() {
@@ -35,6 +38,7 @@ func (l *loader) reset() {
 	l.examples = map[string]*Example{}
 	l.securitySchemes = map[string]*SecurityScheme{}
 	l.callbacks = map[string]*Callback{}
+	l.is30, l.needs31 = false, false
 }
 
 // newLoader returns an empty Loader.

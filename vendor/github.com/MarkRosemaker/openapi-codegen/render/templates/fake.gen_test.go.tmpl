@@ -62,7 +62,7 @@ func TestFake_Unimplemented(t *testing.T) {
 type answering struct{ UnimplementedService }
 {{- range . }}
 
-func (answering) {{.Name}}(context.Context{{range .PathParams}}, {{.Type}}{{end}}{{if .ParamsInStruct}}, {{ if not .ParamsInStruct.Required }}*{{ end }}{{.ParamStructName}}{{end}}{{if .RequestBody}}, {{if .RequestBody.Required}}{{.RequestBody.TypeName}}{{else}}*{{.RequestBody.TypeName}}{{end}}{{end}}) ({{if .SuccessReturn}}{{.SuccessReturn.Nilable}}, {{end}}error) {
+func (answering) {{.Name}}(context.Context{{ .ArgTypes }}) ({{if .SuccessReturn}}{{.SuccessReturn.Nilable}}, {{end}}error) {
 	return {{ if .SuccessReturn }}{{ .AnswerValue }}, {{ end }}nil
 }
 {{- end }}
@@ -154,7 +154,7 @@ type failing struct {
 	err error
 }
 
-func (f failing) {{ .Name }}(context.Context{{range .PathParams}}, {{.Type}}{{end}}{{if .ParamsInStruct}}, {{ if not .ParamsInStruct.Required }}*{{ end }}{{.ParamStructName}}{{end}}) ({{ if .SuccessReturn }}{{ .SuccessReturn.Nilable }}, {{ end }}error) {
+func (f failing) {{ .Name }}(context.Context{{ .ArgTypes }}) ({{ if .SuccessReturn }}{{ .SuccessReturn.Nilable }}, {{ end }}error) {
 	return {{ if .SuccessReturn }}nil, {{ end }}f.err
 }
 

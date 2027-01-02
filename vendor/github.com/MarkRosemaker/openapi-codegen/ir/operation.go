@@ -48,6 +48,11 @@ func FromOperation(
 
 	parsedPath := pathKey.Parse()
 
+	responses, successReturn, rawBytesSuccess, streamSuccess, xmlSuccess, emptySuccess, err := fromResponses(op.Responses, name)
+	if err != nil {
+		return nil, fmt.Errorf("responses: %w", err)
+	}
+
 	// Resolve each parameter and index by name for path arg computation.
 	var pathParams, queryParams, headerParams, fixedParams []Param
 
@@ -55,7 +60,7 @@ func FromOperation(
 
 	for _, pRef := range merged {
 		p := pRef.Value
-		if _, ok := globalParams[p]; ok || isIgnoredParam(p) {
+		if _, ok := globalParams[p]; ok || isIgnoredParam(p) && !responses.chosenBy(p) {
 			continue
 		}
 
@@ -117,11 +122,13 @@ func FromOperation(
 		if err != nil {
 			return nil, fmt.Errorf("requestBody: %w", err)
 		}
-	}
 
-	responses, successReturn, rawBytesSuccess, streamSuccess, xmlSuccess, emptySuccess, err := fromResponses(op.Responses, name)
-	if err != nil {
-		return nil, fmt.Errorf("responses: %w", err)
+		if reqBody != nil && reqBody.ChooseType() {
+			reqBody.TypeArg = "contentType"
+			if slices.ContainsFunc(pathParams, func(p Param) bool { return p.GoName == reqBody.TypeArg }) {
+				reqBody.TypeArg = "bodyContentType"
+			}
+		}
 	}
 
 	pagination, err := readPaginationExt(op.Extensions)
@@ -162,11 +169,14 @@ func FromOperation(
 		XMLSuccess:      xmlSuccess,
 		EmptySuccess:    emptySuccess,
 		pagination:      pagination,
+		linkHeader:      declaresLink(op.Responses),
 	}, nil
 }
 
 // isIgnoredParam reports whether p is a header the specification says to ignore: the request's Accept, Content-Type
 // and Authorization are the client's to set, from the responses, the request body and the security scheme.
+//
+// An Accept that chooses between the media types of an answer is the caller's all the same, see [Responses.chosenBy].
 //
 // See https://spec.openapis.org/oas/v3.1.0#parameter-object
 func isIgnoredParam(p *openapi.Parameter) bool {
@@ -794,6 +804,10 @@ func (doc Document) EscapesPathSegments() bool {
 }
 
 func fromRequestBody(rb *openapi.RequestBody) (*ReqBody, error) {
+	if raw := rawBody(rb); raw != nil {
+		return raw, nil
+	}
+
 	for mr, mt := range rb.Content.ByIndex() {
 		if mt.Schema == nil {
 			continue

@@ -164,11 +164,23 @@ How the specification maps onto Go:
   alternative each take the members they declare, chosen by the discriminator or by
   which members are present, and a member none of them declares is an error.
 - **Strictness** — decoding fails as soon as the input differs from what the
-  specification allows, so that an incomplete specification shows itself. The
+  specification allows, so that an incomplete specification shows itself. Unknown
+  members are the exception, as below. The
   generated methods report it as `encoding/json` does, with a `*json.SemanticError`
   locating it in the input; an unknown member wraps `json.ErrUnknownName`. A case
   that could be supported but has no real example yet, such as an `allOf` of two
   unions, is generated with methods that return an "unimplemented" error.
+- **Unknown members** — a client generated with `-debug` ignores the members of a
+  response the specification does not know, as an API adds them without notice
+  and not everyone who uses a library wants to maintain it. Given `WithDebug` or
+  `WithDebugFile`, it records each such call as well, which is how the library
+  learns. Nothing else is forgiven: a wrong type, an unknown discriminator,
+  status or content type, a union no alternative or several of which fit, and a
+  request the server reads are judged as ever. Of a union's alternatives that
+  nothing else tells apart, the one that leaves the fewest members undeclared is
+  chosen. A client generated without `-debug` fails on an unknown member, and so
+  do the replay tests of either, so that a recording never holds more than the
+  specification says.
 - **Enums** — a request body cannot hold a value an `enum` does not list: the
   client fails before sending it, with an error that wraps
   `api.ErrUnknownEnumValue` and locates the value in the body. A response may
@@ -222,6 +234,16 @@ How the specification maps onto Go:
   required or not, and in a list, so a missing value is nil and not a reading of
   0: a `temperature` that may be null is a `*float64`, and `[1.5, null]` a
   `[]*float64`.
+- **Clearing a member** — with `"x-clearable": true` at the document's root, a
+  request body can say that a member is empty or `null`, apart from leaving it
+  out, as a PATCH that clears a field must. An optional string that may be empty
+  is a `*string`, so that `new("")` sends `""`, and a member that may be `null`
+  is an `api.Nullable`: unset it is left out, `api.Null[int]()` sends `null` and
+  `api.NotNull(3)` sends 3. A required one left unset sends `null`. This holds
+  for every type a JSON request body holds, however deep, but not for the
+  members that tell the alternatives of a tagged union apart. It changes the
+  types of those fields, which breaks the callers of a library that turns it on,
+  so choose it when a library is new, or release it as a breaking change.
 - **Header parameters** — a required one is always sent, an optional one only where
   it is set.
 - **Fixed parameters** — a required parameter that can take only one value, its
@@ -304,10 +326,15 @@ How the specification maps onto Go:
   marshaler where every date is in that form, else by the names of the members
   holding them, as for Unix times, through jsonutil's `DateMarshalBasic` and the
   like. A query parameter of the format is sent and read the same way.
-- **Ignored header parameters** — a header parameter named `Accept`,
-  `Content-Type` or `Authorization` is ignored, as OpenAPI 3.1 says: the client
-  sends the request body's media type and the credential of the security scheme,
-  and no Accept, as Go's HTTP client does not.
+- **Accept** — a client asks for the one media type an operation's success comes
+  in, so that an API which answers in several sends the one it decodes. It asks
+  for none where the success comes in several, or is JSON by another name: a
+  header parameter named `Accept`, declared on an operation that answers in
+  several, is then the caller's to choose with.
+- **Ignored header parameters** — a header parameter named `Content-Type` or
+  `Authorization`, and any other named `Accept`, is ignored, as OpenAPI 3.1
+  says: the client sends the request body's media type and the credential of the
+  security scheme.
 - **Unknown formats** — a format the generator does not know, which OpenAPI 3.1
   allows, gives the plain type: an `int`, a `float64` or a `string`.
 - **Empty dates** — an empty string, which an API may send for a date or
@@ -319,10 +346,12 @@ How the specification maps onto Go:
   its tag's `string` option.
 - **Authentication** — each operation sends the credential its own `security`
   names, else the document's: a bearer token or basic auth, read from the
-  environment. Where a document uses both, `NewClient` requires at least one, and
-  each operation fails before sending if its own is missing. An operation whose
-  credentials are optional (`{}` beside a scheme) sends them all the same, and its
-  replay test accepts a recording made without them.
+  environment. Where a document uses both, `NewClient` requires at least one.
+  An operation whose credentials are optional (`{}` beside a scheme) sends them
+  only where they are set, and its replay test accepts a recording made without
+  them. Where the document's own `security` lists `{}`, `NewClient` requires no
+  credential. An operation that requires one `NewClient` does not fails before
+  sending if it is missing, naming the variable.
   An API key of an `apiKey` scheme is read from `{TITLE}_KEY`, as
   `FINNHUB_API_KEY` for the title "Finnhub API", or given with `WithAPIKey`, and
   sent in the header, query parameter or cookie the scheme names, only where an
@@ -394,6 +423,16 @@ How the specification maps onto Go:
   `ParseMultipartForm`, a file beyond 32 MB into a temporary file, and closes
   each file once the request is answered. The JavaScript client sends a
   `FormData`, a `Blob` member as a file.
+- **Binary request bodies** — a body whose schema is a `string` of format
+  `binary`, or, as OpenAPI 3.1 writes it, a media type that is no text with no
+  schema at all, is an `io.Reader` sent as it is, never held whole in memory,
+  not recorded in debug mode, and nil where an optional one is left out. It has
+  a `Content-Length` and a `GetBody` where the reader tells them, as a
+  `*bytes.Reader` or an `*os.File` does; give any other its length with
+  `send.WithLength(r, n)` for an API that wants one. Where the specification
+  allows a range of media types, as `*/*`, or several, the method takes the one
+  to send as `contentType`, before the body. The server hands on both, and the
+  JavaScript client sends the body it is given, such as a `Blob`, as it is.
 - **XML responses** — a `text/xml`, `application/xml` or `+xml` body with a
   schema, where no JSON is declared, is decoded with `encoding/xml` into the
   type its schema says, and returned as a JSON body would be. The fields of
@@ -446,6 +485,18 @@ How the specification maps onto Go:
   otherwise, by their JSON names (`cursor`, `next`, `more`, `items`), and fails
   the run where they do not fit; `"x-pagination": false` leaves an operation
   without iterators. The caller's parameters and body are copied, not changed.
+- **Paging by link** — an operation answering GET whose success response
+  declares a `Link` header gets `XPages` and `XAll` too, following the link with
+  `rel="next"` of each response, as GitHub's lists give it, whether it holds a
+  page number or a cursor. The list is the body itself, or the one an object
+  holds: its `results`, `data` or `items`, or else its only list. Only a link to
+  the host the client calls is followed, so that no credential goes elsewhere:
+  any other ends the iterator with an error. An operation that sends its key in
+  the query gets no such iterators. The link says the whole query; the
+  caller's header parameters go with every page. `"x-pagination": {"link": true}`
+  says so where the specification declares no such header, and fails the run
+  where it does not fit; its `items` names the list. A list with a cursor is
+  paged by that. A fake gives the link in a `server.Reply`'s `Header`.
 - **Error responses** — an error body's type is returned wrapped in
   `api.Error`, so it needs an `Error() string` method. The generator does not
   write one, since a good message depends on the API: add it by hand beside the

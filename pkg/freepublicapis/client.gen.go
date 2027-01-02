@@ -78,6 +78,7 @@ func (c *Client) GetRandomAPI(ctx context.Context) (*API, error) {
 	u := c.baseURL.JoinPath("random")
 	req := (&http.Request{
 		Header: http.Header{
+			"Accept":     []string{"application/json"},
 			"User-Agent": []string{c.userAgent},
 		},
 		Host:       u.Host,
@@ -120,6 +121,7 @@ func (c *Client) GetAPI(ctx context.Context, id int) (*API, error) {
 	u := c.baseURL.JoinPath("apis", strconv.Itoa(id))
 	req := (&http.Request{
 		Header: http.Header{
+			"Accept":     []string{"application/json"},
 			"User-Agent": []string{c.userAgent},
 		},
 		Host:       u.Host,
@@ -189,6 +191,7 @@ func (c *Client) ListAPIs(ctx context.Context, params *ListAPIsParams) (ListedAP
 
 	req := (&http.Request{
 		Header: http.Header{
+			"Accept":     []string{"application/json"},
 			"User-Agent": []string{c.userAgent},
 		},
 		Host:       u.Host,

@@ -62,7 +62,8 @@ What it infers:
   one: digits, `true` or `a,b`. A response body is JSON, whose `123` is a
   number, so this is for parameters alone.
 - **Request headers** — `Authorization` creates an HTTP security scheme;
-  `x-*` and other custom headers become header parameters.
+  `x-*` and other custom headers become header parameters. A header
+  the document declares keeps its spelling, in whatever case it was sent.
 - **Security** — an operation only called without `Authorization` gets
   `security: []`, and one called both with and without it gets the credential
   as optional (`{}` beside the scheme). The credentials one request carries,

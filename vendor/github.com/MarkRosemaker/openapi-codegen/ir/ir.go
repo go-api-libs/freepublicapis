@@ -156,7 +156,7 @@ type Operation struct {
 	BaseURL *URLParts `json:"baseURL,omitzero"`
 	// Auth is the scheme whose credential the operation sends, if any.
 	Auth AuthScheme `json:"auth,omitzero"`
-	// AuthOptional is set if the operation may also be called without credentials, which it sends all the same.
+	// AuthOptional is set if the operation may also be called without credentials, which it sends only where they are set.
 	AuthOptional bool `json:"authOptional,omitzero"`
 	// Beside is the scheme whose credential the operation sends beside the API key Auth names, if any: as a user's
 	// bearer token beside an app's key. It is sent where it is set, and has to be where BesideRequired is set.
@@ -195,7 +195,7 @@ type Operation struct {
 	StreamSuccess bool `json:"streamSuccess,omitzero"`
 	// XMLSuccess is true when the operation's success response is XML (see Response.IsXML).
 	XMLSuccess bool `json:"xmlSuccess,omitzero"`
-	// Pagination is how the operation's list is paged through by cursor, if it is: the client then has an iterator
+	// Pagination is how the operation's list is paged through, if it is: the client then has an iterator
 	// of its pages and one of their items.
 	Pagination *Pagination `json:"pagination,omitempty"`
 	// TimeoutMS is how long, in milliseconds, api.js waits for the operation's answer, from its x-timeout; 0 for the
@@ -203,6 +203,7 @@ type Operation struct {
 	TimeoutMS int64 `json:"timeoutMS,omitzero"`
 
 	pagination paginationExt // what the operation's x-pagination says
+	linkHeader bool          // whether its success declares a Link header
 }
 
 // OptionalHeaders are the header parameters the client sends only where they are set.
@@ -509,6 +510,9 @@ type Field struct {
 	// zeroPointer is set where the field is a pointer only so that a request can send its zero value, see
 	// [zeroIsAValue]: a type no request sends drops it, see [dropDecodedPointers].
 	zeroPointer bool
+	// nullable and emptyIsLost are set where the property may be null, and where it is an optional string that may be
+	// empty: what a request body can clear where the document says so, see [clearFields].
+	nullable, emptyIsLost bool
 }
 
 // EnumValue is one member of an enum type.
@@ -871,6 +875,12 @@ type ReqBody struct {
 	// Form is the members of a multipart/form-data body, each a part of its own, in the order the schema lists them,
 	// with the body's field as their variable; nil for any other body.
 	Form Params `json:"form,omitempty"`
+	// Raw is set for a body sent as it is, of the type io.Reader, nil for an optional one left out.
+	Raw bool `json:"raw,omitzero"`
+	// ChooseFrom are the media types of a raw body of several, or a range of them, of which the caller gives the one
+	// it sends, as the argument TypeArg.
+	ChooseFrom []string `json:"chooseFrom,omitempty"`
+	TypeArg    string   `json:"typeArg,omitzero"`
 }
 
 // Auth is the credentials the document's security schemes ask for; a scheme it does not declare is the zero value.
@@ -883,9 +893,25 @@ type Auth struct {
 	Others []APIKey `json:"others,omitzero"`
 	// Default is the scheme operations use unless they name their own, so the client requires its credential.
 	Default AuthScheme `json:"default,omitzero"`
+	// Optional is set if the document's security lists the empty requirement, so that the client requires none.
+	Optional bool `json:"optional,omitzero"`
 	// Beside is the scheme every requirement of the document's security lists beside an API key, so the client
 	// requires its credential too.
 	Beside AuthScheme `json:"beside,omitzero"`
+}
+
+// Requires reports whether the client requires the credential of scheme s, so that no operation has to check it.
+func (a Auth) Requires(s AuthScheme) bool {
+	switch {
+	case a.Optional:
+		return false
+	case s == a.Beside:
+		return true
+	case s != AuthAPIKey && a.Bearer.Name != "" && a.Basic.UsernameEnvName != "":
+		return false // it requires either
+	default:
+		return s == a.Default
+	}
 }
 
 // AuthScheme names the credential an operation sends: in its Authorization header, or an API key where its scheme

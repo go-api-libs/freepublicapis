@@ -15,7 +15,8 @@ import (
 // In debug mode, ia is the call the client recorded: DecodeLenient adds it to the interactions in debugFile, for
 // openapi-enrich to learn from, and decodes the body ia recorded into out again, with members the specification does
 // not know allowed, so that the response is still of use while they wait to be added. Without debug mode, ia is nil,
-// and it returns err as a decoding error.
+// and it returns err as a decoding error: such a client ignores those members the first time, so err is about
+// something else.
 func DecodeLenient[T any](rsp *http.Response, err error, ia *cassette.Interaction, debugFile string, out *T,
 	opts json.Options,
 ) error {

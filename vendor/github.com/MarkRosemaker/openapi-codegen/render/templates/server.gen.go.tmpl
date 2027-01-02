@@ -6,7 +6,7 @@ package {{.PackageName}}
 // {{.ServiceName}} defines the operations the server must implement.
 type {{.ServiceName}} interface {
 {{- range .Operations}}
-	{{.Name}}(ctx context.Context{{range .PathParams}}, {{.GoName}} {{.Type}}{{end}}{{if .ParamsInStruct}}, params {{ if not .ParamsInStruct.Required }}*{{ end }}{{.ParamStructName}}{{end}}{{if .RequestBody}}, body {{if .RequestBody.Required}}{{.RequestBody.TypeName}}{{else}}*{{.RequestBody.TypeName}}{{end}}{{end}}) ({{if .SuccessReturn}}{{.SuccessReturn.Nilable}}, {{end}}error)
+	{{.Name}}(ctx context.Context{{ .ArgsDecl }}) ({{if .SuccessReturn}}{{.SuccessReturn.Nilable}}, {{end}}error)
 {{- end}}
 }
 
@@ -47,7 +47,20 @@ func RegisterService(svc {{.ServiceName}}, mux *http.ServeMux, pathPrefix string
 		{{ .GoName }} := {{ .ParsePath }}
 {{- end }}
 {{ end -}}
-{{- if .RequestBody}}{{ if .RequestBody.Required }}
+{{- if .RequestBody}}{{ if .RequestBody.Raw }}
+		{{- if .RequestBody.ChooseType }}
+		{{ .RequestBody.TypeArg }} := r.Header.Get("Content-Type")
+		{{- end }}
+		{{- if .RequestBody.Required }}
+		body := r.Body
+		{{- else }}
+		// the body is optional: a request without one passes none
+		var body io.Reader
+		if r.ContentLength != 0 {
+			body = r.Body
+		}
+		{{- end }}
+{{- else if .RequestBody.Required }}
 		var body {{.RequestBody.TypeName}}
 		if err := {{ if .RequestBody.Form }}read{{ .Name }}Form(r, &body){{ else }}json.UnmarshalRead(r.Body, &body, jsonOpts){{ end }}; err != nil {
 			msg := err.Error()
@@ -70,7 +83,7 @@ func RegisterService(svc {{.ServiceName}}, mux *http.ServeMux, pathPrefix string
 {{- end }}{{- end }}
 
 {{ if .SuccessReturn }}res, {{ else }}if {{ end -}}
-		err := svc.{{.Name}}(ctx{{range .PathParams}}, {{.GoName}}{{end}}{{if .ParamsInStruct}}, {{ if not .ParamsInStruct.Required }}&{{ end }}params{{end}}{{if .RequestBody}}, body{{end}})
+		err := svc.{{.Name}}(ctx{{range .PathParams}}, {{.GoName}}{{end}}{{if .ParamsInStruct}}, {{ if not .ParamsInStruct.Required }}&{{ end }}params{{end}}{{if .RequestBody}}{{if .RequestBody.ChooseType}}, {{.RequestBody.TypeArg}}{{end}}, body{{end}})
 {{- if .SuccessReturn }}
 		if err != nil {
 {{- else -}}
@@ -289,6 +302,11 @@ const formMemory = 32 << 20
 func writeError(ctx context.Context, l *slog.Logger, w http.ResponseWriter, err error) {
 	if r, ok := errors.AsType[*server.Reply](err); ok {
 		l.DebugContext(ctx, "reply", slog.String("error", err.Error()))
+
+		{{- if .PagesByLink }}
+
+		maps.Copy(w.Header(), r.Header)
+		{{- end }}
 
 		if r.Body == nil {
 			w.WriteHeader(r.Code)

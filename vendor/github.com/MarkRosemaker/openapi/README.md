@@ -31,6 +31,7 @@ References to other files are not supported, and a document read from YAML is wr
 ## Features
 
 - **Parsing** of OpenAPI 3.1 in JSON and YAML, and of 3.0 and 3.2 as far as they agree with it, with every reference within the document resolved to what it points to.
+- **One way to allow null:** `nullable` of 3.0 and `x-nullable` are read as null among the types, which makes a 3.0 document that has them one of 3.1.0.
 - **Validation** that names the place of an error, as in `paths["/pets"].GET.responses["200"].description is required`. `ValidateStrict` also reports what is allowed but rarely meant: a misspelled format, an empty `enum`, an example its own schema rejects, or a parameter without a description.
 - **Formatting** as indented JSON, in the order read or sorted by key.
 - **Changes in code:** the whole specification is plain Go structs and maps, and a map's `Set` adds at the end.

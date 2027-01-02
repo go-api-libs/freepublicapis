@@ -233,7 +233,7 @@ window.API = {
 {{- range .Operations}}
     // {{.Method}} {{.PathTemplate}}{{with .PathQuery}}?{{.}}{{end}}{{with .Summary}}
     {{ toGoComment . }}{{end}}
-    {{.Name | camelCase}}: ({{- range $i, $p := .PathParams}}{{if $i}}, {{end}}{{$p.GoName}}{{end}}{{if .QueryParams}}{{if .PathParams}}, {{end}}params = {}{{end}}{{if .RequestBody}}{{if or .PathParams .QueryParams}}, {{end}}body{{end -}}) =>{{if .QueryParams}} {
+    {{.Name | camelCase}}: ({{- range $i, $p := .PathParams}}{{if $i}}, {{end}}{{$p.GoName}}{{end}}{{if .QueryParams}}{{if .PathParams}}, {{end}}params = {}{{end}}{{if .RequestBody}}{{if or .PathParams .QueryParams}}, {{end}}{{if .RequestBody.ChooseType}}{{.RequestBody.TypeArg}}, {{end}}body{{end -}}) =>{{if .QueryParams}} {
         const q = new URLSearchParams({{- with .FixedQuery}}{{printf "%q" .}}{{end -}});
         {{- if .EscapesQuery}}
         const raw = [];
@@ -246,7 +246,10 @@ window.API = {
             method: {{printf "%q" .Method}},
             {{- end}}
             {{- if .RequestBody}}
-            body: {{if .RequestBody.Form}}formData(body){{else}}JSON.stringify(body){{end}},
+            body: {{if .RequestBody.Form}}formData(body){{else if .RequestBody.Raw}}body{{else}}JSON.stringify(body){{end}},
+            {{- if .RequestBody.Raw}}
+            headers: { "Content-Type": {{.RequestBody.ContentTypeExpr}} },
+            {{- end}}
             {{- end}}
             operationId: {{printf "%q" .Name}},
             {{- if .TimeoutMS}}
@@ -258,7 +261,10 @@ window.API = {
         method: {{printf "%q" .Method}},
         {{- end}}
         {{- if .RequestBody}}
-        body: {{if .RequestBody.Form}}formData(body){{else}}JSON.stringify(body){{end}},
+        body: {{if .RequestBody.Form}}formData(body){{else if .RequestBody.Raw}}body{{else}}JSON.stringify(body){{end}},
+        {{- if .RequestBody.Raw}}
+        headers: { "Content-Type": {{.RequestBody.ContentTypeExpr}} },
+        {{- end}}
         {{- end}}
         operationId: {{printf "%q" .Name}},
         {{- if .TimeoutMS}}

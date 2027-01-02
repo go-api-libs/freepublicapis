@@ -93,8 +93,14 @@ var jsonOpts = json.JoinOptions(
 
 
 // jsonOptsLenient is jsonOpts accepting members the specification does not know, as debug mode decodes once a strict
-// decoding failed.
+// decoding failed{{ if and .Debug (not .NeedsJSONHelpers) }}, and a client not in debug mode at once{{ end }}.
 var jsonOptsLenient = json.JoinOptions(jsonOpts, json.RejectUnknownMembers(false))
+{{- if and .Debug .NeedsJSONHelpers }}
+
+// jsonOptsIgnoring is jsonOpts ignoring the members the specification does not know, and forgiving nothing else, as a
+// client not in debug mode decodes.
+var jsonOptsIgnoring = json.JoinOptions(jsonOpts, union.IgnoreUnknown())
+{{- end }}
 
 // JSONOptions are the options this package reads and writes its types with, in the forms the API uses, such as a URL
 // as a string. Pass them to json.Marshal and json.Unmarshal to read or write one of its types outside the client and
@@ -298,7 +304,7 @@ func (v *{{$typeName}}) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 		return err
 	}
 
-	chosen, err := union.ChooseVariants(raw, {{ printf "%q" .Discriminator }}, variantsOf{{$typeName}}, membersOf{{$typeName}}, {{ .IsOneOf }}, strict)
+	chosen, err := union.{{ if $.Debug }}Choose{{ else }}ChooseVariants{{ end }}(raw, {{ printf "%q" .Discriminator }}, variantsOf{{$typeName}}, membersOf{{$typeName}}, {{ .IsOneOf }}, strict{{ if $.Debug }}, union.Exact(dec){{ end }})
 	if err != nil {
 		return err
 	}
@@ -397,6 +403,7 @@ type {{ .Name }} map[{{ .MapKey }}]{{ .MapValue }}
 {{- $variants := .UnionVariants}}
 {{- $choices := .Choices}}
 {{- $disc := .Discriminator}}
+{{- $passes := and $.Debug (not .Discriminator) }}
 // {{.Name}} is an untagged {{if .IsOneOf}}oneOf{{else}}anyOf{{end}} union: {{if .IsOneOf}}exactly one{{else}}at least one{{end}} field is set after unmarshaling.
 type {{.Name}} struct {
 	{{- range .UnionVariants}}
@@ -446,8 +453,15 @@ func (v *{{$typeName}}) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 		return err
 	}
 
+	{{- if not $passes }}
+
 	opts := jsonOptsOf(dec)
-	{{- if or (and $isOneOf (not .Discriminator)) .HasEnums }}
+	{{- end }}
+	{{- if $passes }}
+
+	strict := union.Strict(dec)
+	exact := union.Exact(dec) // forgiving unknown members at most
+	{{- else if or (and $isOneOf (not .Discriminator)) .HasEnums }}
 	strict := union.Strict(dec)
 	{{- end }}
 
@@ -484,11 +498,25 @@ func (v *{{$typeName}}) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	{{- if .HasEnums }}
 
 	// a member outside its enum rules an alternative out; leniently, only while another fits
-	for _, enums := range union.EnumPasses(strict) {
+	for _, enums := range union.EnumPasses({{ if $passes }}exact{{ else }}strict{{ end }}) {
 	{{- end }}
-	{{- range .UnionVariants}}
+	{{- if $passes }}
 
-	{{ if $isOneOf -}}
+	// leniently, any object fits an alternative that requires nothing, so those that declare the most are tried first
+	for _, pass := range union.Passes(raw, strict, exact{{ range .UnionVariants }}, {{ $.VariantMembers . }}{{ end }}) {
+	opts := jsonOpts
+	if !pass.Strict {
+		opts = jsonOptsOf(dec)
+	}
+	{{- end }}
+	{{- range $i, $_ := .UnionVariants}}
+
+	{{ if and $isOneOf $passes -}}
+	// leniently, more than one may match, and the first does
+	if pass.Try[{{ $i }}] && (exact || matched == 0) {
+	{{- else if $passes -}}
+	if pass.Try[{{ $i }}] {
+	{{- else if $isOneOf -}}
 	// leniently, more than one may match, and the first does
 	if strict || matched == 0 {
 	{{- else -}}
@@ -513,6 +541,13 @@ func (v *{{$typeName}}) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 		{{- end }}
 	}
 	{{- end}}
+	{{- if $passes }}
+
+	if matched > 0 {
+		break
+	}
+	}
+	{{- end }}
 	{{- if .HasEnums }}
 
 	if matched > 0 {
@@ -656,13 +691,24 @@ func (v {{ if not (or (eq .Kind 2) (eq .Kind 4)) }}*{{ end }}{{ .Name }}) unknow
 {{end}}
 {{- if .NeedsJSONHelpers }}
 
-// jsonOptsOf is jsonOpts, or jsonOptsLenient where dec accepts members the specification does not know.
+// jsonOptsOf is jsonOpts, or {{ if .Debug }}jsonOptsIgnoring or {{ end }}jsonOptsLenient where dec accepts members the specification does not know.
 func jsonOptsOf(dec *jsontext.Decoder) json.Options {
+	{{- if .Debug }}
+	switch {
+	case union.Strict(dec):
+		return jsonOpts
+	case union.Exact(dec):
+		return jsonOptsIgnoring
+	default:
+		return jsonOptsLenient
+	}
+	{{- else }}
 	if union.Strict(dec) {
 		return jsonOpts
 	}
 
 	return jsonOptsLenient
+	{{- end }}
 }
 
 // jsonOptsTo is jsonOpts with the options enc was given beside them, such as the marshalers that leave out what a

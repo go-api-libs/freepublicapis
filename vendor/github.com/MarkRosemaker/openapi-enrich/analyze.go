@@ -417,7 +417,7 @@ func processResponse(op *openapi.Operation, resp *cassette.Response) error {
 // parameter's own name, so they have to be searched by value.
 func componentParamRef(doc *openapi.Document, name string, in openapi.ParameterLocation) *openapi.ParameterRef {
 	for key, p := range doc.Components.Parameters.ByIndex() {
-		if p.Value != nil && p.Value.Name == name && p.Value.In == in {
+		if p.Value != nil && isParam(p.Value, name, in) {
 			return &openapi.ParameterRef{
 				Value: p.Value,
 				Ref:   &openapi.Reference{Identifier: "#/components/parameters/" + key},
@@ -428,6 +428,13 @@ func componentParamRef(doc *openapi.Document, name string, in openapi.ParameterL
 	return nil
 }
 
+// isParam reports whether p is the parameter name sent in in. A header's name is the same in any case.
+//
+// See https://spec.openapis.org/oas/v3.1.0#parameter-object.
+func isParam(p *openapi.Parameter, name string, in openapi.ParameterLocation) bool {
+	return p.In == in && (p.Name == name || in == openapi.ParameterLocationHeader && strings.EqualFold(p.Name, name))
+}
+
 // addParam merges incoming into the matching parameter of the path item or
 // operation, or else into a matching component parameter, which the
 // operation then references; only when neither exists is incoming added
@@ -435,6 +442,8 @@ func componentParamRef(doc *openapi.Document, name string, in openapi.ParameterL
 // string reads as a string.
 func addParam(doc *openapi.Document, piParams openapi.ParameterList, op *openapi.Operation, incoming *openapi.Parameter, text string) error {
 	if existing := findParam(piParams, op.Parameters, incoming.Name, incoming.In); existing != nil {
+		incoming.Name = existing.Name // as declared
+
 		if existing.Schema == nil {
 			return nil // written by hand with content, which one value as text says nothing of
 		}
@@ -448,6 +457,7 @@ func addParam(doc *openapi.Document, piParams openapi.ParameterList, op *openapi
 
 	if ref := componentParamRef(doc, incoming.Name, incoming.In); ref != nil {
 		op.Parameters = append(op.Parameters, ref)
+		incoming.Name = ref.Value.Name // as declared
 
 		if ref.Value.Schema == nil {
 			return nil
@@ -472,7 +482,7 @@ func addParam(doc *openapi.Document, piParams openapi.ParameterList, op *openapi
 // findParam finds a parameter by name and location in a ParameterList.
 func findParam(piParams, opParams openapi.ParameterList, name string, in openapi.ParameterLocation) *openapi.Parameter {
 	for _, p := range append(opParams, piParams...) {
-		if p.Value != nil && p.Value.Name == name && p.Value.In == in {
+		if p.Value != nil && isParam(p.Value, name, in) {
 			if p.Value.Schema != nil && deref(p.Value.Schema).Type == "" {
 				deref(p.Value.Schema).Type = openapi.TypeString
 			}

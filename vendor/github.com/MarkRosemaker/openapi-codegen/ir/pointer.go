@@ -141,7 +141,10 @@ func pointRecursiveFields(schemas []Schema) {
 				return false
 			}
 
-			return slices.ContainsFunc(s.Fields, func(f Field) bool { return walk(f.Type) })
+			return slices.ContainsFunc(s.Fields, func(f Field) bool {
+				held, _ := nullableOf(f.Type)
+				return walk(held)
+			})
 		}
 
 		return walk(from)
@@ -153,8 +156,13 @@ func pointRecursiveFields(schemas []Schema) {
 		}
 
 		for i, f := range s.Fields {
-			if !f.Embedded && structs[f.Type] != nil && reaches(f.Type, s.Name) {
-				s.Fields[i].Type = "*" + f.Type
+			held, nullable := nullableOf(f.Type)
+			if f.Embedded || structs[held] == nil || !reaches(held, s.Name) {
+				continue
+			}
+
+			if s.Fields[i].Type = "*" + held; nullable {
+				s.Fields[i].Type = "api.Nullable[*" + held + "]"
 			}
 		}
 	}

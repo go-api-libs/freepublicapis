@@ -66,7 +66,11 @@ func interactionCall(doc *ir.Document, ia *cassette.Interaction) (ir.Interaction
 		call.PathArgs = append(call.PathArgs, goLiteralForType(pp, pathVals[pp.JSONName]))
 	}
 
-	if op.RequestBody != nil {
+	switch {
+	case op.RequestBody == nil:
+	case op.RequestBody.Raw:
+		call.BodyLiteral = rawBodyLiteral(op.RequestBody, ia.Request)
+	default:
 		goType := op.RequestBody.TypeName
 		if !op.RequestBody.Required {
 			goType = "*" + goType
@@ -89,6 +93,27 @@ func interactionCall(doc *ir.Document, ia *cassette.Interaction) (ir.Interaction
 	}
 
 	return call, nil
+}
+
+// rawBodyLiteral is the argument of a body sent as it is, and of its media type where the caller gives it. The
+// recording leaves out what the body held, so another stands in for it.
+func rawBodyLiteral(body *ir.ReqBody, req cassette.Request) string {
+	lit := "nil"
+
+	switch {
+	case len(req.Body) > 0:
+		lit = "strings.NewReader(" + strconv.Quote(string(req.Body)) + ")"
+	case req.BodyOmitted:
+		lit = `strings.NewReader("body")`
+	case body.Required:
+		lit = "http.NoBody"
+	}
+
+	if body.ChooseType() {
+		return strconv.Quote(req.Headers.Get("Content-Type")) + ", " + lit
+	}
+
+	return lit
 }
 
 // isRefusal reports whether resp is the document's refusal in place of the data: a JSON object of its members alone,
@@ -664,6 +689,14 @@ func timeLiteral(t time.Time) string {
 // JSON into goType at test time via apitest.MustDecode, which is always correct
 // even where a literal is not worth hand-rolling.
 func bodyLiteral(doc *ir.Document, goType string, v any) string {
+	if inner, ok := strings.CutPrefix(goType, "api.Nullable["); ok {
+		if inner = strings.TrimSuffix(inner, "]"); v == nil {
+			return "api.Null[" + inner + "]()"
+		}
+
+		return "api.NotNull[" + inner + "](" + bodyLiteral(doc, inner, v) + ")"
+	}
+
 	switch {
 	case v == nil:
 		if strings.HasPrefix(goType, "*") {

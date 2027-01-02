@@ -67,6 +67,7 @@ func markUnknownEnums(schemas []Schema, ops []Operation) {
 
 // reach adds to seen each named type a value of the Go type typ may hold, typ's own included.
 func (e *enums) reach(typ string, seen map[string]bool) {
+	typ, _ = nullableOf(typ)
 	typ = strings.TrimLeft(typ, "*[]")
 
 	if key, value, ok := mapTypes(typ); ok {
@@ -102,6 +103,8 @@ func (e *enums) reach(typ string, seen map[string]bool) {
 
 // holdsEnum reports whether a value of the Go type typ may hold an enum.
 func (e *enums) holdsEnum(typ string) bool {
+	typ, _ = nullableOf(typ)
+
 	if elem, ok := strings.CutPrefix(typ, "*"); ok {
 		return e.holdsEnum(elem)
 	}
@@ -213,6 +216,14 @@ func convert(typ, expr string) string {
 func (e *enums) check(expr, typ string, optional bool, depth int) string {
 	if !e.holdsEnum(typ) {
 		return ""
+	}
+
+	if inner, ok := nullableOf(typ); ok {
+		if strings.HasPrefix(inner, "*") {
+			return e.check(expr+".Value()", inner, optional, depth)
+		}
+
+		return e.check(expr+".Ptr()", "*"+inner, optional, depth)
 	}
 
 	if elem, ok := strings.CutPrefix(typ, "*"); ok {

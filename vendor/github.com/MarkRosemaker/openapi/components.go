@@ -85,9 +85,11 @@ func (c *Components) Validate() error {
 
 	extended := map[*Schema]bool{}
 	for _, s := range c.Schemas {
-		for _, e := range s.AllOf {
-			if e.Ref != nil && e.Ref.Value != nil {
-				extended[e.Ref.Value] = true
+		for _, alt := range append(SchemaList{s}, s.AnyOf...) { // one that allows null extends its parent in an anyOf
+			for _, e := range alt.AllOf {
+				if e.Ref != nil && e.Ref.Value != nil {
+					extended[e.Ref.Value] = true
+				}
 			}
 		}
 	}

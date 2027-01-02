@@ -193,12 +193,7 @@ func (doc Document) structParts(s Schema, seen map[string]bool) ([]literalPart, 
 	for _, f := range s.Fields {
 		if f.Fixed != "" && f.Required {
 			// a const or one-value enum: the one value it decodes as
-			value := f.Fixed
-			if base, ptr := strings.CutPrefix(f.Type, "*"); ptr {
-				value = "new(" + base + "(" + value + "))"
-			}
-
-			parts = append(parts, literalPart{f.Name, value})
+			parts = append(parts, literalPart{f.Name, setLiteralOf(f.Type, f.Fixed)})
 
 			continue
 		}
@@ -320,11 +315,7 @@ func (doc Document) variantLiteral(s Schema, v UnionVariant, seen map[string]boo
 			return false
 		}
 
-		if base, ptr := strings.CutPrefix(f.Type, "*"); ptr {
-			jsonValue = "new(" + base + "(" + jsonValue + "))"
-		}
-
-		parts = setPart(parts, f.Name, jsonValue)
+		parts = setPart(parts, f.Name, setLiteralOf(f.Type, jsonValue))
 
 		return true
 	}

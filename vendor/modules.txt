@@ -18,35 +18,35 @@ github.com/MarkRosemaker/json2yaml
 # github.com/MarkRosemaker/jsonutil v0.0.0-20261231230128-8f99ec7c7ed9
 ## explicit; go 1.27
 github.com/MarkRosemaker/jsonutil
-# github.com/MarkRosemaker/openapi v0.0.0-20261231230147-419fd66f9756
+# github.com/MarkRosemaker/openapi v0.0.0-20270102050307-712b65c1ad42
 ## explicit; go 1.27
 github.com/MarkRosemaker/openapi
-# github.com/MarkRosemaker/openapi-codegen v0.0.0-20270102021026-dff705b0c7e8
+# github.com/MarkRosemaker/openapi-codegen v0.0.0-20270102050714-e5c60c8ab04e
 ## explicit; go 1.27
 github.com/MarkRosemaker/openapi-codegen
 github.com/MarkRosemaker/openapi-codegen/cmd/openapi-codegen
 github.com/MarkRosemaker/openapi-codegen/config
 github.com/MarkRosemaker/openapi-codegen/ir
 github.com/MarkRosemaker/openapi-codegen/render
-# github.com/MarkRosemaker/openapi-compare v0.0.0-20261231230201-d02d8d8a6e73
+# github.com/MarkRosemaker/openapi-compare v0.0.0-20270102050348-92cbd2b1572d
 ## explicit; go 1.27
 github.com/MarkRosemaker/openapi-compare/schema
-# github.com/MarkRosemaker/openapi-compress v0.0.0-20270102021011-3295da628195
+# github.com/MarkRosemaker/openapi-compress v0.0.0-20270102050543-9999173856b6
 ## explicit; go 1.27
 github.com/MarkRosemaker/openapi-compress
 github.com/MarkRosemaker/openapi-compress/cmd/openapi-compress
-# github.com/MarkRosemaker/openapi-edit v0.0.0-20261231230201-4cb0c2347da0
+# github.com/MarkRosemaker/openapi-edit v0.0.0-20270102050348-061a1ec543fd
 ## explicit; go 1.27
 github.com/MarkRosemaker/openapi-edit
-# github.com/MarkRosemaker/openapi-enrich v0.0.0-20270102020933-2e8ea734b23c
+# github.com/MarkRosemaker/openapi-enrich v0.0.0-20270102050506-65e4c9f11fc4
 ## explicit; go 1.27
 github.com/MarkRosemaker/openapi-enrich
 github.com/MarkRosemaker/openapi-enrich/cmd/openapi-enrich
-# github.com/MarkRosemaker/openapi-flatten v0.0.0-20261231230201-3aed6217909b
+# github.com/MarkRosemaker/openapi-flatten v0.0.0-20270102050348-a4d33a9bd0a8
 ## explicit; go 1.27
 github.com/MarkRosemaker/openapi-flatten
 github.com/MarkRosemaker/openapi-flatten/cmd/openapi-flatten
-# github.com/MarkRosemaker/openapi-merge v0.0.0-20261231230200-10ba4f90a2c2
+# github.com/MarkRosemaker/openapi-merge v0.0.0-20270102050348-9b5444602b01
 ## explicit; go 1.27
 github.com/MarkRosemaker/openapi-merge
 # github.com/MarkRosemaker/ordmap v0.0.0-20261231230138-627710b0a0f7
@@ -61,7 +61,7 @@ github.com/MarkRosemaker/yaml2json
 # github.com/ettle/strcase v0.2.0
 ## explicit; go 1.12
 github.com/ettle/strcase
-# github.com/go-api-libs/api v0.0.0-20270102020838-b5139a4b0365
+# github.com/go-api-libs/api v0.0.0-20270102050315-d470c84f74ee
 ## explicit; go 1.27
 github.com/go-api-libs/api
 github.com/go-api-libs/api/apitest

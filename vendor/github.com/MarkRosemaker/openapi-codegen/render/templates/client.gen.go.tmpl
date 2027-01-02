@@ -71,6 +71,8 @@ type Client struct {
 	record bool
 	// The file debug mode adds the calls it cannot decode to, defaultDebugFile if empty
 	debugFile string
+	// Fail on a member the specification does not know, as the tests do to hold the recordings to it
+	strict bool
 	{{ end -}}
 }
 
@@ -234,6 +236,7 @@ func NewClient(opts ...ClientOption) (*Client, error) {
 		opt(c)
 	}
 
+	{{ if not .Auth.Optional }}
 	{{ if and .Auth.Bearer.Name .Auth.Basic.UsernameEnvName }}
 	{{- /* each operation checks the credential it sends, so one of them is enough here */}}
 	if c.bearer == "" && c.basic == "" {
@@ -264,6 +267,7 @@ func NewClient(opts ...ClientOption) (*Client, error) {
 		return nil, errors.New("{{ .Field }} {{ or .EnvName .Name }} not provided")
 	}
 	{{ end }}{{ end }}{{ end }}
+	{{ end }}
 
 	{{ if eq .Auth.Beside "bearer" }}
 	if c.bearer == "" {
@@ -325,6 +329,13 @@ func NewClient(opts ...ClientOption) (*Client, error) {
 {{- with .RequestBody }}{{ with .Description }}
 {{ toGoComment (printf "Body: %s" .) }}
 //
+{{- end }}
+{{- if .Raw }}
+// body is sent as it is, with its Content-Length where it tells it, as a file does, or [send.WithLength] gives it.
+{{- if .ChooseType }}
+// {{ .TypeArg }} is the media type it is sent as, of {{ range $i, $t := .ChooseFrom }}{{ if $i }}, {{ end }}{{ $t }}{{ end }}.
+{{- end }}
+//
 {{- end }}{{ end }}
 {{- with .SuccessDescription }}
 {{ toGoComment (printf "Returns: %s" .) }}
@@ -335,40 +346,36 @@ func NewClient(opts ...ClientOption) (*Client, error) {
 //
 // Deprecated.
 {{- end}}
-{{ if or .RawBytesSuccess .StreamSuccess -}}
-func (c *Client) {{.Name}}(ctx context.Context{{range .PathParams}}, {{.GoName}} {{.Type}}{{end}}{{if .ParamsInStruct}}, params {{ if not .ParamsInStruct.Required }}*{{ end }}{{.ParamStructName}}{{end}}{{if .RequestBody}}, body {{if .RequestBody.Required}}{{.RequestBody.TypeName}}{{else}}*{{.RequestBody.TypeName}}{{end}}{{end}}) ({{.SuccessReturn}}, error) {
+{{ if .PagesByLink -}}
+func (c *Client) {{.Name}}(ctx context.Context{{ .ArgsDecl }}) ({{.SuccessReturn.Nilable}}, error) {
+	return c.{{ .PageMethod }}(ctx, &linkedPage{}{{ .CallArgs }})
+}
+
+// {{ .PageMethod }} is {{ .Name }} for the page l asks for.
+func (c *Client) {{ .PageMethod }}(ctx context.Context, l *linkedPage{{ .ArgsDecl }}) ({{.SuccessReturn.Nilable}}, error) {
+{{- else if or .RawBytesSuccess .StreamSuccess -}}
+func (c *Client) {{.Name}}(ctx context.Context{{ .ArgsDecl }}) ({{.SuccessReturn}}, error) {
 {{- else if .SuccessReturn -}}
-func (c *Client) {{.Name}}(ctx context.Context{{range .PathParams}}, {{.GoName}} {{.Type}}{{end}}{{if .ParamsInStruct}}, params {{ if not .ParamsInStruct.Required }}*{{ end }}{{.ParamStructName}}{{end}}{{if .RequestBody}}, body {{if .RequestBody.Required}}{{.RequestBody.TypeName}}{{else}}*{{.RequestBody.TypeName}}{{end}}{{end}}) ({{.SuccessReturn.Nilable}}, error) {
+func (c *Client) {{.Name}}(ctx context.Context{{ .ArgsDecl }}) ({{.SuccessReturn.Nilable}}, error) {
 {{- else -}}
-func (c *Client) {{.Name}}(ctx context.Context{{range .PathParams}}, {{.GoName}} {{.Type}}{{end}}{{if .ParamsInStruct}}, params {{ if not .ParamsInStruct.Required }}*{{ end }}{{.ParamStructName}}{{end}}{{if .RequestBody}}, body {{if .RequestBody.Required}}{{.RequestBody.TypeName}}{{else}}*{{.RequestBody.TypeName}}{{end}}{{end}}) error {
+func (c *Client) {{.Name}}(ctx context.Context{{ .ArgsDecl }}) error {
 {{- end }}
-{{- if and $.Auth.Bearer.Name $.Auth.Basic.UsernameEnvName }}
-{{- if eq .Auth "bearer" }}
-	if c.bearer == "" {
-		return {{if .SuccessReturn}}nil, {{end}}errors.New("bearer token {{ $.Auth.Bearer.Name }} not provided")
-	}
-{{ else if eq .Auth "basic" }}
-	if c.basic == "" {
-		return {{if .SuccessReturn}}nil, {{end}}errors.New("basic auth {{ $.Auth.Basic.UsernameEnvName }} / {{ $.Auth.Basic.PasswordEnvName }} not provided")
+{{- if and .Auth (not .AuthOptional) (not ($.Auth.Requires .Auth)) }}
+{{- template "requireCredential" (list $ . .Auth) }}
+{{- end }}
+{{- if and .BesideRequired (not ($.Auth.Requires .Beside)) }}
+{{- template "requireCredential" (list $ . .Beside) }}
+{{- end }}
+{{- with .RequestBody }}{{ if and .Raw .Required }}
+	if body == nil {
+		return {{if $op.SuccessReturn}}nil, {{end}}errors.New("body not provided")
 	}
 {{ end }}
-{{- end }}
-{{- if and (eq .Auth "apiKey") (ne $.Auth.Default "apiKey") (not .AuthOptional) }}
-	if c.apiKey == "" {
-		return {{if .SuccessReturn}}nil, {{end}}errors.New("API key {{ or $.Auth.APIKey.EnvName $.Auth.APIKey.Name }} not provided")
+{{- if .ChooseType }}
+	if {{ if not .Required }}body != nil && {{ end }}{{ .TypeArg }} == "" {
+		return {{if $op.SuccessReturn}}nil, {{end}}errors.New("content type of the body not provided")
 	}
-{{ end }}
-{{- if and .BesideRequired (ne .Beside $.Auth.Beside) }}
-{{- if eq .Beside "bearer" }}
-	if c.bearer == "" {
-		return {{if .SuccessReturn}}nil, {{end}}errors.New("bearer token {{ $.Auth.Bearer.Name }} not provided")
-	}
-{{ else }}
-	if c.basic == "" {
-		return {{if .SuccessReturn}}nil, {{end}}errors.New("basic auth {{ $.Auth.Basic.UsernameEnvName }} / {{ $.Auth.Basic.PasswordEnvName }} not provided")
-	}
-{{ end }}
-{{- end }}
+{{ end }}{{ end }}
 {{/* Always declared: the request below uses u whether or not the operation
      adds path segments. JoinPath returns a copy, so assigning c.baseURL
      directly would let a query string mutate the client's base URL. */}}
@@ -395,6 +402,12 @@ func (c *Client) {{.Name}}(ctx context.Context{{range .PathParams}}, {{.GoName}}
 	u.RawQuery = {{ printf "%q" . }}
 	{{- end }}
 {{ end }}
+{{- if .PagesByLink }}
+
+	if l.link != nil {
+		u = l.link
+	}
+{{ end }}
 {{- if and (eq .Auth "apiKey") (eq $.Auth.APIKey.In "query") }}
 	if c.apiKey != "" {
 		if u.RawQuery != "" {
@@ -415,7 +428,10 @@ func (c *Client) {{.Name}}(ctx context.Context{{range .PathParams}}, {{.GoName}}
 {{ end }}{{ end }}{{ end }}
 	req := (&http.Request{
 		Header: http.Header{
-			{{ if eq .Auth "bearer" -}}
+			{{ with .Accept -}}
+			"Accept": []string{ {{- printf "%q" . -}} },
+			{{ end -}}
+			{{ if .AuthOptional }}{{ else if eq .Auth "bearer" -}}
 			"Authorization":  []string{c.bearer},
 			{{ else if eq .Auth "basic" -}}
 			"Authorization":  []string{c.basic},
@@ -431,7 +447,7 @@ func (c *Client) {{.Name}}(ctx context.Context{{range .PathParams}}, {{.GoName}}
 			{{ end -}}
 			"User-Agent":     []string{c.userAgent},
 			{{ if and .RequestBody .RequestBody.Required (not .RequestBody.Form) -}}
-			"Content-Type": []string{ {{- printf "%q" .RequestBody.ContentType -}} },
+			"Content-Type": []string{ {{- .RequestBody.ContentTypeExpr -}} },
 			{{ end -}}
 		},
 		Host:       u.Host,
@@ -454,6 +470,12 @@ func (c *Client) {{.Name}}(ctx context.Context{{range .PathParams}}, {{.GoName}}
 	{{- if not $op.ParamsInStruct.Required -}}
 	}
 	{{- end }}
+{{- end }}
+{{- if and .AuthOptional (or (eq .Auth "bearer") (eq .Auth "basic")) }}
+
+	if c.{{ .Auth }} != "" {
+		req.Header.Set("Authorization", c.{{ .Auth }})
+	}
 {{- end }}
 {{- if .BesideRequired }}
 
@@ -490,18 +512,24 @@ func (c *Client) {{.Name}}(ctx context.Context{{range .PathParams}}, {{.GoName}}
 {{ if .RequestBody }}{{ if .RequestBody.Required }}
 	{{- if .RequestBody.Form }}
 	send.Form(req, body, {{ .FormFiles }}, write{{ .Name }}Form)
+	{{- else if .RequestBody.Raw }}
+	send.Reader(req, body)
 	{{- else }}
 	send.JSON(req, body, {{ if $.EncodesRequests }}jsonOptsRequest{{ else }}jsonOpts{{ end }})
 	{{- end }}
 	defer req.Body.Close()
 {{- else }}
-	// an optional body left out is sent as no body at all, {{ if .RequestBody.Form }}not as an empty form{{ else }}not as JSON null{{ end }}
+	// an optional body left out is sent as no body at all, {{ if .RequestBody.Form }}not as an empty form{{ else if .RequestBody.Raw }}nor is its type{{ else }}not as JSON null{{ end }}
 	if body != nil {
 		{{- if .RequestBody.Form }}
 		send.Form(req, *body, {{ .FormFiles }}, write{{ .Name }}Form)
 		{{- else }}
+		{{- if .RequestBody.Raw }}
+		send.Reader(req, body)
+		{{- else }}
 		send.JSON(req, body, {{ if $.EncodesRequests }}jsonOptsRequest{{ else }}jsonOpts{{ end }})
-		req.Header["Content-Type"] = []string{ {{printf "%q" .RequestBody.ContentType}} }
+		{{- end }}
+		req.Header["Content-Type"] = []string{ {{.RequestBody.ContentTypeExpr}} }
 		{{- end }}
 		defer req.Body.Close()
 	}
@@ -526,6 +554,10 @@ func (c *Client) {{.Name}}(ctx context.Context{{range .PathParams}}, {{.GoName}}
 	}()
 	{{- else }}
 	defer rsp.Body.Close()
+	{{- end }}
+	{{- if .PagesByLink }}
+
+	l.rsp = rsp
 	{{- end }}
 
 
@@ -561,7 +593,7 @@ func (c *Client) {{.Name}}(ctx context.Context{{range .PathParams}}, {{.GoName}}
 				return nil, {{ if $.Debug }}c.failed(ia, api.WrapDecodingError(rsp, err)){{ else }}api.WrapDecodingError(rsp, err){{ end }}
 			}
 			{{- else }}
-			if err := json.UnmarshalRead(rsp.Body, &out.{{ .Field }}, jsonOpts); err != nil {
+			if err := json.UnmarshalRead(rsp.Body, &out.{{ .Field }}, {{ $.DecodeOpts }}); err != nil {
 				{{ if $.Debug -}}
 				if err := api.DecodeLenient(rsp, err, ia, cmp.Or(c.debugFile, defaultDebugFile), &out.{{ .Field }}, jsonOpts); err != nil {
 					return nil, err
@@ -596,9 +628,9 @@ func (c *Client) {{.Name}}(ctx context.Context{{range .PathParams}}, {{.GoName}}
 				return {{if $op.SuccessReturn}}nil, {{end}}api.NewErrCustom(rsp, refusal)
 			}
 
-			if err := json.Unmarshal(body, &out, jsonOpts); err != nil {
+			if err := json.Unmarshal(body, &out, {{ $.DecodeOpts }}); err != nil {
 			{{- else }}
-			if err := json.UnmarshalRead(rsp.Body, &out, jsonOpts); err != nil {
+			if err := json.UnmarshalRead(rsp.Body, &out, {{ $.DecodeOpts }}); err != nil {
 			{{- end }}
 				{{ if $.Debug -}}
 				if err := api.DecodeLenient(rsp, err, ia, cmp.Or(c.debugFile, defaultDebugFile), &out, jsonOpts); err != nil {
@@ -643,7 +675,7 @@ func (c *Client) {{.Name}}(ctx context.Context{{range .PathParams}}, {{.GoName}}
 			{{- $out := .GoType }}{{ if and .IsSuccess $op.SuccessReturn }}{{ $out = $op.SuccessReturn }}{{ end }}
 			{{- /* the values the page carries, read from it at once */}}
 			var out {{ $out }}
-			if err := nextflight.Decode(rsp.Body, &out, {{ .HTMLSourcesLiteral }}, jsonOpts); err != nil {
+			if err := nextflight.Decode(rsp.Body, &out, {{ .HTMLSourcesLiteral }}, {{ $.DecodeOpts }}); err != nil {
 				return {{if $op.SuccessReturn}}nil, {{end}}{{ if $.Debug }}c.failed(ia, api.WrapDecodingError(rsp, err)){{ else }}api.WrapDecodingError(rsp, err){{ end }}
 			}
 
@@ -658,7 +690,7 @@ func (c *Client) {{.Name}}(ctx context.Context{{range .PathParams}}, {{.GoName}}
 			{{- $out := .GoType }}{{ if and .IsSuccess $op.SuccessReturn }}{{ $out = $op.SuccessReturn }}{{ end }}
 			{{- /* each item of the page's JSON-LD decoded where it stands, as the page is read */}}
 			var out {{ $out }}
-			if err := jsonld.DecodeAll(rsp.Body, &out, jsonOpts); err != nil {
+			if err := jsonld.DecodeAll(rsp.Body, &out, {{ $.DecodeOpts }}); err != nil {
 				return {{if $op.SuccessReturn}}nil, {{end}}{{ if $.Debug }}c.failed(ia, api.WrapDecodingError(rsp, err)){{ else }}api.WrapDecodingError(rsp, err){{ end }}
 			}
 
@@ -720,9 +752,17 @@ func (c *Client) {{.Name}}(ctx context.Context{{range .PathParams}}, {{.GoName}}
 }
 {{- with .Pagination }}
 
-// {{ $op.Name }}Pages yields each page of what {{ $op.Name }} lists, fetching the next as the one before is used up.
+// {{ $op.Name }}Pages yields each page of what {{ $op.Name }} lists, fetching the next{{ if .Link }}, by the link in the response,{{ end }} as the one before is used up.
 // It stops when the loop breaks, and at the first error, which it yields.
 func (c *Client) {{ $op.Name }}Pages(ctx context.Context{{ $op.ArgsDecl }}) iter.Seq2[{{ $op.SuccessReturn.Nilable }}, error] {
+	{{- if .Link }}
+	return paging.Linked({{ $op.BaseURLExpr }}, func(u *url.URL) ({{ $op.SuccessReturn.Nilable }}, *http.Response, error) {
+		l := &linkedPage{link: u}
+		out, err := c.{{ $op.PageMethod }}(ctx, l{{ $op.CallArgs }})
+
+		return out, l.rsp, err
+	})
+	{{- else }}
 	return paging.Pages(func(cursor {{ .CursorType }}) ({{ $op.SuccessReturn.Nilable }}, error) {
 		{{ .Prepare }}
 
@@ -730,13 +770,14 @@ func (c *Client) {{ $op.Name }}Pages(ctx context.Context{{ $op.ArgsDecl }}) iter
 	}, func(l {{ $op.SuccessReturn.Nilable }}) ({{ .CursorType }}, bool) {
 		{{ .Next }}
 	})
+	{{- end }}
 }
 
 // {{ $op.Name }}All yields every item of what {{ $op.Name }} lists, fetching a page at a time. It stops when the loop
 // breaks, and at the first error, which it yields.
 func (c *Client) {{ $op.Name }}All(ctx context.Context{{ $op.ArgsDecl }}) iter.Seq2[{{ .ItemType }}, error] {
 	return paging.Items(c.{{ $op.Name }}Pages(ctx{{ $op.CallArgs }}), func(l {{ $op.SuccessReturn.Nilable }}) []{{ .ItemType }} {
-		return l.{{ .ItemsField }}
+		return l{{ with .ItemsField }}.{{ . }}{{ end }}
 	})
 }
 {{- end }}
@@ -745,6 +786,15 @@ func (c *Client) {{ $op.Name }}All(ctx context.Context{{ $op.ArgsDecl }}) iter.S
 {{ .WriteForm }}
 {{- end }}
 {{end}}
+{{- if .PagesByLink }}
+
+// linkedPage is a page of a list, the first or the one at the link the page before it gave, and its response, which
+// gives the link to the next.
+type linkedPage struct {
+	link *url.URL
+	rsp  *http.Response
+}
+{{- end }}
 {{- if .HasFormFiles }}
 
 // writeFormFile writes what r reads to form as the file part name, named so too, as a server reading a part as a file
@@ -849,6 +899,18 @@ func escapeReserved(s string) string {
 {{- end }}
 {{- if .Debug }}
 
+// decodeOpts are the options a response is decoded with. In debug mode they are strict, as what the specification does
+// not know is recorded; otherwise a member it does not know is ignored.
+func (c *Client) decodeOpts() json.Options {
+	if c.debug || c.strict {
+		return jsonOpts
+	}
+
+	return {{ if .NeedsJSONHelpers }}jsonOptsIgnoring{{ else }}jsonOptsLenient{{ end }}
+}
+{{- end }}
+{{- if .Debug }}
+
 // do sends req and, in debug mode, records the call: to add it to the debug file right away with [WithRecording], or
 // for [Client.keep] to add should the client not decode the response.
 {{- if .HasCredentialPath }}
@@ -862,7 +924,7 @@ func (c *Client) do(req *http.Request) (*http.Response, *cassette.Interaction, e
 		return rsp, nil, err
 	}
 
-	recReq, err := cassette.NewRequest(req)
+	recReq, err := {{ if .HasRawBodies }}send.Record{{ else }}cassette.NewRequest{{ end }}(req)
 	if err != nil {
 		return nil, nil, fmt.Errorf("recording request: %w", err)
 	}
@@ -940,3 +1002,15 @@ func refused(body []byte) (*{{ . }}, bool) {
 	return &out, true
 }
 {{- end }}
+
+{{- /* fails the operation before it is sent where the client has not the credential it requires: of the document, the
+     operation and the credential's scheme */}}
+{{- define "requireCredential" }}{{ $doc := index . 0 }}{{ $op := index . 1 }}{{ $scheme := index . 2 }}
+	if c.{{ $scheme }} == "" {
+		return {{ if $op.SuccessReturn }}nil, {{ end }}errors.New("
+		{{- if eq $scheme "bearer" }}bearer token {{ $doc.Auth.Bearer.Name }}
+		{{- else if eq $scheme "basic" }}basic auth {{ $doc.Auth.Basic.UsernameEnvName }} / {{ $doc.Auth.Basic.PasswordEnvName }}
+		{{- else }}API key {{ or $doc.Auth.APIKey.EnvName $doc.Auth.APIKey.Name }}
+		{{- end }} not provided")
+	}
+{{ end }}

@@ -684,6 +684,8 @@ func getField(jsonName string, propRef *openapi.Schema, requiredSet map[string]b
 		IsDateBasic:      isDateBasic(goType.Name, v),
 		Fixed:            fixedJSON(v),
 		zeroPointer:      zeroPointer,
+		nullable:         mayBeNull(propRef, goType) && !isStringOrNumberOneOf(v) && !isDateTimeOrIntegerOneOf(v),
+		emptyIsLost:      !required && emptyIsLost(propRef),
 	}, nil
 }
 

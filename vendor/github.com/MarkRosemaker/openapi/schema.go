@@ -658,6 +658,12 @@ func jsonDisplayValue(v jsontext.Value) any {
 }
 
 func (l *loader) collectSchema(s *Schema, ref ref) {
+	if l.is30 {
+		s.migrateNullable("nullable")
+		// neither is in 3.0, so the document is written as 3.1
+		l.needs31 = l.needs31 || s.Nullable || s.Type == TypeNull
+	}
+
 	l.schemas[ref.String()] = s // collect this schema
 
 	l.collectSchemaList(s.AllOf, append(ref, "allOf"))

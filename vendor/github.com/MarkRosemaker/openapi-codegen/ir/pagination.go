@@ -5,14 +5,19 @@ import (
 	"encoding/json/v2"
 	"errors"
 	"fmt"
+	"net/http"
 	"slices"
 	"strings"
+
+	"github.com/MarkRosemaker/openapi"
 )
 
 // Pagination is how an operation's list is paged through by cursor: the client sends the cursor of the page it wants,
-// none for the first, and the list says the cursor of the next, and whether there is one. The client gets an
-// iterator of the pages and one of their items.
+// none for the first, and the list says the cursor of the next, and whether there is one; or by link: the response
+// gives the URL of the next page in a Link header. The client gets an iterator of the pages and one of their items.
 type Pagination struct {
+	// Link is set for a list paged through by link, which has no cursor.
+	Link bool `json:"link,omitzero"`
 	// CursorType is the Go type of the cursor, which the list's NextField holds.
 	CursorType string `json:"cursorType,omitzero"`
 	// Prepare is the Go statements that put the cursor, as cursor, into the request, copying what the caller passed
@@ -26,7 +31,7 @@ type Pagination struct {
 	// NextPointer and MorePointer are set where the field may be null, and so is a pointer.
 	NextPointer bool `json:"nextPointer,omitzero"`
 	MorePointer bool `json:"morePointer,omitzero"`
-	// ItemsField is the field of the list holding its items, each of ItemType.
+	// ItemsField is the field of the list holding its items, each of ItemType; empty where the list is a slice itself.
 	ItemsField string `json:"itemsField,omitzero"`
 	ItemType   string `json:"itemType,omitzero"`
 }
@@ -40,9 +45,10 @@ var (
 )
 
 // paginationExt is what an operation's x-pagination says: the JSON names of the cursor the request sends and of the
-// list's members, any of which may be left to be found, or that the operation is not paged through, as false.
+// list's members, any of which may be left to be found, that it is paged through by link, or that the operation is
+// not paged through, as false.
 type paginationExt struct {
-	set, off                  bool
+	set, off, link            bool
 	Cursor, Next, More, Items string
 }
 
@@ -71,17 +77,23 @@ func readPaginationExt(ext jsontext.Value) (paginationExt, error) {
 		Next   string `json:"next"`
 		More   string `json:"more"`
 		Items  string `json:"items"`
+		Link   bool   `json:"link"`
 	}
 	if err := json.Unmarshal(raw, &p, json.RejectUnknownMembers(true)); err != nil {
 		return paginationExt{}, fmt.Errorf("x-pagination: %w", err)
 	}
 
-	return paginationExt{set: true, Cursor: p.Cursor, Next: p.Next, More: p.More, Items: p.Items}, nil
+	if p.Link && (p.Cursor != "" || p.Next != "" || p.More != "") {
+		return paginationExt{}, errors.New("x-pagination: a list paged through by link has no cursor, next or more")
+	}
+
+	return paginationExt{set: true, link: p.Link, Cursor: p.Cursor, Next: p.Next, More: p.More, Items: p.Items}, nil
 }
 
-// paginate gives each operation whose list is paged through by cursor its Pagination: what its x-pagination names,
-// or else what is found by the names lists and cursors commonly have. One x-pagination names but does not fit fails.
-func paginate(ops []Operation, schemas []Schema) error {
+// paginate gives each operation whose list is paged through its Pagination: what its x-pagination names, or else
+// what is found, by the names lists and cursors commonly have or by the Link header its response declares. One
+// x-pagination names but does not fit fails.
+func paginate(ops []Operation, schemas []Schema, auth Auth) error {
 	byName := make(map[string]*Schema, len(schemas))
 	for i := range schemas {
 		byName[schemas[i].Name] = &schemas[i]
@@ -99,6 +111,12 @@ func paginate(ops []Operation, schemas []Schema) error {
 		}
 
 		p, err := pagination(op, byName)
+		if op.pagination.link || err != nil && op.linkHeader {
+			if p, err = linkPagination(op, byName); auth.sendsInQuery(op) {
+				err = errors.New("its credential is sent in the query, which a link to another page may hold too")
+			}
+		}
+
 		if err == nil && (taken[op.Name+"Pages"] || taken[op.Name+"All"]) {
 			err = fmt.Errorf("%sPages or %sAll is the name of an operation", op.Name, op.Name)
 		}
@@ -112,6 +130,101 @@ func paginate(ops []Operation, schemas []Schema) error {
 	}
 
 	return nil
+}
+
+// linkPagination is how op's list is paged through by link, or why it cannot be.
+func linkPagination(op *Operation, byName map[string]*Schema) (*Pagination, error) {
+	if op.SuccessReturn == nil || op.RawBytesSuccess || op.StreamSuccess || op.Answer() != nil {
+		return nil, errors.New("it answers with no list")
+	}
+
+	if op.Method != http.MethodGet {
+		return nil, fmt.Errorf("a link is followed with GET, not %s", op.Method)
+	}
+
+	if itemType, ok := itemTypeOf(byName, op.SuccessReturn.String()); ok {
+		return &Pagination{Link: true, ItemType: itemType}, nil
+	}
+
+	list := byName[op.SuccessReturn.Name]
+	if list == nil || list.Kind != SchemaKindStruct {
+		return nil, errors.New("it answers with no list, nor an object holding one")
+	}
+
+	items := fieldOf(list, op.pagination.Items, itemsNames)
+	if items == nil && op.pagination.Items == "" {
+		items = onlyList(list, byName)
+	}
+
+	if items != nil {
+		if itemType, ok := itemTypeOf(byName, items.Type); ok {
+			return &Pagination{Link: true, ItemsField: items.Name, ItemType: itemType}, nil
+		}
+	}
+
+	return nil, fmt.Errorf("%s has no list of items, or several", list.Name)
+}
+
+// itemTypeOf is the type of the items of goType, if it is a slice or a named one.
+func itemTypeOf(byName map[string]*Schema, goType string) (string, bool) {
+	if s := byName[goType]; s != nil && s.Kind == SchemaKindAlias {
+		goType = s.Type // a named list, as type Templates []Template
+	}
+
+	return strings.CutPrefix(goType, "[]")
+}
+
+// onlyList is the field of s that holds a list, if it is the only one.
+func onlyList(s *Schema, byName map[string]*Schema) *Field {
+	var only *Field
+
+	for i := range s.Fields {
+		if _, ok := itemTypeOf(byName, s.Fields[i].Type); !ok {
+			continue
+		}
+
+		if only != nil {
+			return nil
+		}
+
+		only = &s.Fields[i]
+	}
+
+	return only
+}
+
+// declaresLink reports whether a success response of rs declares a Link header.
+func declaresLink(rs openapi.OperationResponses) bool {
+	for code, r := range rs {
+		if !code.IsSuccess() || r.Value == nil {
+			continue
+		}
+
+		for name := range r.Value.Headers {
+			if strings.EqualFold(name, "Link") {
+				return true
+			}
+		}
+	}
+
+	return false
+}
+
+// PagesByLink reports whether a list of any operation is paged through by link.
+func (doc Document) PagesByLink() bool {
+	return slices.ContainsFunc(doc.Operations, Operation.PagesByLink)
+}
+
+// PagesByLink reports whether the operation's list is paged through by link.
+func (op Operation) PagesByLink() bool { return op.Pagination != nil && op.Pagination.Link }
+
+// PageMethod is the client's method that fetches a page of a list paged through by link.
+func (op Operation) PageMethod() string { return strings.ToLower(op.Name[:1]) + op.Name[1:] + "Page" }
+
+// sendsInQuery reports whether the client sends a credential of op in the query, which a link may hold too: following
+// it would send the credential twice, or one the link gave.
+func (a Auth) sendsInQuery(op *Operation) bool {
+	return op.Auth == AuthAPIKey && slices.ContainsFunc(append([]APIKey{a.APIKey}, a.Others...), func(k APIKey) bool { return k.In == "query" })
 }
 
 // pagination is how op's list is paged through, or why it cannot be.
@@ -132,12 +245,8 @@ func pagination(op *Operation, byName map[string]*Schema) (*Pagination, error) {
 		return nil, fmt.Errorf("%s has no list of items", list.Name)
 	}
 
-	itemsType := items.Type
-	if s := byName[itemsType]; s != nil && s.Kind == SchemaKindAlias {
-		itemsType = s.Type // a named list, as type Templates []Template
-	}
-
-	if !strings.HasPrefix(itemsType, "[]") {
+	itemType, ok := itemTypeOf(byName, items.Type)
+	if !ok {
 		return nil, fmt.Errorf("%s has no list of items", list.Name)
 	}
 
@@ -155,7 +264,7 @@ func pagination(op *Operation, byName map[string]*Schema) (*Pagination, error) {
 
 	p := &Pagination{
 		CursorType: cursorType, NextField: next.Name, NextPointer: nullable,
-		ItemsField: items.Name, ItemType: strings.TrimPrefix(itemsType, "[]"),
+		ItemsField: items.Name, ItemType: itemType,
 	}
 	if more != nil {
 		p.MoreField, p.MorePointer = more.Name, strings.HasPrefix(more.Type, "*")
@@ -174,6 +283,8 @@ func pagination(op *Operation, byName map[string]*Schema) (*Pagination, error) {
 		case "*" + cursorType, "*" + aliasOf(byName, cursorType):
 			// the zero cursor asks for the first page, which a request without one does
 			p.Prepare = "if cursor != " + p.Zero() + " {\n" + holder + "." + field + " = &cursor\n}"
+		case "api.Nullable[" + cursorType + "]":
+			p.Prepare = "if cursor != " + p.Zero() + " {\n" + holder + "." + field + " = api.NotNull(cursor)\n}"
 		default:
 			return fmt.Errorf("the cursor it takes is a %s, the one its list gives a %s", typ, cursorType)
 		}
@@ -302,9 +413,13 @@ func (op Operation) ArgsDecl() string {
 	}
 
 	if op.RequestBody != nil {
+		if op.RequestBody.ChooseType() {
+			b.WriteString(", " + op.RequestBody.TypeArg + " string")
+		}
+
 		b.WriteString(", body ")
 
-		if !op.RequestBody.Required {
+		if !op.RequestBody.Required && !op.RequestBody.Raw {
 			b.WriteString("*")
 		}
 
@@ -327,7 +442,24 @@ func (op Operation) CallArgs() string {
 	}
 
 	if op.RequestBody != nil {
+		if op.RequestBody.ChooseType() {
+			b.WriteString(", " + op.RequestBody.TypeArg)
+		}
+
 		b.WriteString(", body")
+	}
+
+	return b.String()
+}
+
+// ArgTypes is the types of the parameters of the operation's method after its context, as ArgsDecl declares them.
+func (op Operation) ArgTypes() string {
+	var b strings.Builder
+
+	for decl := range strings.SplitSeq(strings.TrimPrefix(op.ArgsDecl(), ", "), ", ") {
+		if _, tp, ok := strings.Cut(decl, " "); ok {
+			b.WriteString(", " + tp)
+		}
 	}
 
 	return b.String()

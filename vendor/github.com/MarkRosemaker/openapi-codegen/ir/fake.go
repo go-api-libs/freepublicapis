@@ -51,8 +51,8 @@ func (doc Document) FakeCalls() []FakeCall {
 		}
 
 		if op.RequestBody != nil {
-			if !op.RequestBody.Required {
-				args = append(args, "nil")
+			if !op.RequestBody.Required || op.RequestBody.Raw {
+				args = append(args, strings.TrimPrefix(doc.BodyArg(op), ", "))
 			} else {
 				// a body the server decodes as it was sent: a union in it set to an alternative it tells apart
 				lit, found := doc.valueLiteral(op.RequestBody.TypeName, map[string]bool{})

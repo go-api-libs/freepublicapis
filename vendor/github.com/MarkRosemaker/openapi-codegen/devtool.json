@@ -12,8 +12,8 @@
 		"rest-api",
 		"swagger"
 	],
-	"coverage": 92.2,
-	"devtoolVersion": "v0.0.0-20261231171411-6e3309401186",
+	"coverage": 92.1,
+	"devtoolVersion": "v0.0.0-20270102024520-20084d5c5289",
 	"kind": "cli",
 	"reviewed": "2026-12-24T15:51:12Z",
 	"tools": {
