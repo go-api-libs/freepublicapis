@@ -20,20 +20,32 @@ func effectiveSecurity(doc *openapi.Document, op *openapi.Operation, created boo
 	return doc.Security
 }
 
-// requireAuth records that op was called with the credential req asks for.
-func requireAuth(doc *openapi.Document, op *openapi.Operation, created bool, req openapi.SecurityRequirement) {
+// requireAuth records that op was called with the credentials in carried. Where they meet a requirement already
+// listed, they say nothing new: a client that holds a key and a token may send both where either will do.
+func requireAuth(doc *openapi.Document, op *openapi.Operation, created bool, carried openapi.SecurityRequirement) {
 	eff := effectiveSecurity(doc, op, created)
 
 	switch {
-	case eff.Contains(req):
+	case slices.ContainsFunc(eff, func(r openapi.SecurityRequirement) bool { return len(r) > 0 && meets(carried, r) }):
 	case eff == nil:
-		op.Security = openapi.SecurityRequirements{req}
+		op.Security = openapi.SecurityRequirements{carried}
 	case len(eff) == 0:
 		// it was called without credentials before, so they are optional
-		op.Security = openapi.SecurityRequirements{anonymous, req}
+		op.Security = openapi.SecurityRequirements{anonymous, carried}
 	default:
-		op.Security = append(slices.Clone(eff), req)
+		op.Security = append(slices.Clone(eff), carried)
 	}
+}
+
+// meets reports whether carried holds every credential req asks for.
+func meets(carried, req openapi.SecurityRequirement) bool {
+	for scheme := range req {
+		if _, ok := carried[scheme]; !ok {
+			return false
+		}
+	}
+
+	return true
 }
 
 // allowAnonymous records that op was called without credentials.

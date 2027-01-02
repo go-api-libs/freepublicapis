@@ -65,8 +65,10 @@ What it infers:
   `x-*` and other custom headers become header parameters.
 - **Security** — an operation only called without `Authorization` gets
   `security: []`, and one called both with and without it gets the credential
-  as optional (`{}` beside the scheme). A security list every operation shares
-  is stated once at the document level.
+  as optional (`{}` beside the scheme). The credentials one request carries,
+  such as a key and a token, are one requirement, added unless they meet one
+  already listed. A security list every operation shares is stated once at the
+  document level.
 - **Request bodies** — JSON bodies produce inline object schemas.
 - **Responses** — JSON, XML, text/plain, and text/html responses are modeled;
   repeated observations are merged.

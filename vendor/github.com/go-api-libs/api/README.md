@@ -19,7 +19,7 @@ It is utilized by all API libraries within the [go-api-libs](https://github.com/
 - **Status Code Handling**: Handle and identify errors based on HTTP status codes.
 - **Content Type Handling**: Handle errors based on content type mismatches.
 - **Deciding to Retry**: `api.RetryAfter` is how long the API asked to wait, by the `Retry-After` header of the response an
-  error carries, and `api.NotSent` reports whether a failed request certainly never reached the API, so that it is safe
+  error carries, or, where it was refused with no call left, by the Unix time in `X-RateLimit-Reset`, as GitHub sends, and `api.NotSent` reports whether a failed request certainly never reached the API, so that it is safe
   to send again. What to do about it is yours: a client does not retry.
 
 For the code openapi-codegen generates, it also holds:

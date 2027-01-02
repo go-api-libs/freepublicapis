@@ -225,18 +225,28 @@ func processRequestHeaders(doc *openapi.Document, piParams openapi.ParameterList
 		}
 	}
 
-	if h.Get("Authorization") == "" && len(apiKeys) == 0 {
-		allowAnonymous(doc, op, created)
+	// the credentials one request carried are one requirement, as Geniuslink's key and secret, or Simkl's key and token
+	carried := openapi.SecurityRequirement{}
+	for _, scheme := range apiKeys {
+		carried[scheme] = []string{}
 	}
 
-	// the keys one request carried are one requirement, as Geniuslink's key and secret
-	if len(apiKeys) > 0 {
-		req := openapi.SecurityRequirement{}
-		for _, scheme := range apiKeys {
-			req[scheme] = []string{}
-		}
+	auth := h.Get("Authorization")
 
-		requireAuth(doc, op, created, req)
+	scheme, ok, err := authScheme(doc, auth)
+	if err != nil {
+		return fmt.Errorf("header %q: %s: %w", "Authorization", auth, err)
+	}
+
+	if ok {
+		carried[scheme] = []string{}
+	}
+
+	switch {
+	case len(carried) > 0:
+		requireAuth(doc, op, created, carried)
+	case auth == "":
+		allowAnonymous(doc, op, created)
 	}
 
 	for _, key := range slices.Sorted(maps.Keys(h)) {
@@ -252,10 +262,6 @@ func processRequestHeaders(doc *openapi.Document, piParams openapi.ParameterList
 		val := h.Get(key)
 
 		switch key {
-		case "Authorization":
-			if err := processAuth(doc, op, created, val); err != nil {
-				return fmt.Errorf("%s: %w", val, err)
-			}
 		case "Content-Type":
 			mt, _, err := mime.ParseMediaType(val)
 			if err != nil {
@@ -263,8 +269,8 @@ func processRequestHeaders(doc *openapi.Document, piParams openapi.ParameterList
 			}
 
 			*contentType = mt
-		case "User-Agent", "Referer", "Cookie":
-			// ignored
+		case "Authorization", "User-Agent", "Referer", "Cookie":
+			// a credential, read above, or ignored
 		default:
 			if isCustomHeader(key) {
 				if err := processCustomHeader(doc, piParams, op, key, val); err != nil {
@@ -279,7 +285,9 @@ func processRequestHeaders(doc *openapi.Document, piParams openapi.ParameterList
 	return nil
 }
 
-func processAuth(doc *openapi.Document, op *openapi.Operation, created bool, v string) error {
+// authScheme is the name of the document's security scheme for v, the value of an Authorization header, if it is one
+// we model.
+func authScheme(doc *openapi.Document, v string) (openapi.SecuritySchemeName, bool, error) {
 	var scheme, schemeName string
 
 	switch {
@@ -294,18 +302,14 @@ func processAuth(doc *openapi.Document, op *openapi.Operation, created bool, v s
 		encoded := strings.TrimPrefix(v, "Basic ")
 		if encoded != strings.Repeat("*", len(encoded)) {
 			if _, err := base64.StdEncoding.DecodeString(encoded); err != nil {
-				return fmt.Errorf("invalid basic auth: %w", err)
+				return "", false, fmt.Errorf("invalid basic auth: %w", err)
 			}
 		}
 	default:
-		return nil
+		return "", false, nil
 	}
 
-	name := httpScheme(doc, schemeName, scheme)
-
-	requireAuth(doc, op, created, openapi.SecurityRequirement{name: []string{}})
-
-	return nil
+	return httpScheme(doc, schemeName, scheme), true, nil
 }
 
 func processCustomHeader(doc *openapi.Document, piParams openapi.ParameterList, op *openapi.Operation, name, value string) error {
